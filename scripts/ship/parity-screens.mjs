@@ -10,6 +10,7 @@ const MENU = (label) => ({ click: `.ds-g3-smenu [role=menuitem]:has-text("${labe
 const openMembers = { signal: ['memberListOpen', true] };
 const TAB = { 'My Account': 'account', Profiles: 'profile', Appearance: 'appearance', Accessibility: 'access', 'Voice & Audio': 'voice', Notifications: 'notif', 'Chat & Media': 'media', 'Language & Time': 'lang', Keybinds: 'keys', Advanced: 'adv' };
 const PUBLIC_AS_GAME3 = `(() => { const ch = window.__zellous.wireweave.channels; const def = window.__parityChannels; ch.channels = def.channels; ch.categories = def.categories; ch._emit('updated', { channels: ch.channels, categories: ch.categories }); })()`;
+const SERVER_WITH_ICON = `(() => { const sv = window.__zellous.wireweave.servers; const cur = sv.servers.find((x) => x.id === window.state.currentServerId); cur.icon = 'https://parity-icon.invalid/logo.png'; sv.servers = [...sv.servers]; sv._emit('updated', { servers: sv.servers }); })()`;
 const iso = (min) => new Date(NOW_MS - min * 60000).toISOString();
 
 const settingsScreens = Object.entries(TAB).map(([label, tab]) => ({
@@ -63,4 +64,5 @@ export const SCREENS = [
   { id: 'server-settings', ref: (r) => { ownServer(r); r.session.srvModal = 'settings'; }, zel: [{ click: SHEAD, rail: true }, MENU('Server Settings'), { pane: 'Overview', optional: true }] },
   ...settingsScreens,
   { id: 'voice-room', ref: (r) => { r.player.state.vc = 'lounge'; r.session.view = 'voice'; for (const p of r.ctx.place.players) if (p.userId !== uid('jun')) p.state.vc = 'lounge'; }, zel: [ch('lounge'), { js: '0', wait: 1800 }, { js: `const L=window.state.voiceParticipants||[];window.state.micMuted=false;window.state.voiceParticipants=[...L.map((p)=>({...p,isMuted:false})),{key:'nostr-mira',identity:'${pubkeyOf('mira')}',name:'Mira',isLocal:false,isMuted:false,hasVideo:false,connectionQuality:'good'}]` }] },
+  { id: 'server-rail-icon', ref: () => {}, zel: [{ js: SERVER_WITH_ICON, wait: 900 }] },
 ];

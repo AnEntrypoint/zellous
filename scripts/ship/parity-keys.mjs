@@ -86,6 +86,7 @@ export const PURPOSE = [
   { id: 'zellous-discovery-link', note: 'Discovery and promotion entry inside Server Settings', ref: null, zel: '.ds-g3-srv-more' },
   { id: 'zellous-public-room', note: 'the public room every visitor joins (ZELLOUS_PUBLIC_SERVER_ID), a required presence in the server rail', ref: null, zel: '.ca-rail-servers > a.ca-rail-public' },
   { id: 'zellous-profile-extras', note: 'zellous-only settings content game-3 lacks: the Key and Security, Relays, Privacy, Data, Sync and Discovery panes and their nav items, and profile fields (website, links, location, birthday, banner type, server nickname and picture)', ref: null, zel: '.ds-g3-zx' },
+  { id: 'zellous-server-logo', note: 'the server rail draws a server\'s own https icon (kind 34550 icon tag) inside its pill: game-3 draws only the abbreviation', ref: null, zel: '.ca-rail-servers > a .ca-rail-logo' },
   { id: 'zellous-camera', note: 'camera toggle in the voice controls: game-3 has no camera', ref: null, zel: '.ds-g3-vcbtn[title*="camera"]' },
   { id: 'dm-hover-bar', note: 'DM hover bars extra over game-3', ref: null, zel: '.ds-g3-dm .ds-g3-bar' },
 ];

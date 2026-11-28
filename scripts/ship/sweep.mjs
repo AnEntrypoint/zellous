@@ -96,7 +96,10 @@ async function bootPage(browser, rig, viewport, touch) {
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
   await page.getByText('Continue without a backup').click().catch(() => {});
   await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
-  await page.evaluate(async () => { await window.__zellous.servers.create('sweep-' + Date.now().toString(36)); });
+  const sweepServer = 'sweep-' + Date.now().toString(36);
+  await page.evaluate(async (n) => { await window.__zellous.servers.create(n); }, sweepServer);
+  const created = await page.waitForFunction((n) => (window.state.servers || []).some((s) => s && s.name === n) && !!window.state.currentServerId, sweepServer, { timeout: 15000 }).then(() => true, () => false);
+  if (!created) throw new Error('throwaway server ' + sweepServer + ' never appeared in window.state.servers; Server Settings and Delete Server cannot be swept');
   await page.evaluate(() => window.chat.send('sweep message'));
   await page.waitForSelector('.ds-g3-msg', { timeout: 15000 }).catch(() => {});
   await wait(1500);

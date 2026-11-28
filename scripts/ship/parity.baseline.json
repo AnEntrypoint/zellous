@@ -326,5 +326,13 @@
  "server-menu-member@desktop": {
   "pixel": 0.85,
   "props": 130
+ },
+ "server-rail-icon@mobile": {
+  "pixel": 0.14,
+  "props": 17
+ },
+ "server-rail-icon@desktop": {
+  "pixel": 0.28,
+  "props": 111
  }
 }
