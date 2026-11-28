@@ -67,7 +67,7 @@ registerModule({
         await ctx.voice.connect(current.name);
       } catch (e) { patch({ joining: false }); throw e; }
       channel = current;
-      bound = proto.createVoiceThread({ voice: session, media: ctx.ww.media, channelId: current.id, keepClips: settings.value.keep, vadLoader: vad.createRnnoiseLoader(() => import(RNNOISE_URL)), vadProfile: joinedProfile, onDropped: () => patch({ filtered: status.value.filtered + 1 }), onWarning: (message) => ctx.toast(message) });
+      bound = proto.createVoiceThread({ voice: session, media: ctx.ww.media, channelId: current.id, keepClips: settings.value.keep, vadLoader: vad.createRnnoiseLoader(() => import(RNNOISE_URL), RNNOISE_URL), vadProfile: joinedProfile, onDropped: () => patch({ filtered: status.value.filtered + 1 }), onWarning: (message) => ctx.toast(message) });
       const on = (target, type, fn) => { target.addEventListener(type, fn); listeners.push(() => target.removeEventListener(type, fn)); };
       on(bound.thread, 'state', refresh);
       on(session, 'speaker', (e) => {

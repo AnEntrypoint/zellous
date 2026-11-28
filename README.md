@@ -55,7 +55,7 @@ tradeoffs, disclosed here rather than left implicit:
   UI and publishes directly against the relay's own event-rate limits.
 - **The protocol layer and UI kit are loaded live from jsdelivr's GitHub CDN,
   with no vendored copy and no submodule.** wireweave is pinned to commit
-  `4b73168fbfbb2f13f11e56e368244166955f6af2` (`cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@<sha>`),
+  `f2a3ee3a063ed5f13e2134a6a38437e1a4d997fc` (`cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@<sha>`),
   so a wireweave push does not change this app until the pin is bumped. The UI kit
   (`cdn.jsdelivr.net/gh/AnEntrypoint/design@main`) tracks its `main` branch, so a
   design push changes this app on its next page load. The UI kit's own runtime code

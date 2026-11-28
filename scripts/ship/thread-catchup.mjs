@@ -97,12 +97,14 @@ const captureInit = () => {
       Object.defineProperty(port, 'onmessage', { configurable: true, get: () => descriptor.get.call(port), set: (fn) => descriptor.set.call(port, fn && ((e) => { let sum = 0; const d = e.data; for (let i = 0; i < d.length; i++) sum += d[i] * d[i]; const t0 = performance.now(); const result = fn(e); window.__tapLog.push([nodeId, t0, d.length, sum, performance.now() - t0]); return result; })) });
     }
   };
+  const workerDescriptor = Object.getOwnPropertyDescriptor(Worker.prototype, 'onmessage');
+  Object.defineProperty(Worker.prototype, 'onmessage', { configurable: true, get() { return workerDescriptor.get.call(this); }, set(fn) { workerDescriptor.set.call(this, fn && ((e) => { const t0 = performance.now(); const result = fn(e); window.__tapLog.push(['worker', t0, 0, 0, performance.now() - t0]); return result; })); } });
   const longTasks = [];
   try { new PerformanceObserver((list) => { for (const t of list.getEntries()) longTasks.push(Math.round(t.duration)); }).observe({ entryTypes: ['longtask'] }); } catch {}
   const lags = [];
   let lagAt = performance.now();
   setInterval(() => { const now = performance.now(); lags.push(now - lagAt - 10); lagAt = now; }, 10);
-  window.__perfReset = () => { window.__tapLog.length = 0; lags.length = 0; longTasks.length = 0; };
+  window.__perfReset = () => { window.__perfMarked = true; window.__tapLog.length = 0; lags.length = 0; longTasks.length = 0; };
   window.__perf = () => {
     const log = window.__tapLog;
     const durations = log.map((r) => r[4]).sort((a, b) => a - b);
@@ -470,7 +472,10 @@ const runInPage = async ({ sources, rate, own, endSpeakMs, minRunMs, maxRunMs, p
       const parts = base64Parts(samples);
       for (let i = 0; i < parts.length; i++) await page.evaluate(([k, part]) => { (window.__parts ||= {})[k] = (window.__parts[k] || []).concat(part); }, [key, parts[i]]);
     }
-    await page.evaluate(async ({ rate, own, endSpeakMs, minRunMs, maxRunMs, pollMs }) => {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Performance.enable');
+    const metricsNow = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
+    const running = page.evaluate(async ({ rate, own, endSpeakMs, minRunMs, maxRunMs, pollMs }) => {
       window.__run = { done: false, error: null };
       const mod = await import('/deps/wireweave/src/modules/voice-thread.js');
       const vad = await import('/deps/wireweave/src/vad/index.js');
@@ -504,7 +509,7 @@ const runInPage = async ({ sources, rate, own, endSpeakMs, minRunMs, maxRunMs, p
       const base = mod.createBlobPlayer();
       const player = { play(clip) { const h = base.play(clip); h.audio.__peerKey = clip.speaker; return h; } };
       const warnings = [];
-      const bound = mod.createVoiceThread({ voice, player, vadLoader: vad.createRnnoiseLoader(() => import('/vendor/rnnoise/dist/generated/rnnoise-sync.js')), onWarning: (m) => warnings.push(m) });
+      const bound = mod.createVoiceThread({ voice, player, vadLoader: vad.createRnnoiseLoader(() => import('/vendor/rnnoise/dist/generated/rnnoise-sync.js'), new URL('/vendor/rnnoise/dist/generated/rnnoise-sync.js', location.href).href), onWarning: (m) => warnings.push(m) });
       for (const el of Object.values(monitors)) el.play().catch(() => {});
       await new Promise((r) => setTimeout(r, 3000));
       window.__perfReset();
@@ -542,13 +547,19 @@ const runInPage = async ({ sources, rate, own, endSpeakMs, minRunMs, maxRunMs, p
       clearInterval(poll);
       window.__run = { done: true, timeline, marks, warnings };
     }, { rate, own, endSpeakMs, minRunMs, maxRunMs, pollMs });
+    await page.waitForFunction(() => window.__perfMarked, null, { polling: 100, timeout: 0 });
+    const metricsStart = await metricsNow();
     await page.waitForFunction(() => window.__run && window.__run.done, null, { polling: 1000, timeout: 0 });
     const result = await page.evaluate(() => JSON.stringify(window.__run));
     const dump = await fetchCapture(page);
     fs.writeFileSync(path.join(WORK, 'in-page-capture.json'), dump);
     const capture = decodeCapture(dump);
     fs.writeFileSync(path.join(WORK, 'in-page-run.json'), result);
+    const metricsEnd = await metricsNow();
+    await running;
     const perf = await page.evaluate(() => window.__perf());
+    perf.mainBusyPct = (100 * (metricsEnd.TaskDuration - metricsStart.TaskDuration)) / (metricsEnd.Timestamp - metricsStart.Timestamp);
+    perf.mainScriptPct = (100 * (metricsEnd.ScriptDuration - metricsStart.ScriptDuration)) / (metricsEnd.Timestamp - metricsStart.Timestamp);
     return { ...JSON.parse(result), capture, perf };
   } finally { await browser.close().catch(() => {}); }
 };
@@ -827,7 +838,7 @@ const scenarios = {
       const p = result.perf;
       const audioSeconds = (p.messages * 128) / 48000;
       const sorted = [...p.longTasks].sort((a, b) => b - a);
-      console.log('      PROFILE streams ' + n + ' nodes ' + p.nodes + ' messages ' + p.messages + ' handler_ms_per_audio_s ' + (p.handlerMsTotal / audioSeconds).toFixed(2) + ' per_stream_main_thread_pct ' + ((100 * p.handlerMsTotal) / (p.spanMs * p.nodes)).toFixed(2) + ' handler p50 ' + p.handlerP50.toFixed(3) + ' p99 ' + p.handlerP99.toFixed(3) + ' max ' + p.handlerMax.toFixed(2) + ' longtasks ' + p.longTasks.length + ' longest ' + JSON.stringify(sorted.slice(0, 5)) + ' loop_lag p50 ' + p.lagP50.toFixed(2) + ' p99 ' + p.lagP99.toFixed(2) + ' max ' + p.lagMax.toFixed(2) + ' lag_over_50ms ' + p.lagOver50 + ' playoutStats ' + JSON.stringify(p.playoutStats));
+      console.log('      PROFILE streams ' + n + ' nodes ' + p.nodes + ' messages ' + p.messages + ' handler_ms_per_audio_s ' + (p.handlerMsTotal / audioSeconds).toFixed(2) + ' per_stream_main_thread_pct ' + ((100 * p.handlerMsTotal) / (p.spanMs * n)).toFixed(2) + ' main_busy_pct ' + p.mainBusyPct.toFixed(2) + ' main_script_pct ' + p.mainScriptPct.toFixed(2) + ' handler p50 ' + p.handlerP50.toFixed(3) + ' p99 ' + p.handlerP99.toFixed(3) + ' max ' + p.handlerMax.toFixed(2) + ' longtasks ' + p.longTasks.length + ' longest ' + JSON.stringify(sorted.slice(0, 5)) + ' loop_lag p50 ' + p.lagP50.toFixed(2) + ' p99 ' + p.lagP99.toFixed(2) + ' max ' + p.lagMax.toFixed(2) + ' lag_over_50ms ' + p.lagOver50 + ' playoutStats ' + JSON.stringify(p.playoutStats));
     }
   },
 
