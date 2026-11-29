@@ -1,14 +1,10 @@
 #!/usr/bin/env node
-/**
- * Fetch vendor files during CI/build.
- * Downloads: rnnoise, fonts
- * Run: node scripts/fetch-vendor.js
- */
 
 import fs from 'fs';
 import path from 'path';
 import https from 'https';
 import { fileURLToPath } from 'url';
+import { writeManifest } from './ship/vendor-manifest.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const vendorDir = path.join(__dirname, '..', 'docs', 'vendor');
@@ -87,7 +83,8 @@ async function main() {
       }
     }
   }
-  console.log('done: all vendor files fetched');
+  writeManifest();
+  console.log('done: all vendor files fetched, scripts/ship/vendor.sha256 regenerated');
 }
 
 main();

@@ -22,10 +22,18 @@
     "@preact/signals-core": "1.14.4",
     "htm": "3.1.1",
     "preact": "10.28.4",
-    "xstate": "^5.18.2"
+    "xstate": "5.30.0"
   },
   "repository": {
     "type": "git",
     "url": "https://github.com/AnEntrypoint/zellous"
+  },
+  "devDependencies": {
+    "@nostr-relay/core": "0.0.41",
+    "@nostr-relay/event-repository-sqlite": "0.0.41",
+    "@nostr-relay/validator": "0.0.41",
+    "eslint": "9.39.5",
+    "playwright": "1.62.1",
+    "ws": "8.23.1"
   }
 }

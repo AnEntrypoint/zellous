@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-// Static dev server for docs/. Two things the validation loop needs and a plain
-// `serve` does not: correct MIME types for ES modules, and a local-deps mode that
-// repoints the jsdelivr importmap at the sibling design/wireweave checkouts so a
-// change there is witnessed on the next reload instead of 12-24h later.
 
 import http from 'node:http';
 import fs from 'node:fs';
@@ -16,8 +12,6 @@ const PORT = Number(process.env.PORT ?? process.argv[3] ?? 5175);
 const CDN_WIREWEAVE = 'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@bc1755613b87b7741b6bc44e2b0769bee434b027/';
 
 const SIBLINGS = path.dirname(path.dirname(path.resolve('.')));
-// The CDN paths already carry the subdir (`design@main/dist/...`, `wireweave@<sha>/src/...`),
-// so the mount prefix maps to each repo root, not to its build dir.
 const MOUNTS = [
   { prefix: '/deps/design/', dir: path.join(path.dirname(ROOT), '..', 'design') },
   { prefix: '/deps/wireweave/', dir: process.env.WIREWEAVE_DIR || path.join(path.dirname(ROOT), '..', 'wireweave') },
@@ -53,7 +47,11 @@ function mountFor(pathname) {
 }
 
 function localize(html) {
-  return html.replace(/https:\/\/cdn\.jsdelivr\.net\/gh\/AnEntrypoint\/design@[^/\s"']+\//g, '/deps/design/').split(CDN_WIREWEAVE).join('/deps/wireweave/');
+  return html
+    .replace(/,\s*integrity: \{[^}]*\}/, '')
+    .replace(/\s+integrity="[^"]*"/g, '')
+    .replace(/https:\/\/cdn\.jsdelivr\.net\/gh\/AnEntrypoint\/design@[^/\s"']+\//g, '/deps/design/')
+    .split(CDN_WIREWEAVE).join('/deps/wireweave/');
 }
 
 function send(res, code, body, headers = {}) {

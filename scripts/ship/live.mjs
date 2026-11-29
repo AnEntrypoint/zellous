@@ -9,7 +9,17 @@ await page.goto('https://anentrypoint.github.io/zellous/nostr-chat/?cb=' + Date.
 let ready = false;
 try { await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 }); ready = true; } catch {}
 if (ready) await page.waitForSelector('.ds-g3-comp textarea', { timeout: 20000 }).catch(() => {});
-const info = ready ? await page.evaluate(() => ({ modules: window.zModules.moduleList().length, composer: !!document.querySelector('.ds-g3-comp textarea') })) : null;
+const info = ready ? await page.evaluate(() => {
+  const map = JSON.parse(document.querySelector('script[type=importmap]').textContent);
+  const link = document.querySelector('link[rel=stylesheet][href*="design@"]');
+  return {
+    modules: window.zModules.moduleList().length,
+    composer: !!document.querySelector('.ds-g3-comp textarea'),
+    integrityEntries: Object.keys(map.integrity || {}).length,
+    cssIntegrity: link ? link.integrity.startsWith('sha384-') : false,
+    cssRules: link && link.sheet ? link.sheet.cssRules.length : 0,
+  };
+}) : null;
 await browser.close();
 console.log('LIVE', JSON.stringify({ ready, info, errs: errs.slice(0, 3) }));
-process.exit(ready && info && info.modules > 0 && info.composer && !errs.length ? 0 : 1);
+process.exit(ready && info && info.modules > 0 && info.composer && info.integrityEntries > 0 && info.cssIntegrity && info.cssRules > 0 && !errs.length ? 0 : 1);

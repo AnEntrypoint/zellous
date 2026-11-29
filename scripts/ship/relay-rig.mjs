@@ -1,10 +1,6 @@
 import { createRequire } from 'node:module';
 
-const implDir = () => {
-  const dir = process.env.RELAY_IMPL_DIR;
-  if (!dir) throw new Error('RELAY_IMPL_DIR must name a directory where `npm install @nostr-relay/core @nostr-relay/validator @nostr-relay/event-repository-sqlite ws` was run');
-  return dir;
-};
+const implDir = () => process.env.RELAY_IMPL_DIR || new URL('../../', import.meta.url).pathname.replace(/\/$/, '');
 
 const wireweaveDir = () => process.env.WIREWEAVE_DIR || new URL('../../../wireweave', import.meta.url).pathname;
 
