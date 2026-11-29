@@ -10,6 +10,7 @@ const designDir = process.env.DESIGN_DIR || new URL('../../../design', import.me
 const { WebSocketServer } = await import(wireweaveDir + '/node_modules/ws/wrapper.mjs');
 const { EphemeralRelay } = await import(wireweaveDir + '/src/ephemeral-relay.js');
 import { spawn } from 'node:child_process';
+import { evalPoll } from './eval-poll.mjs';
 
 const failed = [];
 const check = (name, ok, detail) => { console.log((ok ? 'ok   ' : 'FAIL ') + name + (detail ? '  ' + detail : '')); if (!ok) failed.push(name); };
@@ -59,8 +60,8 @@ const boot = async (browser) => {
 };
 const texts = (p) => p.evaluate(() => (window.state.chatMessages || []).map((m) => m.content || m.text));
 const cur = (p) => p.evaluate(() => ({ sid: window.state.currentServerId, ch: window.state.currentChannelId }));
-const to = (p, sid) => p.evaluate(async (id) => { await window.serverManager.switchTo(id); }, sid);
-const send = (p, t) => p.evaluate(async (x) => { await window.chat.send(x); }, t);
+const to = (p, sid) => evalPoll(p, async (id) => { await window.serverManager.switchTo(id); }, sid);
+const send = (p, t) => evalPoll(p, async (x) => { await window.chat.send(x); }, t);
 const reload = async (p) => { await p.reload(); await ready(p); await wait(4500); };
 const lacks = (list, needles) => needles.every((n) => !list.some((t) => String(t).includes(n)));
 const has = (list, needles) => needles.every((n) => list.some((t) => String(t).includes(n)));
@@ -72,12 +73,10 @@ try {
   const B = await boot(browser);
   const C = await boot(browser);
   await wait(3500);
-  await A.evaluate(() => { window.__createResult = null; window.__zellous.servers.create('hi').then(() => { window.__createResult = 'ok'; }, (e) => { window.__createResult = String(e && e.message); }); });
-  await A.waitForFunction(() => window.__createResult !== null, null, { timeout: 20000 });
+  await evalPoll(A, async () => { await window.__zellous.servers.create('hi'); });
   await wait(3500);
   const HI = (await cur(A)).sid;
-  await B.evaluate((id) => { window.__joinResult = null; window.__zellous.servers.join(id, { name: 'hi' }).then(() => { window.__joinResult = 'ok'; }, (e) => { window.__joinResult = String(e && e.message); }); }, HI);
-  await B.waitForFunction(() => window.__joinResult !== null, null, { timeout: 20000 });
+  await evalPoll(B, async (id) => { await window.__zellous.servers.join(id, { name: 'hi' }); }, HI);
   await wait(3500);
   check('setup: two distinct servers, C on public', HI && HI !== PUB && (await cur(C)).sid === PUB && (await cur(B)).sid === HI);
 
@@ -86,8 +85,8 @@ try {
   await wait(3000);
   const hiMsgId = await A.evaluate(() => (window.state.chatMessages.find((m) => (m.content || '').includes('HI-TEXT-1')) || {}).id);
   const hiAuthor = await A.evaluate(() => window.state.nostrPubkey);
-  await B.evaluate(async ([id, a]) => { await window.nostrReactions.react(id, a, '🔥'); }, [hiMsgId, hiAuthor]);
-  await A.evaluate(async ([sid, id]) => { await window.nostrPins.pin(sid, 'general', id); }, [HI, hiMsgId]);
+  await evalPoll(B, async ([id, a]) => { await window.nostrReactions.react(id, a, '🔥'); }, [hiMsgId, hiAuthor]);
+  await evalPoll(A, async ([sid, id]) => { await window.nostrPins.pin(sid, 'general', id); }, [HI, hiMsgId]);
   await wait(3000);
   const cHi = await texts(C);
   check('hi text, poll in hi: visible in hi (A, B)', has(await texts(A), ['HI-TEXT-1', 'HI-POLL']) && has(await texts(B), ['HI-TEXT-1', 'HI-POLL']));

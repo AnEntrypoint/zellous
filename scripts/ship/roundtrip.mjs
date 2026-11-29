@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import net from 'node:net';
 const require = createRequire(new URL('../../package.json', import.meta.url));
 const { chromium } = require('playwright');
+import { evalPoll } from './eval-poll.mjs';
 const wireweaveDir = process.env.WIREWEAVE_DIR || new URL('../../../wireweave', import.meta.url).pathname;
 const { WebSocketServer } = await import(wireweaveDir + '/node_modules/ws/wrapper.mjs');
 const { EphemeralRelay } = await import(wireweaveDir + '/src/ephemeral-relay.js');
@@ -45,7 +46,7 @@ try {
   let sid;
 
   await step('create', async () => {
-    sid = await page.evaluate(async (n) => { await window.__zellous.servers.create(n); return window.state.currentServerId; }, name);
+    sid = await evalPoll(page, async (n) => { await window.__zellous.servers.create(n); return window.state.currentServerId; }, name);
     need(sid && sid.includes(':'), 'create returned no server id: ' + sid);
     need(await until(async () => (await serverRow(sid))?.name === name), 'window.state.servers never listed ' + name);
     need(await until(() => railHas(name)), 'rail never showed ' + name);
@@ -88,7 +89,7 @@ try {
     await page.click('[role=alertdialog] .ds-g3-evb-danger');
     need(await until(async () => !(await serverRow(sid))), 'window.state.servers still lists the deleted server');
     need(await until(async () => !(await railHas(renamed))), 'rail still shows the deleted server');
-    const tombstoned = await page.evaluate((id) => window.__zellous.wireweave.servers.checkDeleted(id), sid);
+    const tombstoned = await evalPoll(page, (id) => window.__zellous.wireweave.servers.checkDeleted(id), sid);
     need(tombstoned, 'checkDeleted did not report the tombstone');
     return 'tombstone seen';
   });

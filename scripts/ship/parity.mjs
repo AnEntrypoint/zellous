@@ -11,6 +11,7 @@ import { SCREENS } from './parity-screens.mjs';
 const root = new URL('../..', import.meta.url).pathname;
 const require = createRequire(root + 'package.json');
 const { chromium } = require('playwright');
+import { evalPoll } from './eval-poll.mjs';
 const launchOptions = { headless: true, args: ['--no-sandbox'], ...(process.env.CHROME_EXE ? { executablePath: process.env.CHROME_EXE } : {}) };
 const outDir = process.env.PARITY_OUT || join(tmpdir(), 'zellous-parity');
 const baselinePath = new URL('./parity.baseline.json', import.meta.url).pathname;
@@ -72,7 +73,7 @@ async function zelReset(page, sid, mobile) {
     await wait(350);
   }
   await wait(200);
-  await page.evaluate(async (sid) => {
+  await evalPoll(page, async (sid) => {
     const S = window.stateSignals;
     if (S.gameSurface) S.gameSurface.value = null;
     for (const k of ['gamePrefOpen', 'gameServerCreateOpen', 'voiceSettingsOpen', 'settingsOpen', 'showAuthModal', 'threadPanelOpen', 'mobileMenuOpen', 'setupOpen', 'memberListOpen']) if (S[k]) S[k].value = false;

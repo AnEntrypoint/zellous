@@ -7,6 +7,7 @@ import { align, features, medianF0, toRate16k, unionCoverage, HOP, HOP_MS } from
 
 const require = createRequire(new URL('../../package.json', import.meta.url));
 const { chromium } = require('playwright');
+import { evalPoll } from './eval-poll.mjs';
 const wireweaveDir = process.env.WIREWEAVE_DIR || new URL('../../../wireweave', import.meta.url).pathname;
 const { WebSocketServer } = await import(wireweaveDir + '/node_modules/ws/wrapper.mjs');
 const { EphemeralRelay } = await import(wireweaveDir + '/src/ephemeral-relay.js');
@@ -249,11 +250,11 @@ const openThread = async (page, name) => {
 
 const setupRoom = async (pages) => {
   const [first, ...rest] = pages;
-  const sid = await first.evaluate(async () => { await window.__zellous.servers.create('catchup-' + Date.now().toString(36)); return window.state.currentServerId; }).catch(async () => { await first.waitForFunction(() => window.appReady === true); await wait(3000); return first.evaluate(() => window.state.currentServerId); });
+  const sid = await evalPoll(first, async () => { await window.__zellous.servers.create('catchup-' + Date.now().toString(36)); return window.state.currentServerId; }).catch(async () => { await first.waitForFunction(() => window.appReady === true); await wait(3000); return first.evaluate(() => window.state.currentServerId); });
   await wait(3000);
   for (const p of rest) {
     for (let attempt = 0; attempt < 3; attempt++) {
-      try { await p.evaluate(async (s) => { await window.__zellous.servers.join(s, { name: 'catchup' }); }, sid); break; } catch (e) {
+      try { await evalPoll(p, async (s) => { await window.__zellous.servers.join(s, { name: 'catchup' }); }, sid); break; } catch (e) {
         if (attempt === 2 || !/garbage collected|context was destroyed/i.test(e.message)) throw e;
         await p.waitForFunction(() => window.appReady === true, null, { timeout: 40000 });
         await wait(1500);
@@ -261,7 +262,7 @@ const setupRoom = async (pages) => {
     }
     await wait(2500);
   }
-  await first.evaluate(() => window.channelManager.showCreateModal(null, null));
+  await evalPoll(first, () => window.channelManager.showCreateModal(null, null));
   await wait(400);
   await first.selectOption('#ccType', 'voice-thread');
   await first.fill('#ccName', 'thread-one');
@@ -475,7 +476,7 @@ const runInPage = async ({ sources, rate, own, endSpeakMs, minRunMs, maxRunMs, p
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Performance.enable');
     const metricsNow = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
-    const running = page.evaluate(async ({ rate, own, endSpeakMs, minRunMs, maxRunMs, pollMs }) => {
+    const running = evalPoll(page, async ({ rate, own, endSpeakMs, minRunMs, maxRunMs, pollMs }) => {
       window.__run = { done: false, error: null };
       const mod = await import('/deps/wireweave/src/modules/voice-thread.js');
       const vad = await import('/deps/wireweave/src/vad/index.js');
@@ -848,7 +849,7 @@ const scenarios = {
     try {
       const page = await (await browser.newContext()).newPage();
       await page.goto('http://127.0.0.1:' + PORT + '/');
-      const out = await page.evaluate(async (speech) => {
+      const out = await evalPoll(page, async (speech) => {
         const vad = await import('/deps/wireweave/src/vad/index.js');
         const constants = await import('/deps/wireweave/src/vad/constants.js');
         const pitchMod = await import('/deps/wireweave/src/vad/pitch.js');
@@ -899,7 +900,7 @@ const scenarios = {
       const page = await context.newPage();
       await page.addInitScript(captureInit);
       await page.goto('http://127.0.0.1:' + PORT + '/');
-      const events = await page.evaluate(async (b64) => {
+      const events = await evalPoll(page, async (b64) => {
         const mod = await import('/deps/wireweave/src/modules/voice-thread.js');
         const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
         const sched = new mod.ThreadScheduler({ player: mod.createBlobPlayer(), ownTalkGraceMs: 0 });

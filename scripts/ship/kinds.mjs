@@ -5,6 +5,7 @@ const wireweaveDir = process.env.WIREWEAVE_DIR || new URL('../../../wireweave', 
 const { WebSocketServer } = await import(wireweaveDir + '/node_modules/ws/wrapper.mjs');
 const { EphemeralRelay } = await import(wireweaveDir + '/src/ephemeral-relay.js');
 import { spawn } from 'node:child_process';
+import { evalPoll } from './eval-poll.mjs';
 const launchOptions = { headless: true, args: ['--no-sandbox'], ...(process.env.CHROME_EXE ? { executablePath: process.env.CHROME_EXE } : {}) };
 const PORT = 5190, RPORT = 7490;
 const relay = new EphemeralRelay({ WebSocketServer, port: RPORT });
@@ -23,7 +24,7 @@ try {
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 30000 });
   await page.getByText('Continue without a backup').click().catch(() => {});
   await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
-  await page.evaluate(async () => { await window.__zellous.servers.create('gate-' + Date.now().toString(36)); });
+  await evalPoll(page, async () => { await window.__zellous.servers.create('gate-' + Date.now().toString(36)); });
   await wait(4000);
   const seed = 'ab'.repeat(32);
   const kinds = [
@@ -35,14 +36,14 @@ try {
   ];
   const sid = await page.evaluate(() => window.state.currentServerId);
   for (const [name, text, sel] of kinds) {
-    await page.evaluate((t) => window.chat.send(t), text);
+    await evalPoll(page, (t) => window.chat.send(t), text);
     await wait(2300);
     const ok = await page.evaluate((s) => !!document.querySelector(s), sel);
     const rows = await page.evaluate(() => document.querySelectorAll('.ds-g3-msg').length);
     console.log(name.padEnd(10), ok ? 'rendered' : 'MISSING', 'rows=' + rows);
     if (!ok) failed.push(name);
   }
-  await page.evaluate((id) => window.nostrMembership.invite(id, 'gate server', '#5865F2'), sid); await wait(2500);
+  await evalPoll(page, (id) => window.nostrMembership.invite(id, 'gate server', '#5865F2'), sid); await wait(2500);
   const inv = await page.evaluate(() => !!document.querySelector('.ds-g3-inv:not(.ds-g3-shcard)'));
   console.log('invite'.padEnd(10), inv ? 'rendered' : 'MISSING'); if (!inv) failed.push('invite');
   const body = await page.evaluate(() => !!document.querySelector('.ds-g3-comp textarea') && document.querySelectorAll('.ds-g3-msg').length >= 5);

@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process';
 import net from 'node:net';
 import { NOW_MS, NOW_SEC, PEOPLE, MESSAGES, CHANNELS, SERVER_NAME, secretOf } from './parity-fixture.mjs';
 import { discord } from './parity-ref.mjs';
+import { evalPoll } from './eval-poll.mjs';
 
 const root = new URL('../..', import.meta.url).pathname;
 const require = createRequire(root + 'package.json');
@@ -86,8 +87,8 @@ export async function bootZel(browser, rig, viewport, mobile) {
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
   await page.getByText('Continue without a backup').click().catch(() => {});
   await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
-  const name = await page.evaluate((n) => window.auth.setDisplayName(n).then(() => true), PEOPLE.me.name);
-  const sid = await page.evaluate(async (def) => {
+  const name = await evalPoll(page, (n) => window.auth.setDisplayName(n).then(() => true), PEOPLE.me.name);
+  const sid = await evalPoll(page, async (def) => {
     await window.__zellous.servers.create('game 3', '#c4602f');
     await new Promise((r) => setTimeout(r, 800));
     const ch = window.__zellous.wireweave.channels;

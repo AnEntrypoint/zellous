@@ -2,6 +2,7 @@ import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 const require = createRequire(new URL('../../package.json', import.meta.url));
 const { chromium } = require('playwright');
+import { evalPoll } from './eval-poll.mjs';
 const wireweaveDir = process.env.WIREWEAVE_DIR || new URL('../../../wireweave', import.meta.url).pathname;
 const { WebSocketServer } = await import(wireweaveDir + '/node_modules/ws/wrapper.mjs');
 const { EphemeralRelay } = await import(wireweaveDir + '/src/ephemeral-relay.js');
@@ -41,33 +42,32 @@ try {
   const browser = await chromium.launch(launchOptions);
   const owner = await boot(browser), admin = await boot(browser), member = await boot(browser), sleeper = await boot(browser), joiner = await boot(browser);
   const name = 'tomb-' + Date.now().toString(36);
-  await owner.page.evaluate(async (n) => { await window.__zellous.servers.create(n); }, name);
+  await evalPoll(owner.page, async (n) => { await window.__zellous.servers.create(n); }, name);
   await wait(3500);
   const sid = await owner.page.evaluate(() => window.state.currentServerId);
   const ownerPk = await pubkey(owner.page), adminPk = await pubkey(admin.page);
   check('owner id prefix is the owner pubkey', sid.startsWith(ownerPk + ':'), sid);
-  await owner.page.evaluate(() => window.chat.send('owner witness message'));
+  await evalPoll(owner.page, () => window.chat.send('owner witness message'));
   await wait(1500);
   for (const who of [admin, member, sleeper]) {
-    await who.page.evaluate((id) => { window.__joinResult = null; window.__zellous.servers.join(id, { name: 'x' }).then(() => { window.__joinResult = 'ok'; }, (e) => { window.__joinResult = String(e && e.message); }); }, sid);
-    await who.page.waitForFunction(() => window.__joinResult !== null, null, { timeout: 20000 });
+    await evalPoll(who.page, async (id) => { await window.__zellous.servers.join(id, { name: 'x' }); }, sid);
   }
   await wait(3000);
-  await owner.page.evaluate(async ([id, pk]) => { await window.serverRoles.setRole(id, pk, 'admin'); }, [sid, adminPk]);
+  await evalPoll(owner.page, async ([id, pk]) => { await window.serverRoles.setRole(id, pk, 'admin'); }, [sid, adminPk]);
   await wait(2000);
   check('member lists the server before', await hasServer(member.page, sid));
   check('admin is admin', await admin.page.evaluate((id) => window.serverRoles.isAdmin(id), sid));
 
-  await owner.page.evaluate(async ([id, n, pk]) => {
+  await evalPoll(owner.page, async ([id, n, pk]) => {
     const ww = window.__zellous.wireweave;
     const signed = await ww.auth.sign({ kind: 30078, created_at: Math.floor(Date.now() / 1000), tags: [['d', 'zellous-discover:' + id], ['t', 'zellous-discover']], content: JSON.stringify({ v: 1, serverId: id, status: 'listed', action: 'promote', by: pk, name: n, description: 'witness listing', icon: '', category: 'other', tags: [], language: 'en', guidelines: true }) });
     ww.pool.publish(signed);
   }, [sid, name, ownerPk]);
   await wait(1500);
 
-  await joiner.page.evaluate(async () => { await window.__zellous.servers.create('other-' + Date.now().toString(36)); });
+  await evalPoll(joiner.page, async () => { await window.__zellous.servers.create('other-' + Date.now().toString(36)); });
   await wait(3000);
-  await joiner.page.evaluate(([id, n]) => window.nostrMembership.invite(id, n, '#5865F2'), [sid, name]);
+  await evalPoll(joiner.page, ([id, n]) => window.nostrMembership.invite(id, n, '#5865F2'), [sid, name]);
   await joiner.page.waitForSelector('.ds-g3-inv', { timeout: 10000 });
   const invBefore = await joiner.page.evaluate(() => document.querySelector('.ds-g3-inv').innerText.replace(/\s+/g, ' '));
   check('invite card before delete offers Join', /Join/.test(invBefore) && !/deleted/i.test(invBefore), invBefore);
@@ -77,7 +77,7 @@ try {
   await joiner.page.keyboard.press('Escape');
   await wait(400);
 
-  await admin.page.evaluate(async (id) => {
+  await evalPoll(admin.page, async (id) => {
     const ww = window.__zellous.wireweave;
     const signed = await ww.auth.sign({ kind: 34550, created_at: Math.floor(Date.now() / 1000) + 5, tags: [['d', id.split(':')[1]], ['name', 'forged'], ['deleted', '1']], content: '' });
     ww.pool.publish(signed);
@@ -88,16 +88,15 @@ try {
   check('forged tombstone by admin: server not marked deleted', !(await member.page.evaluate((id) => window.serverManager.isDeleted(id), sid)));
   await openServerSettings(admin.page);
   const adminText = await admin.page.evaluate(() => document.body.innerText);
-  check('admin sees no Delete Server control', !/Delete Server/.test(adminText) && !(await admin.page.$('.ds-g3-evb-danger')));
+  check('admin sees no Delete Server control', !/Delete Server/.test(adminText) && !(await admin.page.$('.ds-g3-srv-del')));
   await admin.page.keyboard.press('Escape');
 
   const sleeperState = await sleeper.ctx.storageState();
   await sleeper.ctx.close();
 
   await openServerSettings(owner.page);
-  await owner.page.click('.ds-g3-set :text("Overview")').catch(() => {});
   await wait(300);
-  const delBtn = '.ds-g3-evb-danger:has-text("Delete Server")';
+  const delBtn = '.ds-g3-srv-del:has-text("Delete Server")';
   check('owner sees Delete Server', !!(await owner.page.$(delBtn)));
   await owner.page.click(delBtn);
   await owner.page.waitForSelector('[role=alertdialog]');
@@ -113,7 +112,7 @@ try {
   check('clicking disabled confirm keeps the server', (await hasServer(owner.page, sid)) && !!(await owner.page.$('[role=alertdialog]')));
   await owner.page.keyboard.press('Escape');
   await wait(400);
-  check('Escape closes only the dialog', !(await owner.page.$('[role=alertdialog]')) && !!(await owner.page.$('.ds-g3-set')));
+  check('Escape closes only the dialog', !(await owner.page.$('[role=alertdialog]')) && !!(await owner.page.$('.ds-g3-sform')));
   check('focus returns to the Delete Server button', await owner.page.evaluate(() => document.activeElement && /Delete Server/.test(document.activeElement.textContent)));
   await owner.page.click(delBtn);
   await owner.page.waitForSelector('[role=alertdialog]');
@@ -141,7 +140,7 @@ try {
   check('relay holds kind 5 retractions by the owner', kind5.length > 0, 'count=' + kind5.length + ' tags=' + JSON.stringify(kind5.flatMap((e) => e.tags.map((t) => t[0] + ':' + String(t[1]).slice(0, 24) + (t[2] ? ':' + String(t[2]).slice(0, 4) : '')))));
 
   check('member: server vanished live', await until(async () => !(await hasServer(member.page, sid)), 10000));
-  const send = await member.page.evaluate(async (id) => {
+  const send = await evalPoll(member.page, async (id) => {
     const ww = window.__zellous.wireweave;
     const got = new Promise((r) => { ww.chat.addEventListener('send-blocked', (e) => r(e.detail.reason), { once: true }); setTimeout(() => r('none'), 3000); });
     await ww.chat.sendTo(id, 'general', 'after delete');
@@ -161,7 +160,7 @@ try {
 
   const invAfter = await until(() => joiner.page.evaluate(() => /Server deleted/.test((document.querySelector('.ds-g3-inv') || {}).innerText || '')), 10000);
   check('invite card shows Server deleted', invAfter, await joiner.page.evaluate(() => (document.querySelector('.ds-g3-inv') || { innerText: '' }).innerText.replace(/\s+/g, ' ')));
-  const joinErr = await joiner.page.evaluate(async (id) => { try { await window.__zellous.servers.join(id, { name: 'x' }); return 'joined'; } catch (e) { return e.message; } }, sid);
+  const joinErr = await evalPoll(joiner.page, async (id) => { try { await window.__zellous.servers.join(id, { name: 'x' }); return 'joined'; } catch (e) { return e.message; } }, sid);
   check('join refused', /deleted/i.test(joinErr), joinErr);
   check('joiner did not gain the server', !(await hasServer(joiner.page, sid)));
   await joiner.page.click('.ca-rail-server-explore >> visible=true');

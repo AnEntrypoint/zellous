@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import net from 'node:net';
 const require = createRequire(new URL('../../package.json', import.meta.url));
 const { chromium } = require('playwright');
+import { evalPoll } from './eval-poll.mjs';
 const wireweaveDir = process.env.WIREWEAVE_DIR || new URL('../../../wireweave', import.meta.url).pathname;
 const { WebSocketServer } = await import(wireweaveDir + '/node_modules/ws/wrapper.mjs');
 const { EphemeralRelay } = await import(wireweaveDir + '/src/ephemeral-relay.js');
@@ -97,10 +98,10 @@ async function bootPage(browser, rig, viewport, touch) {
   await page.getByText('Continue without a backup').click().catch(() => {});
   await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
   const sweepServer = 'sweep-' + Date.now().toString(36);
-  await page.evaluate(async (n) => { await window.__zellous.servers.create(n); }, sweepServer);
+  await evalPoll(page, async (n) => { await window.__zellous.servers.create(n); }, sweepServer);
   const created = await page.waitForFunction((n) => (window.state.servers || []).some((s) => s && s.name === n) && !!window.state.currentServerId, sweepServer, { timeout: 15000 }).then(() => true, () => false);
   if (!created) throw new Error('throwaway server ' + sweepServer + ' never appeared in window.state.servers; Server Settings and Delete Server cannot be swept');
-  await page.evaluate(() => window.chat.send('sweep message'));
+  await evalPoll(page, () => window.chat.send('sweep message'));
   await page.waitForSelector('.ds-g3-msg', { timeout: 15000 }).catch(() => {});
   await wait(1500);
   return page;
@@ -134,7 +135,7 @@ async function openRail(page, mobile) { if (mobile) { await page.evaluate(() => 
 async function runStep(page, st, mobile) {
   if (st.rail) await openRail(page, mobile);
   if (st.message) {
-    if (!(await page.locator('.ds-g3-msg').count())) { await page.evaluate(() => window.chat.send('sweep message')); await page.waitForSelector('.ds-g3-msg', { timeout: 15000 }); }
+    if (!(await page.locator('.ds-g3-msg').count())) { await evalPoll(page, () => window.chat.send('sweep message')); await page.waitForSelector('.ds-g3-msg', { timeout: 15000 }); }
     await wait(200);
   }
   if (st.click) await press(page, page.locator(st.click + ':visible').first(), mobile);

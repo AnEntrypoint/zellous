@@ -6,6 +6,7 @@ import { spawn, spawnSync } from 'node:child_process';
 
 const require = createRequire(new URL('../../package.json', import.meta.url));
 const { chromium } = require('playwright');
+import { evalPoll } from './eval-poll.mjs';
 const wireweaveDir = process.env.WIREWEAVE_DIR || new URL('../../../wireweave', import.meta.url).pathname;
 const { WebSocketServer } = await import(wireweaveDir + '/node_modules/ws/wrapper.mjs');
 const { EphemeralRelay } = await import(wireweaveDir + '/src/ephemeral-relay.js');
@@ -232,9 +233,9 @@ const spawnPeer = async (tag, { mesh = false, speechOffset = null, key: forcedKe
 };
 
 const makeServerWithVoice = async (first) => {
-  const sid = await first.page.evaluate(async () => { await window.__zellous.servers.create('room-' + Date.now().toString(36)); return window.state.currentServerId; });
+  const sid = await evalPoll(first.page, async () => { await window.__zellous.servers.create('room-' + Date.now().toString(36)); return window.state.currentServerId; });
   await wait(3000);
-  await first.page.evaluate(() => window.channelManager.showCreateModal(null, null));
+  await evalPoll(first.page, () => window.channelManager.showCreateModal(null, null));
   await wait(400);
   await first.page.selectOption('#ccType', 'voice');
   await first.page.fill('#ccName', 'voice-one');
@@ -247,7 +248,7 @@ const joinServer = async (peer, sid) => {
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       await peer.page.waitForFunction(() => window.appReady === true, null, { timeout: 40000 });
-      await peer.page.evaluate(async (s) => { await window.__zellous.servers.join(s, { name: 'room' }); }, sid);
+      await evalPoll(peer.page, async (s) => { await window.__zellous.servers.join(s, { name: 'room' }); }, sid);
       break;
     } catch (e) { console.log('      joinServer retry ' + peer.tag + ': ' + String(e.message).split('\n')[0]); await wait(2000); }
   }
@@ -258,7 +259,7 @@ const joinVoice = async (peer) => {
   await peer.page.evaluate(() => { const a = [...document.querySelectorAll('.ca-rail-channels a')].find((x) => x.textContent.includes('voice-one')); a && a.click(); });
   await peer.page.waitForFunction(() => window.state.voiceConnected === true, null, { timeout: 20000 });
   await wait(2500);
-  await peer.page.evaluate(() => window.lk.setMuted(false));
+  await evalPoll(peer.page, () => window.lk.setMuted(false));
 };
 
 const stateOf = (peer) => peer.page.evaluate(() => {
@@ -266,7 +267,7 @@ const stateOf = (peer) => peer.page.evaluate(() => {
   return { hub: s.sfu.hub, peers: [...s.peers.entries()].map(([k, p]) => [k, p.pc && p.pc.connectionState]), relayed: s.relayed ? [...s.relayed.keys()] : [], participants: s.getParticipants().filter((p) => !p.isLocal).length, muted: s.muted, deafened: s.deafened };
 });
 
-const diag = (peer) => peer.page.evaluate(async () => {
+const diag = (peer) => evalPoll(peer.page, async () => {
   const session = window.lk.session();
   const out = [];
   for (const [pk, p] of session.peers) {
@@ -342,7 +343,7 @@ const bootRoom = async (count, { mesh = false } = {}) => {
   for (let i = 0; i < count; i++) peers.push(await spawnPeer('P' + (i + 1), { mesh }));
   const sid = await makeServerWithVoice(peers[0]);
   for (const p of peers.slice(1)) await joinServer(p, sid);
-  for (const p of peers) { await p.page.evaluate(() => window.channelManager && 0); await joinVoice(p); await wait(1500); }
+  for (const p of peers) { await evalPoll(p.page, () => window.channelManager && 0); await joinVoice(p); await wait(1500); }
   return { peers, sid };
 };
 
@@ -376,19 +377,19 @@ const scenarios = {
       report(s0.ok, 'room3: every listener hears every other peer, each with its own tone, no swap, in ' + s0.ms + ' ms');
 
       const [a, b, c] = peers;
-      await a.page.evaluate(() => window.lk.setMuted(true));
+      await evalPoll(a.page, () => window.lk.setMuted(true));
       const m = await settle(peers, 'mute', { silent: new Set([a.tag]) });
       printMatrix(m.rows.filter((r) => r.speaker === a.tag));
       report(m.ok, 'room3: ' + a.tag + ' muted is inaudible to both others while ' + b.tag + ' and ' + c.tag + ' stay audible');
-      await a.page.evaluate(() => window.lk.setMuted(false));
+      await evalPoll(a.page, () => window.lk.setMuted(false));
       const um = await settle(peers, 'unmute');
       report(um.ok, 'room3: unmuted again, audible to all');
 
-      await b.page.evaluate(() => window.lk.toggleDeafen());
+      await evalPoll(b.page, () => window.lk.toggleDeafen());
       const d = await settle(peers, 'deafen', { deaf: new Set([b.tag]) });
       printMatrix(d.rows.filter((r) => r.listener === b.tag));
       report(d.ok, 'room3: ' + b.tag + ' deafened hears nothing, the others still hear each other and ' + b.tag);
-      await b.page.evaluate(() => window.lk.toggleDeafen());
+      await evalPoll(b.page, () => window.lk.toggleDeafen());
       const ud = await settle(peers, 'undeafen');
       report(ud.ok, 'room3: undeafened, hears all again');
 
@@ -396,7 +397,7 @@ const scenarios = {
       const hubPeer = peers.find((p) => p.tag === hubTag);
       const nonHub = peers.find((p) => p !== hubPeer);
 
-      await nonHub.page.evaluate(() => window.lk.disconnect());
+      await evalPoll(nonHub.page, () => window.lk.disconnect());
       await wait(2000);
       nonHub.alive = false;
       const gone = await settle(peers, 'nonhub-left');
@@ -409,7 +410,7 @@ const scenarios = {
 
       const hub2 = await waitHubAgreement(peers);
       const hubNow = peers.find((p) => hub2 && p.pubkey === hub2.hub);
-      await hubNow.page.evaluate(() => window.lk.disconnect());
+      await evalPoll(hubNow.page, () => window.lk.disconnect());
       hubNow.alive = false;
       const t0 = Date.now();
       const re = await waitHubAgreement(peers, { not: hubNow.pubkey, limit: REELECT_LIMIT_MS });
@@ -443,7 +444,7 @@ const scenarios = {
       };
       const frameCheck = async (w, sourcePeer) => {
         const key = 'nostr-' + sourcePeer.pubkey.slice(0, 12);
-        return w.page.evaluate(async (k) => {
+        return evalPoll(w.page, async (k) => {
           const stream = (window.state.voiceVideos || {})[k];
           if (!stream) return null;
           const v = document.createElement('video'); v.muted = true; v.srcObject = stream; v.playsInline = true;
@@ -454,22 +455,22 @@ const scenarios = {
           return out;
         }, key);
       };
-      await a.page.evaluate(() => window.lk.setCamera(true));
+      await evalPoll(a.page, () => window.lk.setCamera(true));
       const camMs = await videoSeen([b, c], a);
       report(camMs !== null, 'video3: camera of ' + a.tag + ' reaches ' + b.tag + ' and ' + c.tag + (camMs !== null ? ' in ' + camMs + ' ms' : ' (never)'));
       for (const w of [b, c]) { const f = await frameCheck(w, a); report(!!f && f.w > 0 && f.t > 0, 'video3: ' + w.tag + ' decodes camera frames from ' + a.tag + ' ' + JSON.stringify(f)); }
-      await a.page.evaluate(() => window.lk.setCamera(false));
+      await evalPoll(a.page, () => window.lk.setCamera(false));
       await wait(2500);
       const hubKey = (await stateOf(a)).hub;
       const sharer = peers.find((p) => p.pubkey !== hubKey && p !== a) || b;
-      await sharer.page.evaluate(() => window.lk.setScreen(true));
+      await evalPoll(sharer.page, () => window.lk.setScreen(true));
       const others = peers.filter((p) => p !== sharer);
       const scrMs = await videoSeen(others, sharer);
       report(scrMs !== null, 'video3: screen share of ' + sharer.tag + ' reaches ' + others.map((o) => o.tag).join(' and ') + (scrMs !== null ? ' in ' + scrMs + ' ms' : ' (never)'));
       for (const w of others) { const f = await frameCheck(w, sharer); report(!!f && f.w > 0 && f.t > 0, 'video3: ' + w.tag + ' decodes screen frames from ' + sharer.tag + ' ' + JSON.stringify(f)); }
       const au = await settle(peers, 'audio-with-video');
       report(au.ok, 'video3: audio between all three unchanged while the screen is shared');
-      await sharer.page.evaluate(() => window.lk.setScreen(false));
+      await evalPoll(sharer.page, () => window.lk.setScreen(false));
       await wait(2500);
       const states = await Promise.all(peers.map((p) => p.page.evaluate(() => window.__videoState())));
       console.log('      after stop ' + JSON.stringify(states.map((s) => s.participants.map((p) => p.hasVideo))));
@@ -535,7 +536,7 @@ const scenarios = {
       await failPeer(hubPeer, kind);
       await wait(Math.max(0, JOIN_AT_MS - (Date.now() - t0)));
       const tClick = Date.now();
-      await joiner.page.evaluate(async () => {
+      await evalPoll(joiner.page, async () => {
         const a = [...document.querySelectorAll('.ca-rail-channels a')].find((x) => x.textContent.includes('voice-one'));
         a && a.click();
         const end = performance.now() + 20000;
@@ -715,10 +716,10 @@ const scenarios = {
     const peers = [];
     for (let i = 0; i < 3; i++) peers.push(await spawnPeer('P' + (i + 1), { speechOffset: i * 7 }));
     try {
-      const sid = await peers[0].page.evaluate(async () => { await window.__zellous.servers.create('thread-' + Date.now().toString(36)); return window.state.currentServerId; });
+      const sid = await evalPoll(peers[0].page, async () => { await window.__zellous.servers.create('thread-' + Date.now().toString(36)); return window.state.currentServerId; });
       await wait(3000);
       for (const p of peers.slice(1)) await joinServer(p, sid);
-      await peers[0].page.evaluate(() => window.channelManager.showCreateModal(null, null));
+      await evalPoll(peers[0].page, () => window.channelManager.showCreateModal(null, null));
       await wait(400);
       await peers[0].page.selectOption('#ccType', 'voice-thread');
       await peers[0].page.fill('#ccName', 'thread-one');
@@ -800,7 +801,7 @@ const scenarios = {
         const talkers = Number(process.env.SCALE_TALKERS || n);
         const talking = new Set(peers.slice(1, 1 + talkers));
         if (talkers >= n) peers.forEach((p) => talking.add(p));
-        for (const p of peers.filter((x) => !talking.has(x))) await p.page.evaluate(() => window.lk.setMuted(true));
+        for (const p of peers.filter((x) => !talking.has(x))) await evalPoll(p.page, () => window.lk.setMuted(true));
         await wait(3000);
         const results = await Promise.all(peers.map((p) => p.page.evaluate((ms) => window.__upload(ms), seconds * 1000)));
         const hubKey = mode === 'mesh' ? null : (await stateOf(peers[0])).hub;
