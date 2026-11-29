@@ -1,20 +1,8 @@
 import { evalPoll } from './eval-poll.mjs';
+import { mapWebSocketHosts } from './rig.mjs';
+import { pause as wait } from './wait-for.mjs';
 
-export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-
-export const hostMapInit = ({ hosts, rest }) => {
-  const W = window.WebSocket;
-  window.WebSocket = function (url, protocols) {
-    let host = '';
-    try { host = new URL(url).hostname; } catch {}
-    const port = hosts[host];
-    if (port) return new W('ws://127.0.0.1:' + port, protocols);
-    if (/^wss:/.test(url)) return new W('ws://127.0.0.1:' + rest, protocols);
-    return new W(url, protocols);
-  };
-  window.WebSocket.prototype = W.prototype;
-  Object.assign(window.WebSocket, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 });
-};
+export { wait };
 
 export const dump = (port, pubkey) => new Promise((resolve) => {
   const ws = new WebSocket('ws://127.0.0.1:' + port);
@@ -34,7 +22,7 @@ export const untilTrue = async (fn, ms) => { const t0 = Date.now(); while (Date.
 
 export const bootAccountPage = async (browser, { port, hosts, rest = 9, key = null }) => {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  await ctx.addInitScript(hostMapInit, { hosts, rest });
+  await ctx.addInitScript(mapWebSocketHosts, { hosts, rest });
   if (key) await ctx.addInitScript((k) => { if (!localStorage.getItem('zn_sk')) { localStorage.setItem('zn_sk', k.sk); localStorage.setItem('zn_pk', k.pk); } }, key);
   const page = await ctx.newPage();
   page.errs = []; page.on('pageerror', (e) => page.errs.push(e.message));

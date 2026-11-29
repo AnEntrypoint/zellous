@@ -33,3 +33,61 @@ Operator procedures for the ship gate and the Pages deploy. The gate itself is d
 - Each `scripts/ship/voice-room.mjs` run leaves Chromium profiles of about 100 MB in `OUT_DIR` or the temp directory: `rm -rf <dir>/voice-room-*` between batches. A full disk makes every later run exit at once.
 - Orphaned `ms-playwright` Chromium processes: stop only those (match `*ms-playwright*` on the command line).
 - `git checkout -- <file>` restores a file truncated by a full disk.
+
+## Procedures moved out of AGENTS.md (unchanged text)
+
+### wireweave is pinned to a commit on jsdelivr's `/gh/` CDN
+
+The inline importmap injector in `docs/nostr-chat/index.html` maps the bare specifier `wireweave` to
+
+`https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@5cd114d30c4263d6345d7613ebb779590e640e76/src/index.js`
+
+`docs/js/bridge/boot-status.js` does `await import('wireweave')` (its `loadProtocol()`, called from `docs/js/wireweave-bridge.js`), and the bridge calls `mod.createWireweave({...})`. `package.json` carries no `wireweave` entry.
+
+**The entry is pinned to a commit SHA, not `@main`.** A mixed-version jsdelivr tree (wireweave `src/` files resolved from different commits) broke boot; the pin makes the loaded tree one fixed commit. A wireweave push does not change zellous until zellous bumps the pin.
+
+The wireweave SHA lives at these sites, which must move together:
+- `docs/nostr-chat/index.html`: the `wireweave:` entry of the injector's `imports` map (`scripts/ship/pin.mjs <design sha> <wireweave sha>` rewrites it, together with the importmap `integrity` map).
+- `scripts/dev-server.mjs`: `CDN_WIREWEAVE`, which `npm run dev:local` rewrites to the sibling checkout. `pin.mjs` does not touch it; change it by hand.
+
+**Bump procedure:**
+1. Commit and push `AnEntrypoint/wireweave` to `main`; take the full 40-character SHA.
+2. Replace the SHA at both sites (`pin.mjs` for the page, by hand for the dev server). Confirm with a codesearch literal for `wireweave@` that the SHA appears only at those sites and in the documentation that quotes it (`README.md`, this file).
+3. Re-verify boot against the production CDN path (not `--local`) in a fresh browser session with an empty HTTP cache: `window.appReady===true`, zero console errors (Google Fonts failures excepted), `window.__boot` not in the failed state.
+4. Commit the bump in zellous.
+
+**Tradeoffs.** Boot depends on `cdn.jsdelivr.net` being reachable. If the protocol layer fails to load, `boot-status.js` calls `window.__boot?.fail(...)` and the bridge rethrows; wireweave is the whole protocol layer, so there is no degraded mode. To test an unpinned or local wireweave, run `npm run dev:local`, which repoints the importmap at the sibling `wireweave` checkout (`../wireweave`, or `WIREWEAVE_DIR`).
+
+wireweave takes its dependencies by injection (`createWireweave({ nostrTools, xstate, storage, ... })`; `NostrAuth` throws `nostrTools required`), and every module under its `src/` imports only relative siblings. The CDN entry therefore emits no bare specifier; `nostr-tools` and `xstate` keep their local `../vendor/` entries.
+
+### Verification (live runs only)
+
+No hard-coded validations and no test files. Verify behaviour by running the real system and reading the observed output. Do not add test suites or assertion files. The ship gate under `scripts/ship/` and the `check` job of `.github/workflows/gh-pages.yml` (pin consistency, vendor manifest, undefined-name lint at the pinned design and wireweave SHAs, which deploy waits for) are the one sanctioned exception: tooling that runs the real system or checks pins and hashes, never a unit test of logic.
+
+- One-off live browser checks use the gm `crawl` verb with `engine=cdp`; repeatable witnesses are the scripts under `scripts/ship/` (see Ship gate). The body is plain text: first line `engine=cdp`, then `url=<absolute URL>`, `wait=<ms>` (about 6000 for the app to boot), and `eval=<js>` (the value is returned). Example: `engine=cdp\nurl=https://anentrypoint.github.io/zellous/nostr-chat/\nwait=6000\neval=JSON.stringify({appReady: window.appReady})`.
+- Parse-check a file with `node --check <file>`.
+- Report what you observed, with the command and its output. Do not summarise a result you did not see.
+- The legacy hidden auth modal in `docs/nostr-chat/index.html` still has a `.modal-btn.danger` "Logout" button (`#nostrLogoutBtn`), so selectors for the `ui.confirm` dialog must be scoped to `[role=alertdialog]`.
+- Chat history loads with `limit: 50` and no `since`; the live subscription starts at `since: now`. A message published with a back-dated `created_at` is visible only after a reload, so account for that when probing anything time-based.
+- Not witnessed by any agent; needs a human on real hardware: iOS Safari safe-area and zoom, the on-screen keyboard, landscape on a notched iPhone, fling-scroll, long-press and swipe on message actions, and the left-edge drawer swipe. Say so in any report about mobile behaviour.
+
+Operator procedures (a stopped ship, a bad pin, a stuck deploy, relay or jsdelivr outages, disk cleanup) are in `docs/RUNBOOK.md`.
+
+Deploy runs on every push to `main` (`.github/workflows/gh-pages.yml`). It is the only workflow; there is no CI validation job.
+
+### Working discipline
+
+- **Scripts are files, not heredocs.** Write a script with the gm `write_file` verb or Write, then run it in a separate short command. A long quoted heredoc that writes and runs a script in one call trips Claude Code's unparseable-command prompt and blocks the session. Scratch lives under the session scratchpad (the session scratchpad directory the harness names). Launch every browser with a fixed `--user-data-dir` under that scratchpad and reuse it; never scan `/config` with `find -name SingletonLock` (it saturated the CPU). `scripts/ship/*.mjs` use `chromium.launch`, which makes its own throwaway profile, so they need no scan.
+
+- **Never post to the public room from a witness.** `ZELLOUS_PUBLIC_SERVER_ID` is a real shared room that strangers read.
+  - Witnesses that send messages, polls, reactions, joins or typing use a throwaway server (`window.__zellous.servers.create(name)` in a fresh context, a second identity joins with `servers.join(serverId,{name})`), or the local relay: `scripts/dev-server.mjs` plus a wireweave `EphemeralRelay` with a page init script that rewrites every `wss://` WebSocket to `ws://127.0.0.1:<port>` (an https page cannot reach a local ws relay, so serve `docs/` over http for that).
+  - Reading the public room (screenshots, computed styles) is fine; a DM between two throwaway keys is fine. Two earlier witnesses (a poll, its vote and a reaction) did post there and cannot be unposted.
+- **Seeding history:** `chat.send` is limited to 5 per 10 s in the client, so seed long threads by signing kind 42 events (tag `['e', sha256(serverId+':'+channelId), '', 'root']`) and publishing them over one websocket to the local relay; history loads the newest 50 on open and the rest arrives by subscription.
+
+- Never write `docs/PENDING_VALIDATION.md` from a paged read (gm `read_file` returns one page of a long file; writing it back truncated the ledger once). Append with a shell `cat >>`. `scripts/ship/prepush.sh` is the pre-push hook (install with `sh scripts/ship/install-hooks.sh`): it refuses a push where that file has fewer lines than the remote, and a push whose commit messages cite `ledger N` for an N with no `N. ` entry in the file.
+
+- Under concurrent pushes to `design` or `zellous`, fetch, check the diff for disjoint changes and re-apply; don't force-push. Don't trust a `prd-resolve` success response alone under concurrent load; spot-check `.gm/prd.yml`.
+- A fix round is evidence of progress, not convergence. Re-verify fixes with a reviewer that reads only the diffs.
+- A "surely fine" mechanical deletion (a script tag and its module) still needs the live boot witness, not just a parse-check.
+
+Dated audit narratives, fixed-bug notes and the learning-audit log are in `docs/notes/agents-history.md`.
