@@ -76,6 +76,8 @@ const SURFACES = [
   legacy('legacy-edit-server', 'window.serverManager.showEditModal(window.state.currentServerId)', '#serverEditModal', { draft: { sel: '#serverEditModal input', text: 'draftsrv' } }),
   legacy('legacy-create-or-join', 'window.serverManager.showCreateOrJoinModal()', '#serverCreateOrJoinModal'),
   legacy('legacy-create-server', 'window.serverManager.showCreateModal()', '#serverCreateModal', { draft: { sel: '#serverCreateModal input', text: 'draftsrvname' } }),
+  legacy('legacy-join-preview', "window.serverManager.showJoinPreview('0000000000000000000000000000000000000000000000000000000000000000:sweep', function() {})", '#serverJoinPreviewModal'),
+  legacy('legacy-auth-modal', 'window.auth.showModal()', '#authModal'),
   legacy('legacy-first-run-notice', "localStorage.removeItem('zellous-firstrun-key-notice'); window.ui.showFirstRunKeyNotice()", '#firstRunKeyNotice'),
 ];
 
@@ -200,12 +202,22 @@ async function scrimPoint(page, root) {
 
 const focusOk = (page, sel) => page.locator(sel).evaluateAll((els) => els.some((o) => o.getClientRects().length && (o === document.activeElement || o.contains(document.activeElement)))).catch(() => false);
 
+const dialogs = new Map();
+
 async function runSurface(page, s, mobile, rows, base) {
   const vp = mobile ? 'mobile' : 'desktop';
   const record = (control, path, problems) => rows.push({ surface: s.id, vp, control, path, result: problems.length ? 'FAIL ' + problems.join('; ') : 'ok' });
   await softReset(page);
   try { await doOpen(page, s, mobile); } catch (e) { rows.push({ surface: s.id, vp, control: '-', path: 'open', result: 'FAIL could not open: ' + e.message.split('\n').slice(0, 8).join(' ~ ') }); await softReset(page); return; }
   if (!(await rootVisible(page, s.root))) { rows.push({ surface: s.id, vp, control: '-', path: 'open', result: 'FAIL opener did not open ' + s.root }); await softReset(page); return; }
+  const named = await page.evaluate((root) => {
+    const el = [...document.querySelectorAll(root)].find((o) => o.getClientRects().length);
+    const dialog = el.closest('[role=dialog],[role=alertdialog]') || el.querySelector('[role=dialog],[role=alertdialog]') || el;
+    const labelled = dialog.getAttribute('aria-labelledby');
+    const name = dialog.getAttribute('aria-label') || (labelled && document.getElementById(labelled)?.textContent.trim()) || '';
+    return { role: dialog.getAttribute('role') || '-', modal: dialog.getAttribute('aria-modal') || '-', name: name || '-' };
+  }, s.root);
+  if (s.modal) dialogs.set(s.id + ' ' + vp, named);
   const controls = s.noControls ? [] : await discover(page, s.root);
   const plan = [];
   for (const c of controls) { plan.push({ control: c.label, path: mobile ? 'tap' : 'click', c }); if (!mobile) plan.push({ control: c.label, path: 'key', c }); }
@@ -300,6 +312,7 @@ const w = (k) => Math.max(k.length, ...rows.map((r) => String(r[k]).length));
 const cols = ['surface', 'vp', 'control', 'path', 'result'];
 const widths = Object.fromEntries(cols.map((k) => [k, w(k)]));
 const line = (r) => cols.map((k) => String(r[k]).padEnd(widths[k])).join('  ');
+for (const [k, d] of dialogs) if (k.endsWith('desktop')) console.log('DIALOG ' + k.padEnd(40) + d.role.padEnd(13) + ('modal=' + d.modal).padEnd(12) + d.name);
 console.log(line(Object.fromEntries(cols.map((k) => [k, k]))));
 for (const r of rows) console.log(line(r));
 const bad = rows.filter((r) => r.result.startsWith('FAIL'));

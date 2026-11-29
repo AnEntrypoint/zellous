@@ -57,26 +57,26 @@ export function installAuth(ww) {
     nsecEncode: () => a.nsecEncode(),
     showModal() {
       const modal = document.getElementById('authModal'); if (!modal) return;
-      modal.style.display = 'flex';
+      modal.classList.add('open');
       const cv = document.getElementById('nostrConnectView'); const lv = document.getElementById('nostrLoggedInView');
       const loggedIn = a.isLoggedIn();
-      if (cv) cv.style.display = loggedIn ? 'none' : 'flex';
-      if (lv) lv.style.display = loggedIn ? 'flex' : 'none';
+      if (cv) cv.hidden = loggedIn;
+      if (lv) lv.hidden = !loggedIn;
       if (loggedIn) {
         const d = document.getElementById('nostrNpubDisplay'); if (d) d.textContent = a.npubShort();
         const inp = document.getElementById('displayNameInput'); if (inp) inp.value = state.nostrProfile?.name || '';
       }
-      if (typeof _a11yPersistentModal === 'function') _a11yPersistentModal(modal, () => window.auth.hideModal());
+      ui.dialog.attach(modal, { onClose: () => window.auth.hideModal() });
     },
     hideModal() {
       const modal = document.getElementById('authModal'); if (!modal) return;
-      modal.style.display = 'none';
-      modal._a11yRestoreFocus && modal._a11yRestoreFocus();
+      modal.classList.remove('open');
+      ui.dialog.release(modal);
     },
     _afterLogin() {
       const d = document.getElementById('nostrNpubDisplay'); if (d) d.textContent = a.npubShort();
       const cv = document.getElementById('nostrConnectView'); const lv = document.getElementById('nostrLoggedInView');
-      if (cv) cv.style.display = 'none'; if (lv) lv.style.display = 'flex';
+      if (cv) cv.hidden = true; if (lv) lv.hidden = false;
       const err = document.getElementById('nostrAuthError'); if (err) err.textContent = '';
       const short = a.npubShort();
       const nameEl = document.getElementById('userPanelName');

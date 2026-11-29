@@ -1,11 +1,6 @@
 const ui = {
-  videoPlayback: document.getElementById('videoPlayback'),
-  videoPlaybackVideo: document.getElementById('videoPlaybackVideo'),
-  videoPlaybackLabel: document.getElementById('videoPlaybackLabel'),
   fileInput: document.getElementById('fileInput'),
   authModal: document.getElementById('authModal'),
-  authError: document.getElementById('authError'),
-  settingsPopover: document.getElementById('settingsPopover'),
   _replyTarget: null,
 };
 
@@ -25,7 +20,7 @@ const formatTime = (ts) => {
   return d.toLocaleDateString() + ' ' + time;
 };
 ui.render = {
-  all() { if (window.serverManager) serverManager.renderList(); },
+  all() {},
   messages() {},
   queue() {},
   authStatus() {}
@@ -51,11 +46,8 @@ ui.refocus = function(ref) {
 
 ui.confirm = function({ title, message, confirmLabel = 'Confirm', danger = false }) {
   return new Promise((resolve) => {
-    const opener = ui.focusRef(document.activeElement);
     const modal = document.createElement('div');
     modal.className = 'modal-overlay open';
-    modal.setAttribute('role', 'alertdialog');
-    modal.setAttribute('aria-modal', 'true');
     const box = document.createElement('div');
     box.className = 'modal-box';
     const heading = document.createElement('h2');
@@ -63,11 +55,9 @@ ui.confirm = function({ title, message, confirmLabel = 'Confirm', danger = false
     heading.id = 'confirmTitle';
     heading.textContent = title;
     const body = document.createElement('div');
-    body.className = 'modal-subtitle';
+    body.className = 'modal-subtitle modal-subtitle-flush';
     body.id = 'confirmMessage';
-    body.style.marginTop = '0';
     body.textContent = message || '';
-    modal.setAttribute('aria-labelledby', 'confirmTitle');
     const actions = document.createElement('div');
     actions.className = 'modal-actions';
     const cancel = document.createElement('button');
@@ -85,23 +75,13 @@ ui.confirm = function({ title, message, confirmLabel = 'Confirm', danger = false
     modal.append(box);
     const done = (value) => {
       modal.remove();
-      document.removeEventListener('keydown', onKey, true);
-      ui.refocus(opener);
       resolve(value);
     };
-    const onKey = (e) => {
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(false); }
-      else if (e.key === 'Tab') {
-        e.preventDefault();
-        (document.activeElement === ok ? cancel : ok).focus();
-      }
-    };
-    document.addEventListener('keydown', onKey, true);
     cancel.addEventListener('click', () => done(false));
     ok.addEventListener('click', () => done(true));
     modal.addEventListener('click', (e) => { if (e.target === modal) done(false); });
     document.body.appendChild(modal);
-    (danger ? cancel : ok).focus();
+    ui.dialog.attach(modal, { role: 'alertdialog', onClose: () => done(false), focus: danger ? cancel : ok });
   });
 };
 
@@ -111,31 +91,23 @@ ui.showFirstRunKeyNotice = function() {
   var modal = document.createElement('div');
   modal.id = 'firstRunKeyNotice';
   modal.className = 'modal-overlay open';
-  modal.setAttribute('role', 'dialog');
-  modal.setAttribute('aria-modal', 'true');
-  modal.setAttribute('aria-labelledby', 'frKeyTitle');
-  modal.innerHTML = '<div class="modal-box" style="max-width:440px">' +
-    '<h2 class="modal-title" id="frKeyTitle">zellous made you an identity</h2>' +
-    '<p style="font-size:13px;color:var(--fg-2);margin:0">To let you look around before signing in, zellous generated a Nostr key and saved it in this browser only. There is no password, no email and no recovery: clearing site data, a private window, or another device loses this identity and everything posted under it, permanently.</p>' +
+  modal.innerHTML = '<div class="modal-box modal-box-440">' +
+    '<h2 class="modal-title">zellous made you an identity</h2>' +
+    '<p class="modal-note">To let you look around before signing in, zellous generated a Nostr key and saved it in this browser only. There is no password, no email and no recovery: clearing site data, a private window, or another device loses this identity and everything posted under it, permanently.</p>' +
     '<div class="modal-actions"><button type="button" class="modal-btn secondary" id="frSkip">Continue without a backup</button><button type="button" class="modal-btn" id="frBackup">Back up key</button></div></div>';
   document.body.appendChild(modal);
   try { localStorage.setItem(flag, '1'); } catch (_) {}
-  var opener = ui.focusRef(document.activeElement);
-  var onEscape = function(e) { if (e.key === 'Escape') { e.preventDefault(); dismiss(); } };
   var dismiss = function() {
-    document.removeEventListener('keydown', onEscape, true);
     modal.remove();
-    ui.refocus(opener);
     setTimeout(function() { if (ui.showSetupToast) ui.showSetupToast(); }, 400);
   };
-  document.addEventListener('keydown', onEscape, true);
+  ui.dialog.attach(modal, { onClose: dismiss, focus: '#frBackup' });
   modal.addEventListener('click', function(e) { if (e.target === modal) dismiss(); });
   modal.querySelector('#frSkip').addEventListener('click', dismiss);
   modal.querySelector('#frBackup').addEventListener('click', function() {
     dismiss();
     if (window.channelManager && window.channelManager.showKeyBackupModal) window.channelManager.showKeyBackupModal();
   });
-  setTimeout(function() { var b = modal.querySelector('#frBackup'); if (b) b.focus(); }, 0);
 };
 
 ui.showSetupToast = function() {

@@ -29,10 +29,11 @@ git push origin main 2>&1 | tail -1
 git ls-remote origin main | cut -c1-12
 PUSHED=$(git rev-parse HEAD)
 WANT_WW=$(grep -o 'wireweave@[0-9a-f]\{40\}' docs/nostr-chat/index.html | head -1 | cut -d@ -f2)
-deployed() { P=$(curl -s "https://anentrypoint.github.io/zellous/nostr-chat/?cb=$(date +%s%N)"); [ "$(echo "$P" | grep -o 'design@[0-9a-f]\{40\}' | head -1 | cut -d@ -f2)" = "$FULL" ] && [ "$(echo "$P" | grep -o 'wireweave@[0-9a-f]\{40\}' | head -1 | cut -d@ -f2)" = "$WANT_WW" ]; }
+run_succeeded() { N=$(gh run list --workflow gh-pages.yml --commit "$PUSHED" --json conclusion --jq '[.[] | select(.conclusion == "success")] | length' 2>/dev/null); [ "${N:-0}" -ge 1 ]; }
+deployed() { run_succeeded || return 1; P=$(curl -s "https://anentrypoint.github.io/zellous/nostr-chat/?cb=$(date +%s%N)"); [ "$(echo "$P" | grep -o 'design@[0-9a-f]\{40\}' | head -1 | cut -d@ -f2)" = "$FULL" ] && [ "$(echo "$P" | grep -o 'wireweave@[0-9a-f]\{40\}' | head -1 | cut -d@ -f2)" = "$WANT_WW" ]; }
 redispatch() { gh workflow run gh-pages.yml --ref main -f attempt=2 >/dev/null 2>&1 && echo "re-dispatched attempt=2"; }
 RUN_FAILED=0
-poll() { for i in $(seq 1 $1); do deployed && echo DEPLOYED $i && return 0; if [ $((i % 4)) = 0 ] && [ "$RUN_FAILED" = 0 ]; then C=$(gh run list --limit 3 --json headSha,conclusion --jq "[.[] | select(.headSha == \"$PUSHED\" and .conclusion == \"failure\")] | length" 2>/dev/null); if [ "${C:-0}" -ge 1 ]; then echo "run for $PUSHED failed"; RUN_FAILED=1; redispatch; fi; fi; sleep 8; done; return 1; }
+poll() { for i in $(seq 1 $1); do deployed && echo "DEPLOYED $i (pages run for $PUSHED succeeded)" && return 0; if [ $((i % 4)) = 0 ] && [ "$RUN_FAILED" = 0 ]; then C=$(gh run list --limit 3 --json headSha,conclusion --jq "[.[] | select(.headSha == \"$PUSHED\" and .conclusion == \"failure\")] | length" 2>/dev/null); if [ "${C:-0}" -ge 1 ]; then echo "run for $PUSHED failed"; RUN_FAILED=1; redispatch; fi; fi; sleep 8; done; return 1; }
 if ! poll 60; then
   echo "NOT DEPLOYED after 60 polls: $(gh run list --limit 1 --json status,conclusion,databaseId --jq '.[0] | "\(.status)/\(.conclusion)/\(.databaseId)"')"
   [ "$RUN_FAILED" = 0 ] && redispatch

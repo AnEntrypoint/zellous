@@ -51,7 +51,6 @@ export function installServers(ww) {
           if (window.ui?.showToast) ui.showToast('Could not join the public server: ' + e?.message, 4000, 'error');
         }
       }
-    },
-    renderList: () => {}
+    }
   };
 }

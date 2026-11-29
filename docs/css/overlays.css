@@ -1,29 +1,4 @@
 
-html.ds-247420 .video-playback {
-  position: fixed; right: 16px; bottom: 64px; z-index: 2600;
-  display: none; max-width: 320px;
-  background: var(--bg-2);
-  border: 1px solid var(--rule);
-  border-radius: 8px; overflow: hidden;
-}
-html.ds-247420 .video-playback video { display: block; width: 100%; height: auto; }
-html.ds-247420 .video-playback .video-label { padding: 4px 8px; font-size: var(--fs-sm); color: var(--fg-2); }
-html.ds-247420 .video-playback-close {
-  position: absolute; top: 4px; right: 4px; z-index: 1;
-  width: 24px; height: 24px; border: none; border-radius: 50%;
-  background: rgba(0,0,0,0.5); color: var(--warn-fg);
-  font-size: 13px; line-height: 1; cursor: pointer;
-}
-html.ds-247420 .settings-popover {
-  position: fixed; right: 16px; bottom: 64px; z-index: 2600;
-  display: none; width: 280px;
-  max-height: calc(100dvh - 120px); overflow-y: auto;
-  padding: 16px;
-  background: var(--bg-2);
-  border: 1px solid var(--rule);
-  border-radius: 8px;
-}
-html.ds-247420 .settings-popover.open { display: block; }
 html.ds-247420 .hidden-input {
   position: absolute; width: 1px; height: 1px;
   padding: 0; margin: -1px; overflow: hidden;
@@ -42,7 +17,6 @@ html.ds-247420 .vx-view .vx-dock {
   html.ds-247420 button.vx-vc-btn {
     min-width: 44px; min-height: 44px;
   }
-  html.ds-247420 .ca-app .app-topbar { display: none !important; }
   html.ds-247420 .app-side a { min-height: 44px; }
   html.ds-247420 button.vx-ptt { min-height: 44px; }
   html.ds-247420 .chat-head { padding: var(--space-3) var(--space-3) var(--space-2); }
@@ -51,17 +25,6 @@ html.ds-247420 .vx-view .vx-dock {
   html.ds-247420 .chat .cm-reply-bar { margin-inline: var(--space-3); }
 }
 
-.channel-item:focus-visible,
-.category-header:focus-visible,
-.server-icon:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-#editServerColorPicker div:focus-visible,
-#serverColorPicker div:focus-visible {
-  outline: 2px solid var(--accent) !important;
-  outline-offset: 2px;
-}
 .modal-error { color: var(--warn); font-size: var(--fs-sm); }
 html.ds-247420 .modal-input[readonly] { opacity: .65; cursor: default; }
 

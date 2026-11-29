@@ -11,45 +11,7 @@ ui.actions = {
     ui._replyTarget = null;
     document.getElementById('replyComposeBar')?.remove();
   },
-  showAuthModal() {
-    if (!ui.authModal) return;
-    if (document.getElementById('nostrConnectView')) {
-      if (window.auth?.showModal) auth.showModal();
-      return;
-    }
-    ui.authModal.classList.add('open');
-    if (ui.authError) ui.authError.style.display = 'none';
-    const logged = auth?.isLoggedIn?.();
-    document.getElementById('loginForm').style.display = logged ? 'none' : 'block';
-    document.getElementById('registerForm').style.display = 'none';
-    document.getElementById('userMenu').style.display = logged ? 'block' : 'none';
-    document.getElementById('authModalTabs').style.display = logged ? 'none' : 'flex';
-    document.getElementById('authModalTitle').textContent = logged ? 'Account' : 'Welcome back!';
-    document.getElementById('authModalSubtitle').textContent = logged ? '' : 'Log in to continue to Zellous';
-    if (logged) {
-      const name = auth.user.displayName || auth.user.username;
-      document.getElementById('profileAvatar').textContent = window.__zellous.helpers.getInitial(name);
-      document.getElementById('profileName').textContent = name;
-      document.getElementById('profileTag').textContent = '@' + auth.user.username;
-    } else {
-      document.getElementById('loginTab')?.classList.add('active');
-      document.getElementById('registerTab')?.classList.remove('active');
-    }
-  },
   hideAuthModal() { ui.authModal?.classList.remove('open'); },
-  async login(username, password) {
-    try {
-      if (ui.authError) ui.authError.style.display = 'none';
-      await auth.login(username, password); this.hideAuthModal(); ui.render.authStatus();
-    } catch (e) { if (ui.authError) { ui.authError.textContent = e.message; ui.authError.style.display = 'block'; } }
-  },
-  async register(username, password, displayName) {
-    try {
-      if (ui.authError) ui.authError.style.display = 'none';
-      await auth.register(username, password, displayName);
-      await auth.login(username, password); this.hideAuthModal(); ui.render.authStatus();
-    } catch (e) { if (ui.authError) { ui.authError.textContent = e.message; ui.authError.style.display = 'block'; } }
-  },
   async logout() { await auth.logout(); this.hideAuthModal(); ui.render.authStatus(); },
   uploadFile() { ui.fileInput?.click(); },
   sendFiles(files) {
@@ -81,12 +43,10 @@ ui.actions = {
   toggleSettings() {
     const settings = sig('settingsOpen');
     if (settings) { settings.value = !settings.value; return; }
-    ui.settingsPopover?.classList.toggle('open');
   },
   closeSettings() {
     const settings = sig('settingsOpen');
     if (settings) { settings.value = false; return; }
-    ui.settingsPopover?.classList.remove('open');
   },
   openMobileMenu() {
     const menu = sig('mobileMenuOpen');
@@ -95,20 +55,11 @@ ui.actions = {
   closeMobileMenu() {
     const menu = sig('mobileMenuOpen');
     if (menu) menu.value = false;
-  },
-  closeVideoPlayback() {
-    if (!ui.videoPlayback) return;
-    ui.videoPlayback.style.display = 'none';
-    if (ui.videoPlaybackVideo) {
-      ui.videoPlaybackVideo.pause();
-      if (ui.videoPlaybackVideo.src) { URL.revokeObjectURL(ui.videoPlaybackVideo.src); ui.videoPlaybackVideo.src = ''; }
-    }
   }
 };
 
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || e.defaultPrevented) return;
-  if (ui.videoPlayback && ui.videoPlayback.style.display !== 'none') { ui.actions.closeVideoPlayback(); return; }
   if (sig('settingsOpen')?.value) { ui.actions.closeSettings(); return; }
   if (sig('mobileMenuOpen')?.value) { ui.actions.closeMobileMenu(); return; }
 });

@@ -1,3 +1,10 @@
+channelManager.modeOptionHtml = function(value, current, isOwner, title, description) {
+  return '<label class="mode-option' + (value === current ? ' selected' : '') + (isOwner ? '' : ' locked') + '">' +
+    '<input type="radio" name="csMode" value="' + value + '"' + (value === current ? ' checked' : '') + (isOwner ? '' : ' disabled') + '>' +
+    '<span><strong>' + title + '</strong><br><span class="modal-hint">' + description + '</span></span>' +
+  '</label>';
+};
+
 channelManager.showSettingsModal = function(channelId) {
   var ch = (state.channels || []).find(function(c) { return c.id === channelId; });
   if (!ch) return;
@@ -13,17 +20,11 @@ channelManager.showSettingsModal = function(channelId) {
   if (window.zModules.trait(ch.type, 'voice')) {
     voiceSection =
       '<div class="modal-field"><label class="modal-label">Channel Mode</label>' +
-        '<div style="display:flex;gap:8px">' +
-          '<label style="flex:1;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:6px;cursor:' + (isOwner ? 'pointer' : 'not-allowed') + ';background:' + (modeNow === 'ptt' ? 'var(--bg-4)' : 'var(--bg-3)') + ';opacity:' + (isOwner ? '1' : '0.7') + '">' +
-            '<input type="radio" name="csMode" value="ptt"' + (modeNow === 'ptt' ? ' checked' : '') + (isOwner ? '' : ' disabled') + ' style="accent-color:var(--accent)">' +
-            '<span><strong style="color:var(--fg)">Push-to-talk</strong><br><span style="font-size:11px;color:var(--fg-3)">Hold to speak. Anti-overtalk queues you if someone else is talking.</span></span>' +
-          '</label>' +
-          '<label style="flex:1;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:6px;cursor:' + (isOwner ? 'pointer' : 'not-allowed') + ';background:' + (modeNow === 'realtime' ? 'var(--bg-4)' : 'var(--bg-3)') + ';opacity:' + (isOwner ? '1' : '0.7') + '">' +
-            '<input type="radio" name="csMode" value="realtime"' + (modeNow === 'realtime' ? ' checked' : '') + (isOwner ? '' : ' disabled') + ' style="accent-color:var(--accent)">' +
-            '<span><strong style="color:var(--fg)">Realtime</strong><br><span style="font-size:11px;color:var(--fg-3)">Mic always open. Toggle with the mic button.</span></span>' +
-          '</label>' +
+        '<div class="mode-options">' +
+          channelManager.modeOptionHtml('ptt', modeNow, isOwner, 'Push-to-talk', 'Hold to speak. Anti-overtalk queues you if someone else is talking.') +
+          channelManager.modeOptionHtml('realtime', modeNow, isOwner, 'Realtime', 'Mic always open. Toggle with the mic button.') +
         '</div>' +
-        '<div style="font-size:11px;color:var(--fg-3);margin-top:6px">Applies to every participant in this channel.' + (isOwner ? '' : ' Only the server owner can change this.') + '</div>' +
+        '<div class="modal-hint modal-hint-top-6">Applies to every participant in this channel.' + (isOwner ? '' : ' Only the server owner can change this.') + '</div>' +
       '</div>';
   }
 
@@ -31,7 +32,7 @@ channelManager.showSettingsModal = function(channelId) {
   modal.id = 'channelSettingsModal';
   modal.className = 'modal-overlay open';
   modal.innerHTML =
-    '<div class="modal-box" style="max-width:460px">' +
+    '<div class="modal-box modal-box-460">' +
       '<div class="modal-title">' + typeLabel + ' Channel Settings</div>' +
       '<div class="modal-subtitle">#' + escHtml(ch.name || '') + '</div>' +
       '<div class="modal-field"><label class="modal-label">Name</label>' +
@@ -44,7 +45,7 @@ channelManager.showSettingsModal = function(channelId) {
         : '<button type="button" class="modal-btn secondary" id="csCancel">Close</button>') +
     '</div>';
   document.body.appendChild(modal);
-  _a11yModal(modal);
+  ui.dialog.attach(modal);
 
   if (isOwner) {
     modal.querySelector('#csSave').addEventListener('click', async function() {
@@ -86,7 +87,7 @@ channelManager.showProfileModal = function() {
     '<div class="modal-actions"><button type="button" class="modal-btn secondary" id="profileCancel">Cancel</button><button type="submit" class="modal-btn" id="profileSave">Save</button></div>' +
     '</form></div>';
   document.body.appendChild(modal);
-  _a11yModal(modal);
+  ui.dialog.attach(modal);
   var input = modal.querySelector('#profileName');
   modal.querySelector('#profileCancel').addEventListener('click', function() { modal.remove(); });
   modal.addEventListener('click', function(e) { if (e.target === modal) modal.remove(); });
@@ -107,11 +108,11 @@ channelManager.showNewDmModal = function() {
     '<form id="newDmForm" onsubmit="return false">' +
     '<div class="modal-field"><label class="modal-label" for="newDmPeer">Their public key (npub)</label>' +
     '<input type="text" class="modal-input" id="newDmPeer" placeholder="npub1..." autocomplete="off" spellcheck="false" autofocus>' +
-    '<div id="newDmOwnNpub" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--fg-3)"></div></div>' +
+    '<div id="newDmOwnNpub" class="dm-own-npub"></div></div>' +
     '<div class="modal-actions"><button type="button" class="modal-btn secondary" id="newDmCancel">Cancel</button><button type="submit" class="modal-btn">Start</button></div>' +
     '</form></div>';
   document.body.appendChild(modal);
-  _a11yModal(modal);
+  ui.dialog.attach(modal);
   var input = modal.querySelector('#newDmPeer');
   var ownNpub = '';
   try { ownNpub = (window.state && window.state.nostrPubkey && window.NostrTools) ? window.NostrTools.nip19.npubEncode(window.state.nostrPubkey) : ''; } catch (e) { ownNpub = ''; }
@@ -121,8 +122,7 @@ channelManager.showNewDmModal = function() {
     hintText.textContent = 'Ask them for theirs — yours is ' + ownNpub.slice(0, 12) + '…';
     var copyBtn = document.createElement('button');
     copyBtn.type = 'button';
-    copyBtn.className = 'modal-btn secondary';
-    copyBtn.style.cssText = 'padding:2px 8px;min-height:0;font-size:11px';
+    copyBtn.className = 'modal-btn secondary compact';
     copyBtn.textContent = 'click to copy';
     copyBtn.addEventListener('click', function() {
       navigator.clipboard?.writeText(ownNpub).then(function() {
@@ -154,16 +154,16 @@ channelManager.showKeyBackupModal = function() {
   if (!nsec) return;
   var modal = document.createElement('div');
   modal.id = 'keyBackupModal'; modal.className = 'modal-overlay open';
-  modal.innerHTML = '<div class="modal-box" style="max-width:440px"><div class="modal-title">Back Up Your Key</div>' +
-    '<p style="font-size:13px;color:var(--fg-3);margin:0 0 12px 0">This is your private key. Anyone with it can post as you, forever. Store it somewhere safe (a password manager) and never share it.</p>' +
+  modal.innerHTML = '<div class="modal-box modal-box-440"><div class="modal-title">Back Up Your Key</div>' +
+    '<p class="modal-note modal-note-dim">This is your private key. Anyone with it can post as you, forever. Store it somewhere safe (a password manager) and never share it.</p>' +
     '<div class="modal-field"><button type="button" class="modal-btn" id="kbReveal">Click to reveal</button>' +
-    '<textarea class="modal-input" id="kbNsec" readonly rows="3" style="display:none;font-family:var(--ff-mono,monospace);font-size:12px;word-break:break-all;margin-top:8px"></textarea></div>' +
-    '<div class="modal-actions"><button type="button" class="modal-btn secondary" id="kbClose">Done</button><button type="button" class="modal-btn" id="kbCopy" style="display:none">Copy to clipboard</button></div></div>';
+    '<textarea class="modal-input modal-input-key" id="kbNsec" readonly rows="3" hidden></textarea></div>' +
+    '<div class="modal-actions"><button type="button" class="modal-btn secondary" id="kbClose">Done</button><button type="button" class="modal-btn" id="kbCopy" hidden>Copy to clipboard</button></div></div>';
   document.body.appendChild(modal);
-  _a11yModal(modal);
+  ui.dialog.attach(modal);
   var revealBtn = modal.querySelector('#kbReveal'), ta = modal.querySelector('#kbNsec'), copyBtn = modal.querySelector('#kbCopy');
   revealBtn.addEventListener('click', function() {
-    ta.value = nsec; ta.style.display = 'block'; copyBtn.style.display = 'inline-block'; revealBtn.style.display = 'none';
+    ta.value = nsec; ta.hidden = false; copyBtn.hidden = false; revealBtn.hidden = true;
   });
   copyBtn.addEventListener('click', function() {
     navigator.clipboard?.writeText(nsec).then(function() {

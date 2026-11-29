@@ -1,17 +1,40 @@
+serverManager.mountColorPicker = function(picker, colors, selected, onSelect) {
+  var dots = colors.map(function(c) {
+    var dot = document.createElement('div');
+    dot.className = 'modal-swatch' + (c === selected ? ' selected' : '');
+    dot.style.setProperty('--swatch', c);
+    dot.setAttribute('tabindex', '0');
+    dot.setAttribute('role', 'button');
+    dot.setAttribute('aria-label', 'Select color ' + c);
+    var pick = function() {
+      onSelect(c);
+      dots.forEach(function(d) { d.classList.toggle('selected', d === dot); });
+    };
+    dot.addEventListener('click', pick);
+    dot.addEventListener('keydown', function(e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      pick();
+    });
+    picker.appendChild(dot);
+    return dot;
+  });
+};
+
 serverManager.showJoinPreview = function(serverId, onConfirm) {
   document.getElementById('serverJoinPreviewModal')?.remove();
   var srv = (state.servers || []).find(function(s) { return s.id === serverId; });
   var name = srv ? srv.name : serverId.slice(0, 16) + '...';
   var modal = document.createElement('div');
   modal.id = 'serverJoinPreviewModal'; modal.className = 'modal-overlay open';
-  modal.innerHTML = '<div class="modal-box" style="max-width:380px;text-align:center">' +
+  modal.innerHTML = '<div class="modal-box modal-box-380 modal-box-center">' +
     '<div class="modal-title">Join Server?</div>' +
     '<div class="modal-subtitle" id="joinPreviewName">' + escHtml(name) + '</div>' +
-    '<div style="font-size:11px;color:var(--fg-3);margin-bottom:16px;word-break:break-all">' + escHtml(serverId) + '</div>' +
+    '<div class="modal-hint modal-hint-id">' + escHtml(serverId) + '</div>' +
     '<div class="modal-actions"><button type="button" class="modal-btn secondary" id="joinPreviewCancel">Cancel</button><button class="modal-btn" id="joinPreviewConfirm">Join Server</button></div>' +
     '</div>';
   document.body.appendChild(modal);
-  _a11yModal(modal);
+  ui.dialog.attach(modal);
   var parts = serverId.split(':');
   if (parts.length >= 2) {
     nostrNet.subscribe('preview-' + serverId, [{ kinds: [34550], '#d': [parts[1]], authors: [parts[0]] }], function(event) {
@@ -42,7 +65,7 @@ serverManager.showCreateOrJoinModal = function() {
     '</form>' +
     '</div>';
   document.body.appendChild(modal);
-  _a11yModal(modal);
+  ui.dialog.attach(modal);
   modal.querySelector('#createOrJoinCreateBtn').addEventListener('click', function() {
     modal.remove();
     serverManager.showCreateModal();
@@ -62,40 +85,22 @@ serverManager.showCreateModal = function() {
   document.getElementById('serverCreateModal')?.remove();
   var modal = document.createElement('div');
   modal.id = 'serverCreateModal'; modal.className = 'modal-overlay open';
-  modal.innerHTML = '<div class="modal-box" style="max-width:400px">' +
+  modal.innerHTML = '<div class="modal-box modal-box-400">' +
     '<div class="modal-title">Create a Server</div>' +
     '<div class="modal-subtitle">Give your server a name</div>' +
     '<form id="createServerForm" onsubmit="return false">' +
       '<div class="modal-field"><label class="modal-label">Server Name</label>' +
         '<input type="text" class="modal-input" id="newServerName" placeholder="My Server" maxlength="40" autofocus></div>' +
       '<div class="modal-field"><label class="modal-label">Icon Color</label>' +
-        '<div id="serverColorPicker" style="display:flex;gap:6px;flex-wrap:wrap"></div></div>' +
+        '<div id="serverColorPicker" class="modal-swatches"></div></div>' +
       '<div class="modal-actions"><button type="button" class="modal-btn secondary" id="cancelCreateServer">Cancel</button><button type="submit" class="modal-btn">Create</button></div>' +
     '</form></div>';
   document.body.appendChild(modal);
-  _a11yModal(modal);
+  ui.dialog.attach(modal);
   var colors = window.__zellous.helpers.AVATAR_COLORS.slice();
   var selectedColor = colors[0];
   var picker = modal.querySelector('#serverColorPicker');
-  colors.forEach(function(c) {
-    var dot = document.createElement('div');
-    dot.style.cssText = 'width:28px;height:28px;border-radius:50%;background:' + c + ';cursor:pointer;border:3px solid ' + (c === selectedColor ? 'var(--fg)' : 'transparent') + ';transition:border 0.15s';
-    dot.setAttribute('tabindex', '0');
-    dot.setAttribute('role', 'button');
-    dot.setAttribute('aria-label', 'Select color ' + c);
-    var pick = function() {
-      selectedColor = c;
-      picker.querySelectorAll('div').forEach(function(d) { d.style.borderColor = 'transparent'; });
-      dot.style.borderColor = 'var(--fg)';
-    };
-    dot.addEventListener('click', pick);
-    dot.addEventListener('keydown', function(e) {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      e.preventDefault();
-      pick();
-    });
-    picker.appendChild(dot);
-  });
+  serverManager.mountColorPicker(picker, colors, selectedColor, function(c) { selectedColor = c; });
   modal.querySelector('#newServerName').focus();
   var creating = false;
   modal.querySelector('#createServerForm').addEventListener('submit', async function() {

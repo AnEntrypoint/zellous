@@ -2,12 +2,12 @@ channelManager.showRenameModal = function(channelId, currentName) {
   document.getElementById('channelRenameModal')?.remove();
   var modal = document.createElement('div');
   modal.id = 'channelRenameModal'; modal.className = 'modal-overlay open';
-  modal.innerHTML = '<div class="modal-box" style="max-width:360px"><div class="modal-title">Rename Channel</div>' +
+  modal.innerHTML = '<div class="modal-box modal-box-360"><div class="modal-title">Rename Channel</div>' +
     '<form id="crForm" onsubmit="return false"><div class="modal-field"><label class="modal-label">Channel Name</label>' +
     '<input type="text" class="modal-input" id="crName" value="' + escHtml(currentName) + '" maxlength="40" autofocus></div>' +
     '<div class="modal-actions"><button type="button" class="modal-btn secondary" id="crCancel">Cancel</button><button type="submit" class="modal-btn">Save</button></div></form></div>';
   document.body.appendChild(modal);
-  _a11yModal(modal);
+  ui.dialog.attach(modal);
   var input = modal.querySelector('#crName'); input.focus(); input.select();
   modal.querySelector('#crForm').addEventListener('submit', async function() {
     var name = input.value.trim();
@@ -30,22 +30,22 @@ channelManager.showNewForumPostModal = function() {
   document.getElementById('forumPostModal')?.remove();
   var modal = document.createElement('div');
   modal.id = 'forumPostModal'; modal.className = 'modal-overlay open';
-  modal.innerHTML = '<div class="modal-box" style="max-width:480px"><div class="modal-title">New Forum Post</div>' +
-    '<div class="modal-error" id="fpErr" style="display:none"></div><form id="fpForm" onsubmit="return false">' +
+  modal.innerHTML = '<div class="modal-box modal-box-480"><div class="modal-title">New Forum Post</div>' +
+    '<div class="modal-error" id="fpErr" hidden></div><form id="fpForm" onsubmit="return false">' +
     '<div class="modal-field"><label class="modal-label">Title</label><input type="text" class="modal-input" id="fpTitle" placeholder="Post title" maxlength="120" autofocus></div>' +
-    '<div class="modal-field"><label class="modal-label">Body</label><textarea class="modal-input" id="fpBody" rows="8" style="resize:vertical" placeholder="Write your post..."></textarea></div>' +
+    '<div class="modal-field"><label class="modal-label">Body</label><textarea class="modal-input" id="fpBody" rows="8" placeholder="Write your post..."></textarea></div>' +
     '<div class="modal-actions"><button type="button" class="modal-btn secondary" id="fpCancel">Cancel</button><button type="submit" class="modal-btn" id="fpSubmit">Post</button></div></form></div>';
   document.body.appendChild(modal);
-  _a11yModal(modal);
+  ui.dialog.attach(modal);
   var errEl = modal.querySelector('#fpErr'), submitBtn = modal.querySelector('#fpSubmit');
   modal.querySelector('#fpForm').addEventListener('submit', async function() {
     var title = modal.querySelector('#fpTitle').value.trim();
     var body = modal.querySelector('#fpBody').value;
-    errEl.style.display = 'none';
-    if (!title) { errEl.textContent = 'Post title is required'; errEl.style.display = 'block'; return; }
+    errEl.hidden = true;
+    if (!title) { errEl.textContent = 'Post title is required'; errEl.hidden = false; return; }
     submitBtn.disabled = true; submitBtn.textContent = 'Posting...';
     try { await window.__zellous.threads.newForumPost(title, body); modal.remove(); }
-    catch (e) { errEl.textContent = e.message || 'Failed'; errEl.style.display = 'block'; submitBtn.disabled = false; submitBtn.textContent = 'Post'; }
+    catch (e) { errEl.textContent = e.message || 'Failed'; errEl.hidden = false; submitBtn.disabled = false; submitBtn.textContent = 'Post'; }
   });
   modal.querySelector('#fpCancel').addEventListener('click', function() { modal.remove(); });
   modal.addEventListener('click', function(e) { if (e.target === modal) modal.remove(); });
@@ -55,20 +55,20 @@ channelManager.showCreateCategoryModal = function() {
   document.getElementById('categoryCreateModal')?.remove();
   var modal = document.createElement('div');
   modal.id = 'categoryCreateModal'; modal.className = 'modal-overlay open';
-  modal.innerHTML = '<div class="modal-box" style="max-width:360px"><div class="modal-title">Create Category</div>' +
-    '<div class="modal-error" id="catErr" style="display:none"></div><form id="catForm" onsubmit="return false">' +
+  modal.innerHTML = '<div class="modal-box modal-box-360"><div class="modal-title">Create Category</div>' +
+    '<div class="modal-error" id="catErr" hidden></div><form id="catForm" onsubmit="return false">' +
     '<div class="modal-field"><label class="modal-label">Category Name</label><input type="text" class="modal-input" id="catName" placeholder="Category Name" maxlength="50" autofocus></div>' +
     '<div class="modal-actions"><button type="button" class="modal-btn secondary" id="catCancel">Cancel</button><button type="submit" class="modal-btn" id="catSubmit">Create Category</button></div></form></div>';
   document.body.appendChild(modal);
-  _a11yModal(modal);
+  ui.dialog.attach(modal);
   var errEl = modal.querySelector('#catErr'), submitBtn = modal.querySelector('#catSubmit');
   modal.querySelector('#catForm').addEventListener('submit', async function() {
     var name = modal.querySelector('#catName').value.trim();
-    errEl.style.display = 'none';
-    if (!name) { errEl.textContent = 'Category name is required'; errEl.style.display = 'block'; return; }
+    errEl.hidden = true;
+    if (!name) { errEl.textContent = 'Category name is required'; errEl.hidden = false; return; }
     submitBtn.disabled = true; submitBtn.textContent = 'Creating...';
     try { await channelManager.createCategory(name); modal.remove(); }
-    catch (e) { errEl.textContent = e.message || 'Failed'; errEl.style.display = 'block'; submitBtn.disabled = false; submitBtn.textContent = 'Create Category'; }
+    catch (e) { errEl.textContent = e.message || 'Failed'; errEl.hidden = false; submitBtn.disabled = false; submitBtn.textContent = 'Create Category'; }
   });
   modal.querySelector('#catCancel').addEventListener('click', function() { modal.remove(); });
   modal.addEventListener('click', function(e) { if (e.target === modal) modal.remove(); });
@@ -78,12 +78,12 @@ channelManager.showRenameCategoryModal = function(categoryId, currentName) {
   document.getElementById('categoryRenameModal')?.remove();
   var modal = document.createElement('div');
   modal.id = 'categoryRenameModal'; modal.className = 'modal-overlay open';
-  modal.innerHTML = '<div class="modal-box" style="max-width:360px"><div class="modal-title">Rename Category</div>' +
+  modal.innerHTML = '<div class="modal-box modal-box-360"><div class="modal-title">Rename Category</div>' +
     '<form id="carForm" onsubmit="return false"><div class="modal-field"><label class="modal-label">Category Name</label>' +
     '<input type="text" class="modal-input" id="carName" value="' + escHtml(currentName) + '" maxlength="50" autofocus></div>' +
     '<div class="modal-actions"><button type="button" class="modal-btn secondary" id="carCancel">Cancel</button><button type="submit" class="modal-btn">Save</button></div></form></div>';
   document.body.appendChild(modal);
-  _a11yModal(modal);
+  ui.dialog.attach(modal);
   var input = modal.querySelector('#carName'); input.focus(); input.select();
   modal.querySelector('#carForm').addEventListener('submit', async function() {
     var name = input.value.trim();

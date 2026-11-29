@@ -65,7 +65,6 @@ export function installVoice(ww) {
           el.playsInline = true;
           el.muted = !!state.voiceDeafened;
           el.volume = typeof state.masterVolume === 'number' ? state.masterVolume : 1.0;
-          el.style.display = 'none';
           el.dataset.voicePeer = peerPubkey;
           document.body.appendChild(el);
           peer.audioEl = el;

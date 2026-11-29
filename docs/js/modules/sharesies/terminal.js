@@ -13,9 +13,9 @@ export async function attachTerminal(host, session, buffer) {
   const { Terminal, FitAddon, css } = await load();
   const shadow = host.attachShadow({ mode: 'open' });
   const style = document.createElement('style');
-  style.textContent = css + ':host{display:block;height:100%}.xterm{height:100%;padding:8px;box-sizing:border-box}';
+  style.textContent = css + ':host{display:block;height:100%}.mount{height:100%}.xterm{height:100%;padding:8px;box-sizing:border-box}';
   const mount = document.createElement('div');
-  mount.style.height = '100%';
+  mount.className = 'mount';
   shadow.append(style, mount);
   const term = new Terminal({ convertEol: false, cursorBlink: true, fontFamily: 'ui-monospace, Menlo, Consolas, monospace', fontSize: 14, theme: { background: '#111214', foreground: '#dbdee1' } });
   const fit = new FitAddon();

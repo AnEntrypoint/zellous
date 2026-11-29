@@ -163,7 +163,7 @@ Registered modules, design (from `src/modules/index.js`):
 
 When wiring any adapter boolean the SDK's own render logic branches on (e.g. `mobileMenuOpen`, `memberListOpen`), verify the exact field name against the live `247420.js` bundle (`curl` + grep) rather than assuming a same-named zellous action drives the right signal — it's easy to have an action that only touches dead legacy DOM while the real signal stays unwired.
 
-**Legacy overlays and inputs need a position rule.** `#videoPlayback` (toggled by `ui/webcam.js`), `#settingsPopover` (toggled by `ui-actions.toggleSettings`) and `#fileInput.hidden-input` are still wired to legacy controllers. `overlays.css` gives them `position:fixed; display:none` (overlays, z-index 2600) and a visually-hidden 1px clip. Any always-present overlay or trigger added to `index.html` needs a `position` and hidden-by-default rule, or it sits in normal flow and inflates `document.body.scrollHeight`. Because `html,body { overflow:hidden }` is set, that inflation shows no scrollbar; verify with `document.body.scrollHeight <= window.innerHeight` in a browser witness.
+**Legacy overlays and inputs need a position rule.** `#fileInput.hidden-input` is still wired to a legacy controller. `overlays.css` gives it a visually-hidden 1px clip. Any always-present overlay or trigger added to `index.html` needs a `position` and hidden-by-default rule, or it sits in normal flow and inflates `document.body.scrollHeight`. Because `html,body { overflow:hidden }` is set, that inflation shows no scrollbar; verify with `document.body.scrollHeight <= window.innerHeight` in a browser witness.
 
 **Legacy context menus need `.open`.** `docs/js/legacy/nostr-channels-ui.js`'s `_mkMenu(id, x, y, html, onAction)` must set `className = 'context-menu open'`; `modals.css` shows `.context-menu` only with `.open`. Check any new legacy overlay against its CSS default-hidden state the same way.
 
@@ -200,7 +200,7 @@ When wiring any adapter boolean the SDK's own render logic branches on (e.g. `mo
 - `docs/js/adapter/voice.js`: the `volume` patch key comes from the SDK's `VoiceSettingsModal` (`design/src/components/voice/settings-modal.js`). Drop it and the master slider does nothing.
 - `docs/js/adapter/theme.js`, `docs/js/state.js`: call `sdk.applyTheme` (zellous `light` maps to `paper`) so the SDK's own `247420:theme` self-apply cannot win the last write. The `zellous-theme` key is shared with the marketing landing (`docs/index.html`).
 - `docs/js/adapter/chat.js`: wireweave `src/media.js` `sendMedia` has no announcement-admin check. The `composerLock` guard in `attachFiles` is the only gate on attachments.
-- `docs/js/legacy/nostr-channels-ui.js`: every hand-rolled modal calls `_a11yModal` (Tab trap, Escape, focus restore). Toggled persistent modals use `_a11yPersistentModal`, as `docs/js/bridge/auth.js` does.
+- `docs/js/ui/dialog.js`: `ui.dialog.attach(modal, { role, label, onClose, focus })` is the one helper for every zellous-side hand-rolled dialog (legacy modals, `ui.confirm` as `alertdialog`, the first-run notice, the toggled `#authModal`). It sets role and `aria-modal`, names the dialog from its `.modal-title` or `h2` (or `label`), traps Tab and closes on Escape through one capture listener on the topmost visible dialog, focuses `focus` or the first control after `setTimeout(fn, 0)`, and restores focus to the opener when the modal is removed. A toggled modal that is hidden rather than removed calls `ui.dialog.release(modal)` on hide. SDK overlays in design keep their own implementations.
 - `docs/js/legacy/nostr-channels-ui.js`: rename and delete are shown to owners only, which depends on wireweave `src/channels.js` keeping its `owner only` rejection.
 - `docs/js/legacy/nostr-channels-ui.js`: the key-backup modal reveals the nsec only after an explicit click. Never render it on open.
 - `docs/nostr-chat/index.html`: do not call `sdk.installStyles()`. It would stack a second kit CSS copy over the linked `247420.css` (`site/theme.mjs` calls it at build time, a different context).
@@ -220,7 +220,7 @@ docs/
     adapter/                         ←  one builder per SDK surface (rail, chat, dm, members, voice, ...)
     modules/                         ←  zellous modules, one directory each, listed in modules/index.js
     bridge/                          ←  install* modules that publish window globals (boot-status, chat, voice, ...)
-    ui/                              ←  classic scripts: render, actions, shell, voice, webcam, files, palette, icons
+    ui/                              ←  classic scripts: render, dialog, actions, shell, voice, files, colors
     legacy/                          ←  classic scripts: hand-rolled modals and managers (channels, servers, threads, moderation)
     features/                        ←  ESM feature helpers imported by adapter, bridge and modules (polls, pins, xp, soundboard, ...)
     state/                           ←  ESM signal groups imported by state.js (media, prefs, legacy-keys)
@@ -257,6 +257,8 @@ Two `design` CI gates apply before pushing an SDK change. The RTL lint (`scripts
 **Dev servers must send MIME types.** Browsers refuse ES modules served without `text/javascript`. `scripts/dev-server.mjs` sets them.
 
 **Design tokens only.** `docs/css/*.css` use design tokens (`--bg`, `--fg`, `--accent`, `--green`, ...) from the bundled `247420.css` and defers layout to the SDK. Don't hardcode colours or add layout overrides for SDK classes. Overrides that match SDK selectors lose on specificity (an ink-theme token block beats a plain `:root` rule), so check computed values in a browser witness.
+
+**No inline styles, no `!important`.** `docs/js` and `docs/nostr-chat/index.html` carry no `style="..."` attribute and no `el.style.x =` write: static looks are classes in `docs/css/*.css`, show and hide is the `hidden` attribute or an `open` class, and a dynamic value (a swatch colour, a menu position, the boot progress) is a custom property set with `style.setProperty` and read by a class rule. `!important` survives only on the reduced-motion override in `overlays.css`. `@layer` cannot replace it: the SDK bundle is unlayered, and unlayered rules beat every layer, so layering `docs/css` would weaken it; raise specificity (`html.ds-247420 ...`) instead.
 
 ## Working discipline
 
