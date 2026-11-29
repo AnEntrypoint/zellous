@@ -24,7 +24,7 @@ const REPEAT_WINDOW_MS = 1600;
 const MISSING_VOICED_LIMIT_MS = 40;
 const launchOptions = (mic) => ({
   headless: true,
-  args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', ...(mic ? ['--use-file-for-fake-audio-capture=' + mic + '%noloop'] : [])],
+  args: [...(process.env.CHROME_FLAGS ? process.env.CHROME_FLAGS.split(' ') : []), '--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', ...(mic ? ['--use-file-for-fake-audio-capture=' + mic + '%noloop'] : [])],
   ...(process.env.CHROME_EXE ? { executablePath: process.env.CHROME_EXE } : {})
 });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -105,7 +105,21 @@ const captureInit = () => {
   const lags = [];
   let lagAt = performance.now();
   setInterval(() => { const now = performance.now(); lags.push(now - lagAt - 10); lagAt = now; }, 10);
-  window.__perfReset = () => { window.__perfMarked = true; window.__tapLog.length = 0; lags.length = 0; longTasks.length = 0; };
+  const PROBE_SOURCE = 'class RenderProbe extends AudioWorkletProcessor { constructor() { super(); this.reset(); this.port.onmessage = () => this.reset(); } reset() { this.last = Date.now(); this.expected = currentFrame; this.calls = 0; this.jumps = 0; this.gaps = []; } process() { const now = Date.now(); const gap = now - this.last; this.last = now; if (this.calls && currentFrame !== this.expected) this.jumps++; this.expected = currentFrame + 128; this.calls++; if (this.calls > 1 && gap >= 12) this.gaps.push(gap); if (this.calls % 375 === 0) this.port.postMessage({ calls: this.calls, jumps: this.jumps, gaps: this.gaps }); return true; } } registerProcessor(\'render-probe\', RenderProbe);';
+  let probeNode = null;
+  window.__renderProbe = async (ctx) => {
+    const url = URL.createObjectURL(new Blob([PROBE_SOURCE], { type: 'text/javascript' }));
+    await ctx.audioWorklet.addModule(url);
+    URL.revokeObjectURL(url);
+    probeNode = new NativeNode(ctx, 'render-probe', { numberOfInputs: 0, numberOfOutputs: 1 });
+    const mute = ctx.createGain();
+    mute.gain.value = 0;
+    probeNode.connect(mute);
+    mute.connect(ctx.destination);
+    probeNode.port.onmessage = (e) => { window.__probeState = e.data; };
+  };
+  const statsOf = () => (window.__ctx && window.__ctx.playoutStats ? JSON.parse(JSON.stringify(window.__ctx.playoutStats)) : null);
+  window.__perfReset = () => { window.__perfMarked = true; window.__tapLog.length = 0; lags.length = 0; longTasks.length = 0; window.__probeState = null; window.__statsStart = statsOf(); if (probeNode) probeNode.port.postMessage('reset'); };
   window.__perf = () => {
     const log = window.__tapLog;
     const durations = log.map((r) => r[4]).sort((a, b) => a - b);
@@ -113,8 +127,9 @@ const captureInit = () => {
     const q = (arr, p) => (arr.length ? arr[Math.min(arr.length - 1, Math.floor(arr.length * p))] : 0);
     const nodes = new Set(log.map((r) => r[0])).size;
     const spanMs = log.length ? log[log.length - 1][1] - log[0][1] : 0;
-    const stats = window.__ctx && window.__ctx.playoutStats ? JSON.parse(JSON.stringify(window.__ctx.playoutStats)) : null;
-    return { messages: log.length, nodes, handlerMsTotal: durations.reduce((a, b) => a + b, 0), handlerP50: q(durations, 0.5), handlerP99: q(durations, 0.99), handlerMax: durations[durations.length - 1] || 0, spanMs, longTasks, lagP50: q(sorted, 0.5), lagP99: q(sorted, 0.99), lagMax: sorted[sorted.length - 1] || 0, lagOver50: lags.filter((v) => v > 50).length, playoutStats: stats };
+    const stats = { start: window.__statsStart, end: statsOf() };
+    const probe = window.__probeState;
+    return { messages: log.length, nodes, handlerMsTotal: durations.reduce((a, b) => a + b, 0), handlerP50: q(durations, 0.5), handlerP99: q(durations, 0.99), handlerMax: durations[durations.length - 1] || 0, spanMs, longTasks, lagP50: q(sorted, 0.5), lagP99: q(sorted, 0.99), lagMax: sorted[sorted.length - 1] || 0, lagOver50: lags.filter((v) => v > 50).length, playoutStats: stats, probe };
   };
   const lockedRate = window.__lockedRate;
   if (lockedRate) {
@@ -208,11 +223,11 @@ const report = (ok, label) => { console.log((ok ? 'ok    ' : 'FAIL  ') + label);
 
 const startRig = async () => {
   relay = new EphemeralRelay({ WebSocketServer, port: RELAY_PORT });
-  dev = spawn('node', ['scripts/dev-server.mjs'], { cwd: new URL('../..', import.meta.url).pathname, env: { ...process.env, ZELLOUS_LOCAL_DEPS: '1', PORT: String(PORT) }, stdio: 'ignore' });
+  dev = spawn('node', ['scripts/dev-server.mjs'], { cwd: new URL('../..', import.meta.url).pathname, env: { ...process.env, ZELLOUS_LOCAL_DEPS: '1', PORT: String(PORT) }, stdio: 'ignore', detached: true });
   await wait(2500);
 };
 
-const stopRig = () => { try { dev?.kill(); } catch {} try { relay?.close?.(); } catch {} };
+const stopRig = () => { try { process.kill(-dev.pid); } catch {} try { relay?.close?.(); } catch {} };
 
 const boot = async (browser, { capture = false, poll = 0, key = null, role = '', uplink = null } = {}) => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['microphone'] });
@@ -483,6 +498,7 @@ const runInPage = async ({ sources, rate, own, endSpeakMs, minRunMs, maxRunMs, p
       const decode = (parts) => { const chunks = parts.map((x) => { const bin = atob(x); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }); const total = chunks.reduce((n, c) => n + c.length, 0); const all = new Uint8Array(total); let at = 0; for (const c of chunks) { all.set(c, at); at += c.length; } return new Float32Array(all.buffer); };
       const ctx = new AudioContext({ sampleRate: 48000 });
       window.__ctx = ctx;
+      await window.__renderProbe(ctx);
       const voice = new EventTarget();
       const streams = {};
       const buffers = {};
@@ -547,7 +563,7 @@ const runInPage = async ({ sources, rate, own, endSpeakMs, minRunMs, maxRunMs, p
       await sleep(2500);
       clearInterval(poll);
       window.__run = { done: true, timeline, marks, warnings };
-    }, { rate, own, endSpeakMs, minRunMs, maxRunMs, pollMs });
+    }, { rate, own, endSpeakMs, minRunMs, maxRunMs, pollMs }, maxRunMs + 60000);
     await page.waitForFunction(() => window.__perfMarked, null, { polling: 100, timeout: 0 });
     const metricsStart = await metricsNow();
     await page.waitForFunction(() => window.__run && window.__run.done, null, { polling: 1000, timeout: 0 });
@@ -840,6 +856,10 @@ const scenarios = {
       const audioSeconds = (p.messages * 128) / 48000;
       const sorted = [...p.longTasks].sort((a, b) => b - a);
       console.log('      PROFILE streams ' + n + ' nodes ' + p.nodes + ' messages ' + p.messages + ' handler_ms_per_audio_s ' + (p.handlerMsTotal / audioSeconds).toFixed(2) + ' per_stream_main_thread_pct ' + ((100 * p.handlerMsTotal) / (p.spanMs * n)).toFixed(2) + ' main_busy_pct ' + p.mainBusyPct.toFixed(2) + ' main_script_pct ' + p.mainScriptPct.toFixed(2) + ' handler p50 ' + p.handlerP50.toFixed(3) + ' p99 ' + p.handlerP99.toFixed(3) + ' max ' + p.handlerMax.toFixed(2) + ' longtasks ' + p.longTasks.length + ' longest ' + JSON.stringify(sorted.slice(0, 5)) + ' loop_lag p50 ' + p.lagP50.toFixed(2) + ' p99 ' + p.lagP99.toFixed(2) + ' max ' + p.lagMax.toFixed(2) + ' lag_over_50ms ' + p.lagOver50 + ' playoutStats ' + JSON.stringify(p.playoutStats));
+      const probe = p.probe || { calls: 0, jumps: 0, gaps: [] };
+      const minutes = (probe.calls * 128) / 48000 / 60;
+      const gapsOver = (ms) => probe.gaps.filter((g) => g >= ms).length;
+      console.log('      RENDER_PROBE streams ' + n + ' quanta ' + probe.calls + ' seconds ' + ((probe.calls * 128) / 48000).toFixed(1) + ' frame_jumps ' + probe.jumps + ' gaps_12ms ' + gapsOver(12) + ' gaps_25ms ' + gapsOver(25) + ' gaps_50ms ' + gapsOver(50) + ' gaps_100ms ' + gapsOver(100) + ' max_gap_ms ' + Math.max(0, ...probe.gaps) + ' glitches_per_min_25ms ' + (gapsOver(25) / minutes).toFixed(2));
     }
   },
 
