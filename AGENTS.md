@@ -25,7 +25,7 @@ Static GH-Pages app under `docs/`. Protocol logic is **`wireweave`**, loaded fro
 
 The inline importmap injector in `docs/nostr-chat/index.html` maps `wireweave` to
 
-`https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@255f35baaa00581047c56ba2a0dbce1589040140/src/index.js`
+`https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@4b2fa84b32e8d2c678d0785c165ad62aaed9445a/src/index.js`
 
 The entry is a commit SHA, never `@main` (a mixed-version tree broke boot). A wireweave push changes nothing in zellous until the pin moves at both sites: `docs/nostr-chat/index.html` (`scripts/ship/pin.mjs` rewrites it with the importmap integrity map) and `scripts/dev-server.mjs` `CDN_WIREWEAVE` (by hand); `pin-check.mjs` fails when any file disagrees. The bump procedure, the tradeoffs and `dev:local` are in `docs/RUNBOOK.md`.
 
@@ -124,7 +124,7 @@ Write scripts as files (never long heredocs), launch browsers with a fixed profi
 
 ## Voice rooms and voice threads
 
-The full rules, failover and upload measurements, VAD acceptance bar and catch-up measurements are in `docs/notes/voice.md`; read it before changing wireweave `src/voice.js`, `src/hub-liveness.js`, `src/vad/` or the voice-thread modules. The rules in short:
+The full rules, failover and upload measurements, VAD acceptance bar and catch-up measurements are in `docs/notes/voice.md`; read it before changing wireweave `src/voice.js`, `src/hub-liveness.js`, `src/vad/` or the voice-thread modules. The election and hold-over decisions are pure functions in wireweave `src/hub-election.js` (witness: `node scripts/ship/hub-election.mjs`), data channel framing is `src/voice-segment-frames.js` and speaker activity `src/voice-activity.js`. The rules in short:
 - Rooms of three or more use one relay hub (non-hubs connect only to it). Election is agreement on the `hub` claims in presence, then `uplinkClass`, then pubkey; a stale claim is void before the claimed peer's latest `join`.
 - A peer built with `stableRelay: true` is preferred as hub, is held for 12 s of silence and banned for 60 s when it never connected; `bridge: true` exempts the Discord bridge from push-to-talk yield; presence carries `['s', serverId]` and `speaking`.
 - Bridged messages carry `zdb-bridge`, `zdb-name` and `zdb-avatar` (wireweave `chat.js` `_noteBridgeIdentity`, details in `docs/notes/voice.md`); the presence extension feeds the rail and Discover counts.
