@@ -117,7 +117,7 @@ try {
     const api = buildVoice({ v, S: window.stateSignals, call: (f) => f() });
     const names = ['setAudioConstraints', 'setForceRelay', 'setMicSensitivity', 'setAudioBitrate', 'applyOutputSettings'];
     const counts = {};
-    for (const n of names) { const orig = window.lk[n]; window.lk[n] = (...a) => { counts[n]++; return orig.apply(window.lk, a); }; }
+    for (const n of names) { const orig = window.nostrVoice[n]; window.nostrVoice[n] = (...a) => { counts[n]++; return orig.apply(window.nostrVoice, a); }; }
     const rows = {};
     for (const patch of patches) {
       for (const n of names) counts[n] = 0;

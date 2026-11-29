@@ -29,7 +29,7 @@ export function buildVoice({ v, S, call }) {
       S[signalName].value = patch[key];
       if (PERSISTED_PATCH_KEYS.includes(key)) persistSetting(signalName, patch[key]);
     }
-    const lk = window.lk;
+    const lk = window.nostrVoice;
     if (!lk) return;
     if ('vadThreshold' in patch && lk.setMicSensitivity) lk.setMicSensitivity(Math.max(0, Math.min(1, patch.vadThreshold)) * LEVEL_METER_CEILING);
     if ('forceTurn' in patch && lk.setForceRelay) lk.setForceRelay(!!patch.forceTurn);
@@ -66,9 +66,9 @@ export function buildVoice({ v, S, call }) {
     }); },
     actions: {
       toggleCamera: () => call(() => { const api = window.nostrVoice; if (!api) return; api.setCamera(!(v('voiceParticipants', []) || []).some(p => p.isLocal && p.hasVideo)); }),
-      toggleMic: () => call(() => (window.lk && window.lk.toggleMic) ? window.lk.toggleMic() : (window.state.micMuted = !window.state.micMuted)),
-      toggleDeafen: () => call(() => (window.lk && window.lk.toggleDeafen) ? window.lk.toggleDeafen() : (window.state.voiceDeafened = !window.state.voiceDeafened)),
-      leaveVoice: () => call(() => (window.lk && window.lk.disconnect) ? window.lk.disconnect() : (window.voice && window.voice.leave && window.voice.leave())),
+      toggleMic: () => call(() => (window.nostrVoice && window.nostrVoice.toggleMic) ? window.nostrVoice.toggleMic() : (window.state.micMuted = !window.state.micMuted)),
+      toggleDeafen: () => call(() => (window.nostrVoice && window.nostrVoice.toggleDeafen) ? window.nostrVoice.toggleDeafen() : (window.state.voiceDeafened = !window.state.voiceDeafened)),
+      leaveVoice: () => call(() => (window.nostrVoice && window.nostrVoice.disconnect) ? window.nostrVoice.disconnect() : (window.voice && window.voice.leave && window.voice.leave())),
       returnToVoice: () => call(() => {
         const name = v('voiceChannelName', '');
         const ch = (window.state.channels || []).find(c => trait(c.type, 'voice') && c.name === name);

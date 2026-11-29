@@ -25,7 +25,7 @@ Static GH-Pages app under `docs/`. Protocol logic is **`wireweave`**, loaded fro
 
 The inline importmap injector in `docs/nostr-chat/index.html` maps the bare specifier `wireweave` to
 
-`https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@9608f42bde55f65117d2a20366d5e95608a8f43b/src/index.js`
+`https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@5a0e181bc5d5cb6e36e090e479512ce68b55a0bb/src/index.js`
 
 `docs/js/bridge/boot-status.js` does `await import('wireweave')` (its `loadProtocol()`, called from `docs/js/wireweave-bridge.js`), and the bridge calls `mod.createWireweave({...})`. `package.json` carries no `wireweave` entry.
 
@@ -249,7 +249,7 @@ When wiring any adapter boolean the SDK's own render logic branches on (e.g. `mo
 - `docs/js/legacy/nostr-channels-ui.js`: the key-backup modal reveals the nsec only after an explicit click. Never render it on open.
 - `docs/nostr-chat/index.html`: do not call `sdk.installStyles()`. It would stack a second kit CSS copy over the linked `247420.css` (`site/theme.mjs` calls it at build time, a different context).
 - `docs/nostr-chat/index.html`: `s.async = false` keeps order within a phase; the loader awaits `window.__wireweaveReady` first, because other modules monkey-patch the bridge managers at evaluation time.
-- `docs/nostr-chat/index.html`: `window.lk = null` (line 35) and the sibling placeholders break the no-new-`window.X` rule. They stay because removing them changes behaviour.
+- `docs/nostr-chat/index.html`: the `window.X = null` placeholders (`window.nostrVoice = null` and the siblings) break the no-new-`window.X` rule. They stay because removing them changes behaviour.
 
 ## Quick path map
 

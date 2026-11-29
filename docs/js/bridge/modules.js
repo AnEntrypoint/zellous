@@ -23,7 +23,7 @@ export function installModules(ww) {
     get dm() { return window.dm; },
     guard: (fn) => { try { const r = fn(); return r && r.catch ? r.catch((e) => { if (window.ui && window.ui.showToast) window.ui.showToast((e && e.message) || 'Action failed', 3500, 'error'); }) : r; } catch (e) { if (window.ui && window.ui.showToast) window.ui.showToast((e && e.message) || 'Action failed', 3500, 'error'); } },
     get forum() { return window.nostrForum; },
-    get voice() { return window.lk; },
+    get voice() { return window.nostrVoice; },
     S,
     v,
     call,

@@ -190,7 +190,7 @@ const pollerInit = (every) => {
     const own = document.querySelector('.ds-g3-vtstate');
     const lanes = [...document.querySelectorAll('.ds-g3-vtlane')].map((l) => ({ name: l.querySelector('.ds-g3-vtname')?.textContent, lag: l.querySelector('.ds-g3-vtlag')?.textContent || '', drop: l.querySelector('.ds-g3-vtdrop')?.textContent || '' }));
     let gate = null;
-    try { gate = window.lk.session().livePlaybackOpen; for (const [key, p] of [...window.lk.session().peers, ...window.lk.session().relayed]) if (p.audioEl) { p.audioEl.__peerKey = key; if (window.__capHook) window.__capHook(p.audioEl); } } catch {}
+    try { gate = window.nostrVoice.session().livePlaybackOpen; for (const [key, p] of [...window.nostrVoice.session().peers, ...window.nostrVoice.session().relayed]) if (p.audioEl) { p.audioEl.__peerKey = key; if (window.__capHook) window.__capHook(p.audioEl); } } catch {}
     timeline.push({ at: performance.now(), status: own ? own.textContent : '', ownTalk: !!own && own.classList.contains('own'), gate, lanes });
   }, every);
 };
@@ -216,7 +216,7 @@ const eventLogInit = () => {
   const names = ['mic', 'transmit', 'segment-start', 'segment-finalized', 'segment-dropped', 'segment-received', 'speaker', 'live-playback', 'hub-changed', 'remote-stream'];
   const timer = setInterval(() => {
     let session = null;
-    try { session = window.lk.session(); } catch {}
+    try { session = window.nostrVoice.session(); } catch {}
     if (!session || session.__logged) return;
     session.__logged = true;
     clearInterval(timer);

@@ -126,7 +126,7 @@ const probeInit = () => {
   window.__hubLog = [];
   const hookTimer = setInterval(() => {
     let session = null;
-    try { session = window.lk.session(); } catch {}
+    try { session = window.nostrVoice.session(); } catch {}
     if (!session || session.__hubHooked) return;
     session.__hubHooked = true;
     if (!session.remoteKeys) session.remoteKeys = () => [...session.peers.keys()];
@@ -136,7 +136,7 @@ const probeInit = () => {
     for (const type of ['hub-changed', 'hub-lost', 'route-retry', 'signal-drop', 'link-state', 'tombstone', 'peer-replaced']) session.addEventListener(type, (e) => window.__hubLog.push({ t: Math.round(performance.now()), at: Date.now(), type, hub: e.detail.hub && e.detail.hub.slice(0, 6), previous: e.detail.previous && e.detail.previous.slice(0, 6), silent: e.detail.silent, hb: e.detail.hbAgeMs, net: e.detail.netAgeMs, peer: (e.detail.peer || e.detail.from || '').slice(0, 6) || undefined, why: e.detail.why, state: e.detail.state, kind: e.detail.type }));
   }, 100);
   window.__upload = async (ms) => {
-    const session = window.lk.session();
+    const session = window.nostrVoice.session();
     const snap = async () => {
       let payload = 0, header = 0, transport = 0;
       for (const [, peer] of session.peers) {
@@ -155,7 +155,7 @@ const probeInit = () => {
     return { payload: b.payload - a.payload, header: b.header - a.header, transport: b.transport - a.transport, peersBefore: a.peers, peersAfter: b.peers };
   };
   window.__videoState = () => {
-    const session = window.lk.session();
+    const session = window.nostrVoice.session();
     const out = {};
     const vs = window.state.voiceVideos || {};
     for (const k of Object.keys(vs)) out[k] = vs[k].getVideoTracks().map((t) => ({ readyState: t.readyState, muted: t.muted }));
@@ -226,7 +226,7 @@ const spawnPeer = async (tag, { mesh = false, speechOffset = null, key: forcedKe
     } catch { await wait(1500); }
   }
   const pubkey = await page.evaluate(() => window.state.nostrPubkey);
-  if (mesh) await page.evaluate(() => { const s = window.lk.session(); s._sfuShouldHaveConnectionTo = () => true; s._sfuElect = () => {}; s._sfuRelayAll = () => {}; });
+  if (mesh) await page.evaluate(() => { const s = window.nostrVoice.session(); s._sfuShouldHaveConnectionTo = () => true; s._sfuElect = () => {}; s._sfuRelayAll = () => {}; });
   const storedKey = await page.evaluate(() => { try { return localStorage.getItem('zn_sk'); } catch { return null; } });
   if (forcedKey && storedKey !== forcedKey) console.log('      key not applied for ' + tag + ' stored=' + (storedKey ? storedKey.slice(0, 6) : null) + ' wanted=' + forcedKey.slice(0, 6));
   return { tag, hz, browser, context, page, pubkey, key: storedKey || key, child, pid: child.pid, alive: true };
@@ -259,16 +259,16 @@ const joinVoice = async (peer) => {
   await peer.page.evaluate(() => { const a = [...document.querySelectorAll('.ca-rail-channels a')].find((x) => x.textContent.includes('voice-one')); a && a.click(); });
   await peer.page.waitForFunction(() => window.state.voiceConnected === true, null, { timeout: 20000 });
   await wait(2500);
-  await evalPoll(peer.page, () => window.lk.setMuted(false));
+  await evalPoll(peer.page, () => window.nostrVoice.setMuted(false));
 };
 
 const stateOf = (peer) => peer.page.evaluate(() => {
-  const s = window.lk.session();
+  const s = window.nostrVoice.session();
   return { hub: s.sfu.hub, peers: [...s.peers.entries()].map(([k, p]) => [k, p.pc && p.pc.connectionState]), relayed: s.relayed ? [...s.relayed.keys()] : [], participants: s.getParticipants().filter((p) => !p.isLocal).length, muted: s.muted, deafened: s.deafened };
 });
 
 const diag = (peer) => evalPoll(peer.page, async () => {
-  const session = window.lk.session();
+  const session = window.nostrVoice.session();
   const out = [];
   for (const [pk, p] of session.peers) {
     const stats = await p.pc.getStats();
@@ -377,19 +377,19 @@ const scenarios = {
       report(s0.ok, 'room3: every listener hears every other peer, each with its own tone, no swap, in ' + s0.ms + ' ms');
 
       const [a, b, c] = peers;
-      await evalPoll(a.page, () => window.lk.setMuted(true));
+      await evalPoll(a.page, () => window.nostrVoice.setMuted(true));
       const m = await settle(peers, 'mute', { silent: new Set([a.tag]) });
       printMatrix(m.rows.filter((r) => r.speaker === a.tag));
       report(m.ok, 'room3: ' + a.tag + ' muted is inaudible to both others while ' + b.tag + ' and ' + c.tag + ' stay audible');
-      await evalPoll(a.page, () => window.lk.setMuted(false));
+      await evalPoll(a.page, () => window.nostrVoice.setMuted(false));
       const um = await settle(peers, 'unmute');
       report(um.ok, 'room3: unmuted again, audible to all');
 
-      await evalPoll(b.page, () => window.lk.toggleDeafen());
+      await evalPoll(b.page, () => window.nostrVoice.toggleDeafen());
       const d = await settle(peers, 'deafen', { deaf: new Set([b.tag]) });
       printMatrix(d.rows.filter((r) => r.listener === b.tag));
       report(d.ok, 'room3: ' + b.tag + ' deafened hears nothing, the others still hear each other and ' + b.tag);
-      await evalPoll(b.page, () => window.lk.toggleDeafen());
+      await evalPoll(b.page, () => window.nostrVoice.toggleDeafen());
       const ud = await settle(peers, 'undeafen');
       report(ud.ok, 'room3: undeafened, hears all again');
 
@@ -397,7 +397,7 @@ const scenarios = {
       const hubPeer = peers.find((p) => p.tag === hubTag);
       const nonHub = peers.find((p) => p !== hubPeer);
 
-      await evalPoll(nonHub.page, () => window.lk.disconnect());
+      await evalPoll(nonHub.page, () => window.nostrVoice.disconnect());
       await wait(2000);
       nonHub.alive = false;
       const gone = await settle(peers, 'nonhub-left');
@@ -410,7 +410,7 @@ const scenarios = {
 
       const hub2 = await waitHubAgreement(peers);
       const hubNow = peers.find((p) => hub2 && p.pubkey === hub2.hub);
-      await evalPoll(hubNow.page, () => window.lk.disconnect());
+      await evalPoll(hubNow.page, () => window.nostrVoice.disconnect());
       hubNow.alive = false;
       const t0 = Date.now();
       const re = await waitHubAgreement(peers, { not: hubNow.pubkey, limit: REELECT_LIMIT_MS });
@@ -455,22 +455,22 @@ const scenarios = {
           return out;
         }, key);
       };
-      await evalPoll(a.page, () => window.lk.setCamera(true));
+      await evalPoll(a.page, () => window.nostrVoice.setCamera(true));
       const camMs = await videoSeen([b, c], a);
       report(camMs !== null, 'video3: camera of ' + a.tag + ' reaches ' + b.tag + ' and ' + c.tag + (camMs !== null ? ' in ' + camMs + ' ms' : ' (never)'));
       for (const w of [b, c]) { const f = await frameCheck(w, a); report(!!f && f.w > 0 && f.t > 0, 'video3: ' + w.tag + ' decodes camera frames from ' + a.tag + ' ' + JSON.stringify(f)); }
-      await evalPoll(a.page, () => window.lk.setCamera(false));
+      await evalPoll(a.page, () => window.nostrVoice.setCamera(false));
       await wait(2500);
       const hubKey = (await stateOf(a)).hub;
       const sharer = peers.find((p) => p.pubkey !== hubKey && p !== a) || b;
-      await evalPoll(sharer.page, () => window.lk.setScreen(true));
+      await evalPoll(sharer.page, () => window.nostrVoice.setScreen(true));
       const others = peers.filter((p) => p !== sharer);
       const scrMs = await videoSeen(others, sharer);
       report(scrMs !== null, 'video3: screen share of ' + sharer.tag + ' reaches ' + others.map((o) => o.tag).join(' and ') + (scrMs !== null ? ' in ' + scrMs + ' ms' : ' (never)'));
       for (const w of others) { const f = await frameCheck(w, sharer); report(!!f && f.w > 0 && f.t > 0, 'video3: ' + w.tag + ' decodes screen frames from ' + sharer.tag + ' ' + JSON.stringify(f)); }
       const au = await settle(peers, 'audio-with-video');
       report(au.ok, 'video3: audio between all three unchanged while the screen is shared');
-      await evalPoll(sharer.page, () => window.lk.setScreen(false));
+      await evalPoll(sharer.page, () => window.nostrVoice.setScreen(false));
       await wait(2500);
       const states = await Promise.all(peers.map((p) => p.page.evaluate(() => window.__videoState())));
       console.log('      after stop ' + JSON.stringify(states.map((s) => s.participants.map((p) => p.hasVideo))));
@@ -540,14 +540,14 @@ const scenarios = {
         const a = [...document.querySelectorAll('.ca-rail-channels a')].find((x) => x.textContent.includes('voice-one'));
         a && a.click();
         const end = performance.now() + 20000;
-        const ready = () => { try { const v = window.lk.session(); return window.state.voiceConnected === true && !!v.roomId && !!v.sfu.actor; } catch { return false; } };
+        const ready = () => { try { const v = window.nostrVoice.session(); return window.state.voiceConnected === true && !!v.roomId && !!v.sfu.actor; } catch { return false; } };
         while (!ready() && performance.now() < end) await new Promise((r) => setTimeout(r, 25));
         const unmuteEnd = performance.now() + 3000;
         let stable = 0;
         while (stable < 4 && performance.now() < unmuteEnd) {
-          window.lk.setMuted(false);
+          window.nostrVoice.setMuted(false);
           await new Promise((r) => setTimeout(r, 50));
-          stable = window.lk.session().muted ? 0 : stable + 1;
+          stable = window.nostrVoice.session().muted ? 0 : stable + 1;
         }
       });
       const connectedMs = Date.now() - tClick;
@@ -557,7 +557,7 @@ const scenarios = {
       let startMs = null;
       while (Date.now() - tClick < 20000) {
         const w0 = Date.now() - tClick;
-        await joiner.page.evaluate(() => { try { if (window.lk.session().muted) window.lk.setMuted(false); } catch {} }).catch(() => {});
+        await joiner.page.evaluate(() => { try { if (window.nostrVoice.session().muted) window.nostrVoice.setMuted(false); } catch {} }).catch(() => {});
         rows = await hearMatrix(peers, { ms: 500 });
         if (matrixOk(rows)) { endMs = Date.now() - tClick; startMs = w0; break; }
       }
@@ -654,7 +654,7 @@ const scenarios = {
       report(after.ok, 'f2-' + kind + count + ': every remaining peer hears every other, ' + hear2Ms + ' ms after the second failure');
       if (remaining.length === 1) {
         const st = await stateOf(remaining[0]);
-        const voice = await remaining[0].page.evaluate(() => ({ connected: window.state.voiceConnected, participants: window.lk.session().getParticipants().length }));
+        const voice = await remaining[0].page.evaluate(() => ({ connected: window.state.voiceConnected, participants: window.nostrVoice.session().getParticipants().length }));
         console.log('      lone peer state ' + JSON.stringify({ hub: name(peers, st.hub), peers: st.peers.length, voice }));
         report(st.hub === remaining[0].pubkey && voice.connected === true, 'f2-' + kind + count + ': the lone peer stays connected to voice and is its own hub');
       }
@@ -801,7 +801,7 @@ const scenarios = {
         const talkers = Number(process.env.SCALE_TALKERS || n);
         const talking = new Set(peers.slice(1, 1 + talkers));
         if (talkers >= n) peers.forEach((p) => talking.add(p));
-        for (const p of peers.filter((x) => !talking.has(x))) await evalPoll(p.page, () => window.lk.setMuted(true));
+        for (const p of peers.filter((x) => !talking.has(x))) await evalPoll(p.page, () => window.nostrVoice.setMuted(true));
         await wait(3000);
         const results = await Promise.all(peers.map((p) => p.page.evaluate((ms) => window.__upload(ms), seconds * 1000)));
         const hubKey = mode === 'mesh' ? null : (await stateOf(peers[0])).hub;

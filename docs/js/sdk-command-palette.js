@@ -14,7 +14,7 @@
       }
       out.push({
         id: 'mute', label: '/mute — toggle microphone mute', kind: 'action',
-        onSelect: () => { if (window.lk && window.lk.toggleMic) window.lk.toggleMic(); else if (window.state) window.state.micMuted = !window.state.micMuted; },
+        onSelect: () => { if (window.nostrVoice && window.nostrVoice.toggleMic) window.nostrVoice.toggleMic(); else if (window.state) window.state.micMuted = !window.state.micMuted; },
       });
       out.push({
         id: 'settings', label: '/settings — open settings', kind: 'action',

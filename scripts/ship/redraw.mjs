@@ -262,8 +262,8 @@ async function main() {
     console.log('click test (voice room live, mute and speaking indicators flipping 3 times a second): landed ' + click.landed + '/' + click.attempts + ' over ' + click.targets + ' sidebar items');
     if (click.landed < click.attempts) failed.push('click:' + click.landed + '/' + click.attempts);
 
-    await evalPoll(A, () => window.lk.disconnect());
-    await evalPoll(B, () => window.lk.disconnect());
+    await evalPoll(A, () => window.nostrVoice.disconnect());
+    await evalPoll(B, () => window.nostrVoice.disconnect());
     await Promise.all([A, B].map((p) => waitInPage(p, () => window.state.voiceConnected !== true, null, { what: 'voice room left' })));
     await openChannel(A, 'vthread');
     await openChannel(B, 'vthread');
