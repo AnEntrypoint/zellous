@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import { spawn } from 'node:child_process';
+import { launchOptions, startDevServer } from './rig.mjs';
 import { evalPoll } from './eval-poll.mjs';
 import { startThirdPartyRelay } from './relay-rig.mjs';
 import { startBunker } from './bunker-rig.mjs';
@@ -19,11 +19,10 @@ const SIGN_WAIT_MS = Number(process.env.SIGN_WAIT_MS || 12000);
 
 const failed = [];
 const check = (name, ok, detail) => { console.log((ok ? 'ok   ' : 'FAIL ') + name + (detail ? '  ' + detail : '')); if (!ok) failed.push(name); };
-const launchOptions = { headless: true, args: ['--no-sandbox'], ...(process.env.CHROME_EXE ? { executablePath: process.env.CHROME_EXE } : {}) };
 const hex = (bytes) => Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
 
 const servers = [];
-const dev = spawn('node', ['scripts/dev-server.mjs'], { cwd: root, env: { ...process.env, ZELLOUS_LOCAL_DEPS: '1', PORT: String(PORT) }, stdio: 'ignore' });
+const dev = startDevServer(PORT);
 const done = (code) => { try { dev.kill(); } catch {} for (const s of servers) { try { s.close(); } catch {} } process.exit(code); };
 const mapUrl = (u) => { try { const x = new URL(u); if (x.hostname === '127.0.0.1') return u; return 'ws://127.0.0.1:' + (HOSTS[x.hostname] || 9); } catch { return 'ws://127.0.0.1:9'; } };
 const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r({ timedOut: true }), ms))]);

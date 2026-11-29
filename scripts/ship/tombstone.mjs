@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import { spawn } from 'node:child_process';
+import { launchOptions, remapWebSockets, startDevServer } from './rig.mjs';
 const require = createRequire(new URL('../../package.json', import.meta.url));
 const { chromium } = require('playwright');
 import { evalPoll } from './eval-poll.mjs';
@@ -7,10 +7,9 @@ import { pause, waitFor, waitInPage } from './wait-for.mjs';
 const wireweaveDir = process.env.WIREWEAVE_DIR || new URL('../../../wireweave', import.meta.url).pathname;
 const { WebSocketServer } = await import(wireweaveDir + '/node_modules/ws/wrapper.mjs');
 const { EphemeralRelay } = await import(wireweaveDir + '/src/ephemeral-relay.js');
-const launchOptions = { headless: true, args: ['--no-sandbox'], ...(process.env.CHROME_EXE ? { executablePath: process.env.CHROME_EXE } : {}) };
 const PORT = 5231, RPORT = 7531;
 const relay = new EphemeralRelay({ WebSocketServer, port: RPORT });
-const dev = spawn('node', ['scripts/dev-server.mjs'], { cwd: new URL('../..', import.meta.url).pathname, env: { ...process.env, ZELLOUS_LOCAL_DEPS: '1', PORT: String(PORT) }, stdio: 'ignore' });
+const dev = startDevServer(PORT);
 const FORGERY_SETTLE_MS = 3000;
 const NON_OWNER_SETTINGS_SETTLE_MS = 400;
 const DISABLED_CLICK_SETTLE_MS = 800;
@@ -22,7 +21,7 @@ const serverReady = (p) => waitInPage(p, () => (window.state.servers || []).leng
 const dialogGone = (p) => p.waitForSelector('[role=alertdialog]', { state: 'detached', timeout: 5000 }).catch(() => {});
 const SHEAD = '.shead';
 
-const remap = (port) => { const W = window.WebSocket; window.WebSocket = function (u, p) { return new W('ws://127.0.0.1:' + port, p); }; window.WebSocket.prototype = W.prototype; Object.assign(window.WebSocket, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 }); };
+const remap = remapWebSockets;
 const boot = async (browser, storageState) => {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...(storageState ? { storageState } : {}) });
   const page = await ctx.newPage();

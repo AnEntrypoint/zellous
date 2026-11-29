@@ -9,7 +9,7 @@ const wireweaveDir = process.env.WIREWEAVE_DIR || new URL('../../../wireweave', 
 const designDir = process.env.DESIGN_DIR || new URL('../../../design', import.meta.url).pathname;
 const { WebSocketServer } = await import(wireweaveDir + '/node_modules/ws/wrapper.mjs');
 const { EphemeralRelay } = await import(wireweaveDir + '/src/ephemeral-relay.js');
-import { spawn } from 'node:child_process';
+import { launchOptions, startDevServer, remapWebSockets } from './rig.mjs';
 import { evalPoll } from './eval-poll.mjs';
 import { pause, waitFor, waitInPage } from './wait-for.mjs';
 
@@ -41,13 +41,12 @@ check('static: no room id helper called without a server id', oneArgHits.length 
 const PORT = 5192, RPORT = 7492;
 const PUB = '0000000000000000000000000000000000000000000000000000000000000000:public';
 const relay = new EphemeralRelay({ WebSocketServer, port: RPORT });
-const dev = spawn('node', ['scripts/dev-server.mjs'], { cwd: root, env: { ...process.env, ZELLOUS_LOCAL_DEPS: '1', PORT: String(PORT) }, stdio: 'ignore' });
+const dev = startDevServer(PORT);
 const LEAK_SETTLE_MS = 2500;
 const SWITCH_SETTLE_MS = 1000;
 const NO_SEND_SETTLE_MS = 2500;
 const sha = (s) => createHash('sha256').update(s).digest('hex');
-const launchOptions = { headless: true, args: ['--no-sandbox'], ...(process.env.CHROME_EXE ? { executablePath: process.env.CHROME_EXE } : {}) };
-const wsInit = (port) => { const W = window.WebSocket; window.WebSocket = function (u, p) { return new W('ws://127.0.0.1:' + port, p); }; window.WebSocket.prototype = W.prototype; Object.assign(window.WebSocket, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 }); };
+const wsInit = remapWebSockets;
 const ready = async (page) => {
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 30000 });
   await page.getByText('Continue without a backup').click().catch(() => {});

@@ -2,6 +2,7 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { startDevServer } from './rig.mjs';
 import { spawn, spawnSync } from 'node:child_process';
 
 const require = createRequire(new URL('../../package.json', import.meta.url));
@@ -170,7 +171,7 @@ let dev = null;
 
 const startRig = async () => {
   relay = new EphemeralRelay({ WebSocketServer, port: RELAY_PORT });
-  dev = spawn('node', ['scripts/dev-server.mjs'], { cwd: new URL('../..', import.meta.url).pathname, env: { ...process.env, ZELLOUS_LOCAL_DEPS: '1', PORT: String(PORT) }, stdio: 'ignore' });
+  dev = startDevServer(PORT);
   await wait(2500);
 };
 const spawnedBrowsers = new Set();

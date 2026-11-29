@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import { spawn } from 'node:child_process';
+import { launchOptions, remapWebSockets, startDevServer } from './rig.mjs';
 import net from 'node:net';
 const require = createRequire(new URL('../../package.json', import.meta.url));
 const { chromium } = require('playwright');
@@ -8,14 +8,13 @@ import { waitFor } from './wait-for.mjs';
 const wireweaveDir = process.env.WIREWEAVE_DIR || new URL('../../../wireweave', import.meta.url).pathname;
 const { WebSocketServer } = await import(wireweaveDir + '/node_modules/ws/wrapper.mjs');
 const { EphemeralRelay } = await import(wireweaveDir + '/src/ephemeral-relay.js');
-const launchOptions = { headless: true, args: ['--no-sandbox'], ...(process.env.CHROME_EXE ? { executablePath: process.env.CHROME_EXE } : {}) };
 const freePort = () => new Promise((resolve) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); }); });
 const until = (fn, ms = 10000) => waitFor(fn, { timeout: ms, interval: 100, what: 'condition' }).then(() => true, () => false);
 
 const devPort = await freePort();
 const relayPort = await freePort();
 const relay = new EphemeralRelay({ WebSocketServer, port: relayPort });
-const dev = spawn('node', ['scripts/dev-server.mjs'], { cwd: new URL('../..', import.meta.url).pathname, env: { ...process.env, ZELLOUS_LOCAL_DEPS: '1', PORT: String(devPort) }, stdio: 'ignore' });
+const dev = startDevServer(devPort);
 let browser;
 const finish = async (code) => { try { await browser?.close(); } catch {} try { dev.kill(); } catch {} try { relay.close?.(); } catch {} process.exit(code); };
 const step = async (name, fn) => {
@@ -32,7 +31,7 @@ try {
   const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
-  await page.addInitScript((port) => { const W = window.WebSocket; window.WebSocket = function (u, p) { return new W('ws://127.0.0.1:' + port, p); }; window.WebSocket.prototype = W.prototype; Object.assign(window.WebSocket, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 }); }, relayPort);
+  await page.addInitScript(remapWebSockets, relayPort);
   await page.goto('http://127.0.0.1:' + devPort + '/nostr-chat/?local=1');
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
   await page.getByText('Continue without a backup').click().catch(() => {});

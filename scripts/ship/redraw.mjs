@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import { spawn } from 'node:child_process';
+import { startDevServer, remapWebSockets } from './rig.mjs';
 import { writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -168,7 +168,7 @@ async function startRig() {
   const devPort = await freePort();
   const relayPort = await freePort();
   const relay = new EphemeralRelay({ WebSocketServer, port: relayPort });
-  const dev = spawn('node', ['scripts/dev-server.mjs'], { cwd: root, env: { ...process.env, ZELLOUS_LOCAL_DEPS: '1', PORT: String(devPort) }, stdio: 'ignore' });
+  const dev = startDevServer(devPort);
   await waitFor(() => fetch('http://127.0.0.1:' + devPort + '/nostr-chat/').then((r) => r.ok).catch(() => false), { timeout: 15000, what: 'dev server up' });
   return { devPort, relayPort, relay, dev };
 }
@@ -177,7 +177,7 @@ async function bootPage(browser, rig, name) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['microphone'] });
   const page = await ctx.newPage();
   page.errs = []; page.on('pageerror', (e) => page.errs.push(e.message));
-  await page.addInitScript((port) => { const W = window.WebSocket; window.WebSocket = function (u, p) { return new W('ws://127.0.0.1:' + port, p); }; window.WebSocket.prototype = W.prototype; Object.assign(window.WebSocket, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 }); }, rig.relayPort);
+  await page.addInitScript(remapWebSockets, rig.relayPort);
   await page.goto('http://127.0.0.1:' + rig.devPort + '/nostr-chat/?local=1');
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
   await page.getByText('Continue without a backup').click().catch(() => {});

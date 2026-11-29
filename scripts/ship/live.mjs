@@ -1,7 +1,7 @@
+import { launchOptions } from './rig.mjs';
 import { createRequire } from 'node:module';
 const require = createRequire(new URL('../../package.json', import.meta.url));
 const { chromium } = require('playwright');
-const launchOptions = { headless: true, args: ['--no-sandbox'], ...(process.env.CHROME_EXE ? { executablePath: process.env.CHROME_EXE } : {}) };
 const browser = await chromium.launch(launchOptions);
 const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
 const errs = []; page.on('pageerror', (e) => errs.push(e.message));

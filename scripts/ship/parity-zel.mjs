@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
-import { spawn } from 'node:child_process';
+import { startDevServer } from './rig.mjs';
 import net from 'node:net';
 import { NOW_MS, NOW_SEC, PEOPLE, MESSAGES, CHANNELS, SERVER_NAME, secretOf } from './parity-fixture.mjs';
 import { discord } from './parity-ref.mjs';
@@ -25,7 +25,7 @@ export async function startRig() {
   const devPort = await freePort();
   const relayPort = await freePort();
   const relay = new EphemeralRelay({ WebSocketServer, port: relayPort });
-  const dev = spawn('node', ['scripts/dev-server.mjs'], { cwd: root, env: { ...process.env, ZELLOUS_LOCAL_DEPS: '1', PORT: String(devPort) }, stdio: 'ignore' });
+  const dev = startDevServer(devPort);
   await waitFor(() => fetch('http://127.0.0.1:' + devPort + '/nostr-chat/').then((r) => r.ok).catch(() => false), { timeout: 20000, interval: 250, what: 'dev server answering' });
   return { devPort, relayPort, relay, dev, stop() { try { dev.kill(); } catch {} try { relay.close?.(); } catch {} } };
 }

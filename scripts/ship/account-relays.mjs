@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import { spawn } from 'node:child_process';
+import { launchOptions, startDevServer } from './rig.mjs';
 import { evalPoll } from './eval-poll.mjs';
 import { waitFor, pause } from './wait-for.mjs';
 import { startThirdPartyRelay, startFaultProxy } from './relay-rig.mjs';
@@ -19,10 +19,9 @@ const SECRET_TEXT = 'private-witness-status';
 
 const failed = [];
 const check = (name, ok, detail) => { console.log((ok ? 'ok   ' : 'FAIL ') + name + (detail ? '  ' + detail : '')); if (!ok) failed.push(name); };
-const launchOptions = { headless: true, args: ['--no-sandbox'], ...(process.env.CHROME_EXE ? { executablePath: process.env.CHROME_EXE } : {}) };
 
 const servers = [];
-const dev = spawn('node', ['scripts/dev-server.mjs'], { cwd: root, env: { ...process.env, ZELLOUS_LOCAL_DEPS: '1', PORT: String(PORT) }, stdio: 'ignore' });
+const dev = startDevServer(PORT);
 const done = (code) => { try { dev.kill(); } catch {} for (const s of servers) { try { s.close(); } catch {} } process.exit(code); };
 
 const boot = (browser, { hosts = HOSTS, key = null, rest = ports.empty } = {}) => bootAccountPage(browser, { port: PORT, hosts, rest, key });

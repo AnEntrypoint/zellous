@@ -2,7 +2,7 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { startDevServer } from './rig.mjs';
 import { align, features, medianF0, toRate16k, unionCoverage, missingRunPresent, HOP, HOP_MS } from './thread-catchup-align.mjs';
 
 const require = createRequire(new URL('../../package.json', import.meta.url));
@@ -247,7 +247,7 @@ const report = (ok, label) => { console.log((ok ? 'ok    ' : 'FAIL  ') + label);
 
 const startRig = async () => {
   relay = new EphemeralRelay({ WebSocketServer, port: RELAY_PORT });
-  dev = spawn('node', ['scripts/dev-server.mjs'], { cwd: new URL('../..', import.meta.url).pathname, env: { ...process.env, ZELLOUS_LOCAL_DEPS: '1', PORT: String(PORT) }, stdio: 'ignore', detached: true });
+  dev = startDevServer(PORT, { detached: true });
   await waitFor(() => fetch('http://127.0.0.1:' + PORT + '/nostr-chat/').then((r) => r.ok).catch(() => false), { timeout: 20000, what: 'dev server answering' });
 };
 
