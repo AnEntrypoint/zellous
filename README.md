@@ -6,7 +6,7 @@ Serverless voice and chat over public Nostr relays. No backend required.
 
 ## Features
 
-- Voice channels — click to join, click again to leave (WebRTC mesh, dynamic mesh→star SFU hub election at 3+ peers via RTT scoring)
+- Voice channels — click to join, click again to leave (WebRTC mesh, one relay hub elected by agreement among peers at 3+ peers)
 - Text chat via Nostr events, with reply/delete, markdown, mentions, and link/code-block rendering
 - Server/community management with invite links (`?room=<serverId>`)
 - Right-click server icons for context menu (Copy Invite Link, Edit, Leave, Delete)
@@ -62,15 +62,17 @@ tradeoffs, disclosed here rather than left implicit:
   design push changes this app only when `scripts/ship/ship.sh` bumps the pin. The UI kit's own runtime code
   separately fetches syntax-highlighting libs (prismjs) from cdn.jsdelivr.net.
   nostr-tools 2.25.2 is vendored at `docs/vendor/nostr-tools` and checked against a
-  SHA-256 manifest (`sha256sum -c` checks it by hand). The live CDN loads carry no Subresource Integrity hash yet,
-  so CDN or upstream-package compromise remains a real risk.
+  SHA-256 manifest (`node scripts/ship/vendor-manifest.mjs`). The pinned design bundle and the files of wireweave `src/index.js`
+  carry integrity hashes (`scripts/ship/pin.mjs`), enforced by Chromium for module fetches. Files a worker loads
+  (`lane-worker.js` imports), the Google Fonts stylesheet and the prismjs scripts carry none, so a
+  compromise of those remains a real risk.
 - **No operational visibility.** There is no backend to log to, monitor, or
   run incident response from — if something breaks or is abused, this
   client has no built-in way to detect or report it.
 
 ## Local Development
 
-`docs/` is a static site with no build step. `npm run dev` serves it with the correct MIME types for `.js`/`.mjs` module scripts:
+The app under `docs/` is static and is copied verbatim into the deployed site; only the marketing landing is built (`flatspace` renders `site/` into `dist/` on deploy). `npm run dev` serves it with the correct MIME types for `.js`/`.mjs` module scripts:
 
 ```bash
 npm run dev
@@ -100,9 +102,9 @@ Static site — `docs/` directory served via GitHub Pages. Full details (includi
 - The real Nostr/voice protocol implementation (events, relay pool, auth, channels, roles, voice signaling) lives in the `wireweave` package, loaded live from `https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@bc1755613b87b7741b6bc44e2b0769bee434b027/src/index.js` (a pinned commit; see `AGENTS.md`) — no local vendored copy
 - The entire chat/community UI (`mountCommunityApp`) is owned by the `anentrypoint-design` SDK and loaded live from jsdelivr's GitHub CDN at a pinned commit with integrity hashes (`https://cdn.jsdelivr.net/gh/AnEntrypoint/design@<sha>/dist/247420.{js,css}`) — there is no local vendored copy or bespoke UI code in this repo
 
-Voice uses native WebRTC with Nostr kind 30078 events as the signaling channel. No server, no STUN/TURN required for LAN; uses default browser STUN for WAN. Hub election, RTT scoring, and SFU forwarding live in `wireweave`'s `voice.js`.
+Voice uses native WebRTC with Nostr kind 30078 events as the signaling channel. No server, no STUN/TURN required for LAN; uses default browser STUN for WAN. Hub election by agreement, failover and relay forwarding live in `wireweave`'s `voice.js`.
 
-**Voice topology tradeoffs, disclosed plainly:** above 2 peers, one participant's own browser is elected "hub" (lowest average RTT) and relays everyone else's audio — that peer absorbs disproportionate bandwidth/CPU, and closing its tab or a poor connection degrades the whole room. WebRTC's DTLS-SRTP transport encryption means the hub peer necessarily has access to decrypted audio for everyone it relays (there is no end-to-end encryption layered on top of transport encryption) — this is an inherent property of client-side SFU relay, not a bug. Only STUN/ICE-restart-on-stall is implemented; there is no TURN relay, so users behind symmetric NAT or restrictive corporate/campus firewalls may be unable to connect at all.
+**Voice topology tradeoffs, disclosed plainly:** above 2 peers, one participant's own browser is elected "hub" (the peers agree on it from the hub each of them already claims, then the highest measured uplink, then the highest pubkey) and relays everyone else's audio — that peer absorbs disproportionate bandwidth/CPU, and closing its tab or a poor connection degrades the whole room. WebRTC's DTLS-SRTP transport encryption means the hub peer necessarily has access to decrypted audio for everyone it relays (there is no end-to-end encryption layered on top of transport encryption) — this is an inherent property of client-side SFU relay, not a bug. Only STUN/ICE-restart-on-stall is implemented; there is no TURN relay, so users behind symmetric NAT or restrictive corporate/campus firewalls may be unable to connect at all.
 
 ## Browser Support
 

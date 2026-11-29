@@ -4,13 +4,13 @@ import net from 'node:net';
 const require = createRequire(new URL('../../package.json', import.meta.url));
 const { chromium } = require('playwright');
 import { evalPoll } from './eval-poll.mjs';
+import { waitFor } from './wait-for.mjs';
 const wireweaveDir = process.env.WIREWEAVE_DIR || new URL('../../../wireweave', import.meta.url).pathname;
 const { WebSocketServer } = await import(wireweaveDir + '/node_modules/ws/wrapper.mjs');
 const { EphemeralRelay } = await import(wireweaveDir + '/src/ephemeral-relay.js');
 const launchOptions = { headless: true, args: ['--no-sandbox'], ...(process.env.CHROME_EXE ? { executablePath: process.env.CHROME_EXE } : {}) };
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const freePort = () => new Promise((resolve) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); }); });
-const until = async (fn, ms = 10000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await fn()) return true; await wait(200); } return false; };
+const until = (fn, ms = 10000) => waitFor(fn, { timeout: ms, interval: 100, what: 'condition' }).then(() => true, () => false);
 
 const devPort = await freePort();
 const relayPort = await freePort();
@@ -27,7 +27,7 @@ const step = async (name, fn) => {
 const need = (cond, message) => { if (!cond) throw new Error(message); };
 
 try {
-  for (let i = 0; i < 40; i++) { const up = await fetch('http://127.0.0.1:' + devPort + '/nostr-chat/').then((r) => r.ok).catch(() => false); if (up) break; await wait(250); }
+  await waitFor(() => fetch('http://127.0.0.1:' + devPort + '/nostr-chat/').then((r) => r.ok).catch(() => false), { timeout: 15000, interval: 100, what: 'dev server up' });
   browser = await chromium.launch(launchOptions);
   const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
   const errs = [];

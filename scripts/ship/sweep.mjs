@@ -4,13 +4,21 @@ import net from 'node:net';
 const require = createRequire(new URL('../../package.json', import.meta.url));
 const { chromium } = require('playwright');
 import { evalPoll } from './eval-poll.mjs';
+import { pause, waitFor, waitInPage } from './wait-for.mjs';
 const wireweaveDir = process.env.WIREWEAVE_DIR || new URL('../../../wireweave', import.meta.url).pathname;
 const { WebSocketServer } = await import(wireweaveDir + '/node_modules/ws/wrapper.mjs');
 const { EphemeralRelay } = await import(wireweaveDir + '/src/ephemeral-relay.js');
 const launchOptions = { headless: true, args: ['--no-sandbox'], ...(process.env.CHROME_EXE ? { executablePath: process.env.CHROME_EXE } : {}) };
 const only = process.env.SWEEP_ONLY ? new RegExp(process.env.SWEEP_ONLY, 'i') : null;
 const viewportsWanted = (process.env.SWEEP_VP || 'desktop,mobile').split(',');
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const RESET_SETTLE_MS = 200;
+const SCROLL_SETTLE_MS = 60;
+const DRAWER_TRANSITION_MS = 350;
+const MESSAGE_ROW_SETTLE_MS = 200;
+const STEP_TRANSITION_MS = 380;
+const DRAFT_TYPING_SETTLE_MS = 250;
+const OUTSIDE_CLICK_SETTLE_MS = 250;
+const DISMISS_SETTLE_MS = 500;
 const freePort = () => new Promise((resolve) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); }); });
 
 const OVERLAY_SEL = '.ov-cmd-panel,.ov-auth-panel,.vx-modal,.vx-modal-backdrop,.ds-ep-ctxmenu-backdrop,.ds-ep-ctxmenu,.ds-g3-scrim,.modal-overlay,[role=dialog],[role=alertdialog],[aria-modal=true],.ds-g3-pop-wrap,[role=menu],.ds-g3-statusmenu,.ds-g3-smenu,.context-menu,.ds-g3-sw,.ds-g3-cpick,.ds-g3-stkpop,.ds-g3-rxpick,.ds-g3-mmenu,.ds-g3-set,.ds-g3-evm,.thread-panel,.ds-g3-rename';
@@ -86,7 +94,7 @@ async function startRig() {
   const relayPort = await freePort();
   const relay = new EphemeralRelay({ WebSocketServer, port: relayPort });
   const dev = spawn('node', ['scripts/dev-server.mjs'], { cwd: new URL('../..', import.meta.url).pathname, env: { ...process.env, ZELLOUS_LOCAL_DEPS: '1', PORT: String(devPort) }, stdio: 'ignore' });
-  for (let i = 0; i < 40; i++) { const up = await fetch('http://127.0.0.1:' + devPort + '/nostr-chat/').then((r) => r.ok).catch(() => false); if (up) break; await wait(250); }
+  await waitFor(() => fetch('http://127.0.0.1:' + devPort + '/nostr-chat/').then((r) => r.ok).catch(() => false), { timeout: 15000, interval: 100, what: 'dev server up' });
   return { devPort, relayPort, relay, dev };
 }
 
@@ -105,7 +113,7 @@ async function bootPage(browser, rig, viewport, touch) {
   if (!created) throw new Error('throwaway server ' + sweepServer + ' never appeared in window.state.servers; Server Settings and Delete Server cannot be swept');
   await evalPoll(page, () => window.chat.send('sweep message'));
   await page.waitForSelector('.ds-g3-msg', { timeout: 15000 }).catch(() => {});
-  await wait(1500);
+  await waitInPage(page, () => (window.state.channels || []).length > 0 && !!document.querySelector('.ds-g3-comp textarea'), null, { what: 'channels listed and composer rendered' });
   return page;
 }
 
@@ -123,22 +131,22 @@ async function softReset(page) {
     if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   });
   await page.keyboard.press('Escape').catch(() => {});
-  await wait(200);
+  await pause(RESET_SETTLE_MS);
 }
 
 async function press(page, loc, mobile) {
   const box = await loc.evaluate((e) => { e.scrollIntoView({ block: 'center', inline: 'center' }); const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }, null, { timeout: 4000 });
-  await wait(60);
+  await pause(SCROLL_SETTLE_MS);
   if (mobile) await page.touchscreen.tap(box.x, box.y); else await page.mouse.click(box.x, box.y);
 }
 
-async function openRail(page, mobile) { if (mobile) { await page.evaluate(() => { window.stateSignals.mobileMenuOpen.value = true; }); await wait(350); } }
+async function openRail(page, mobile) { if (mobile) { await page.evaluate(() => { window.stateSignals.mobileMenuOpen.value = true; }); await pause(DRAWER_TRANSITION_MS); } }
 
 async function runStep(page, st, mobile) {
   if (st.rail) await openRail(page, mobile);
   if (st.message) {
     if (!(await page.locator('.ds-g3-msg').count())) { await evalPoll(page, () => window.chat.send('sweep message')); await page.waitForSelector('.ds-g3-msg', { timeout: 15000 }); }
-    await wait(200);
+    await pause(MESSAGE_ROW_SETTLE_MS);
   }
   if (st.click) await press(page, page.locator(st.click + ':visible').first(), mobile);
   else if (st.rightClick) {
@@ -156,7 +164,7 @@ async function runStep(page, st, mobile) {
     if (mobile) await page.locator('.ds-g3-set select[aria-label="settings section"]').selectOption({ label: st.pane });
     else await press(page, page.locator('.ds-g3-set p', { hasText: new RegExp('^' + st.pane.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') }).first(), false);
   }
-  await wait(380);
+  await pause(STEP_TRANSITION_MS);
 }
 
 async function doOpen(page, s, mobile) { for (const st of s.open) await runStep(page, st, mobile); }
@@ -235,7 +243,7 @@ async function runSurface(page, s, mobile, rows, base) {
       original = await page.evaluate((sel) => { const i = document.querySelector(sel); return i ? i.value : null; }, s.draft.sel);
       const inp = page.locator(s.draft.sel).first();
       await inp.fill(s.draft.text).catch(() => {});
-      await wait(250);
+      await pause(DRAFT_TYPING_SETTLE_MS);
       if (p.path === 'escape') await inp.focus().catch(() => {});
     }
     try {
@@ -254,10 +262,10 @@ async function runSurface(page, s, mobile, rows, base) {
       } else {
         const vw = page.viewportSize();
         const pts = [[vw.width - 6, vw.height - 6], [vw.width - 6, 6], [vw.width / 2, vw.height - 6]];
-        for (const [x, y] of pts) { if (!(await rootVisible(page, s.root))) break; const inside = await page.evaluate(({ x, y, root }) => { const el = document.elementFromPoint(x, y); return !!(el && el.closest(root)); }, { x, y, root: s.root }); if (inside) continue; if (mobile) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); await wait(250); }
+        for (const [x, y] of pts) { if (!(await rootVisible(page, s.root))) break; const inside = await page.evaluate(({ x, y, root }) => { const el = document.elementFromPoint(x, y); return !!(el && el.closest(root)); }, { x, y, root: s.root }); if (inside) continue; if (mobile) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); await pause(OUTSIDE_CLICK_SETTLE_MS); }
       }
     } catch (e) { record(p.control, p.path, ['action failed: ' + e.message.split('\n')[0]]); continue; }
-    await wait(500);
+    await pause(DISMISS_SETTLE_MS);
     if (p.c && (s.navigates || []).includes(p.c.label)) {
       const stillOpen = await rootVisible(page, s.root);
       const changed = stillOpen && (await page.evaluate(([root]) => document.querySelector(root).innerText, [s.root])) !== beforeText;

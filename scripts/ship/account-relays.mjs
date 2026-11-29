@@ -1,8 +1,9 @@
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { evalPoll } from './eval-poll.mjs';
+import { waitFor, pause } from './wait-for.mjs';
 import { startThirdPartyRelay, startFaultProxy } from './relay-rig.mjs';
-import { wait, dump, kindsOn, untilTrue, snapshot, bootAccountPage } from './account-rig.mjs';
+import { dump, kindsOn, untilTrue, snapshot, bootAccountPage } from './account-rig.mjs';
 const require = createRequire(new URL('../../package.json', import.meta.url));
 const { chromium } = require('playwright');
 const root = new URL('../..', import.meta.url).pathname;
@@ -10,6 +11,8 @@ const root = new URL('../..', import.meta.url).pathname;
 const PORT = Number(process.env.PORT || 5391);
 const BASE = Number(process.env.RELAY_BASE || 7710);
 const SLOW_MS = 1500;
+const REJECTED_KIND_ABSENCE_WINDOW_MS = 9000;
+const CHURN_DWELL_PER_SERVER_MS = 2500;
 const ports = { a: BASE, b: BASE + 1, bFront: BASE + 2, c: BASE + 3, cFront: BASE + 4, d: BASE + 5, empty: BASE + 6,  };
 const HOSTS = { 'relay.primal.net': ports.a, 'nos.lol': ports.bFront, 'relay.damus.io': ports.cFront };
 const SECRET_TEXT = 'private-witness-status';
@@ -28,11 +31,11 @@ try {
   for (const name of ['a', 'b', 'c', 'd', 'empty']) { impls[name] = await startThirdPartyRelay({ port: ports[name] }); servers.push(impls[name]); }
   const bFront = await startFaultProxy({ port: ports.bFront, upstreamPort: ports.b, rejectKinds: [30078, 10002] }); servers.push(bFront);
   const cFront = await startFaultProxy({ port: ports.cFront, upstreamPort: ports.c, delayMs: SLOW_MS }); servers.push(cFront);
-  await wait(2500);
+  await waitFor(() => fetch('http://127.0.0.1:' + PORT + '/nostr-chat/').then((r) => r.ok).catch(() => false), { timeout: 15000, what: 'dev server up' });
   const browser = await chromium.launch(launchOptions);
 
   const one = await boot(browser);
-  await wait(2500);
+  await untilTrue(async () => (await snapshot(one.page)).open >= 3, 15000);
   const pk = await one.page.evaluate(() => window.state.nostrPubkey);
   const key = await one.page.evaluate(() => ({ sk: localStorage.getItem('zn_sk'), pk: localStorage.getItem('zn_pk') }));
   const open = (await snapshot(one.page)).open;
@@ -47,7 +50,7 @@ try {
 
   const tPriv = Date.now();
   const pushed = await evalPoll(one.page, async (text) => { const t0 = performance.now(); await window.nostrAccount.core.setPrivate({ privacy: { dm: 'nobody', receipts: true }, customStatus: { text, emoji: '', expiresAt: 0 } }); return Math.round(performance.now() - t0); }, SECRET_TEXT);
-  await wait(SLOW_MS + 1500);
+  await untilTrue(async () => (await kindsOn(ports.c, pk)).includes('30078:zellous-account:self'), SLOW_MS + 6000);
   const aEvents = await dump(ports.a, pk);
   const privOnA = aEvents.find((e) => e.kind === 30078 && e.tags.some((t) => t[0] === 'd' && t[1] === 'zellous-account:self'));
   check('private settings: NIP-44 ciphertext on relay A, no plaintext', !!privOnA && !privOnA.content.includes(SECRET_TEXT) && !privOnA.content.includes('nobody') && !/^\s*[{[]/.test(privOnA.content), privOnA ? 'content ' + privOnA.content.length + ' chars, d=' + (privOnA.tags.find((t) => t[0] === 'd') || [])[1] : 'none');
@@ -56,7 +59,7 @@ try {
   check('private settings: slow relay C holds kind 30078', (await kindsOn(ports.c, pk)).includes('30078:zellous-account:self'));
 
   const added = await evalPoll(one.page, async (url) => window.nostrAccount.core.addRelay(url), 'ws://127.0.0.1:' + ports.d);
-  await wait(SLOW_MS + 1500);
+  await untilTrue(async () => (await kindsOn(ports.c, pk)).includes('10002'), SLOW_MS + 6000);
   const list = (await dump(ports.a, pk)).find((e) => e.kind === 10002);
   const listed = list ? list.tags.filter((t) => t[0] === 'r').map((t) => t[1]) : [];
   check('relay list: kind 10002 on A names the added relay', listed.includes('ws://127.0.0.1:' + ports.d), JSON.stringify(added) + ' listed ' + listed.length);
@@ -71,7 +74,7 @@ try {
 
   const onlyB = await boot(browser, { key, hosts: { 'nos.lol': ports.bFront }, rest: 9 })
   await evalPoll(onlyB.page, () => { window.nostrAccount.core.pool.autoRotate = false; });
-  await wait(9000);
+  await pause(REJECTED_KIND_ABSENCE_WINDOW_MS);
   const s3 = await snapshot(onlyB.page);
   check('only the kind-rejecting relay reachable: profile restored, private settings and relay list absent', s3.pub.name === 'Witness One' && s3.priv.customStatus.text !== SECRET_TEXT && !s3.relays.includes('ws://127.0.0.1:' + ports.d), 'name=' + s3.pub.name + ' status=' + JSON.stringify(s3.priv.customStatus.text) + ' relays=' + s3.relays.length);
   const tOnlyB = await evalPoll(onlyB.page, async () => { const t0 = performance.now(); const r = await window.nostrAccount.core.pushSync(); return { ms: Math.round(performance.now() - t0), ok: r.ok }; });
@@ -91,13 +94,13 @@ try {
   const tFaulty = await evalPoll(bothFaulty.page, async () => { const t0 = performance.now(); const r = await window.nostrAccount.core.pushSync(); return { ms: Math.round(performance.now() - t0), ok: r.ok }; });
   check('one relay rejects at once, the other accepts after its delay: pushSync waits and reports success', tFaulty.ok === true && tFaulty.ms >= SLOW_MS - 200, JSON.stringify(tFaulty));
 
-  const churn = await evalPoll(one.page, async () => {
+  const churn = await evalPoll(one.page, async (dwell) => {
     const out = [];
-    for (const n of ['churn-a', 'churn-b', 'churn-c', 'churn-d']) { await window.__zellous.servers.create(n); await new Promise((r) => setTimeout(r, 2500)); out.push({ channels: (window.state.channels || []).length }); }
+    for (const n of ['churn-a', 'churn-b', 'churn-c', 'churn-d']) { await window.__zellous.servers.create(n); await new Promise((r) => setTimeout(r, dwell)); out.push({ channels: (window.state.channels || []).length }); }
     const subs = [...window.nostrAccount.core.pool.subs.keys()];
     const perServer = (prefix) => subs.filter((k) => k.startsWith(prefix)).length;
     return { out, roles: perServer('roles-'), settings: perServer('settings-'), bans: perServer('bans-'), pages: perServer('pages-'), nicks: perServer('nicks-'), total: subs.length };
-  });
+  }, CHURN_DWELL_PER_SERVER_MS);
   check('switching through four new servers keeps one set of per-server subscriptions and loads each server channels', churn.out.every((x) => x.channels > 0) && [churn.roles, churn.settings, churn.bans, churn.pages, churn.nicks].every((n) => n <= 1), JSON.stringify(churn));
 
   await one.page.reload();

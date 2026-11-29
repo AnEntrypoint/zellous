@@ -5,6 +5,9 @@ import net from 'node:net';
 import { NOW_MS, NOW_SEC, PEOPLE, MESSAGES, CHANNELS, SERVER_NAME, secretOf } from './parity-fixture.mjs';
 import { discord } from './parity-ref.mjs';
 import { evalPoll } from './eval-poll.mjs';
+import { waitFor, pause } from './wait-for.mjs';
+
+const MESSAGE_LAYOUT_SETTLE_MS = 1500;
 
 const root = new URL('../..', import.meta.url).pathname;
 const require = createRequire(root + 'package.json');
@@ -14,7 +17,6 @@ const { EphemeralRelay } = await import(wireweaveDir + '/src/ephemeral-relay.js'
 const NT = require(wireweaveDir + '/node_modules/nostr-tools/lib/cjs/pure.js');
 
 export const pubkeyOf = (key) => NT.getPublicKey(hexToBytes(secretOf(key)));
-export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const freePort = () => new Promise((resolve) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); }); });
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 const hexToBytes = (h) => Uint8Array.from(h.match(/../g).map((x) => parseInt(x, 16)));
@@ -24,7 +26,7 @@ export async function startRig() {
   const relayPort = await freePort();
   const relay = new EphemeralRelay({ WebSocketServer, port: relayPort });
   const dev = spawn('node', ['scripts/dev-server.mjs'], { cwd: root, env: { ...process.env, ZELLOUS_LOCAL_DEPS: '1', PORT: String(devPort) }, stdio: 'ignore' });
-  for (let i = 0; i < 60; i++) { const up = await fetch('http://127.0.0.1:' + devPort + '/nostr-chat/').then((r) => r.ok).catch(() => false); if (up) break; await wait(250); }
+  await waitFor(() => fetch('http://127.0.0.1:' + devPort + '/nostr-chat/').then((r) => r.ok).catch(() => false), { timeout: 20000, interval: 250, what: 'dev server answering' });
   return { devPort, relayPort, relay, dev, stop() { try { dev.kill(); } catch {} try { relay.close?.(); } catch {} } };
 }
 
@@ -90,7 +92,8 @@ export async function bootZel(browser, rig, viewport, mobile) {
   const name = await evalPoll(page, (n) => window.auth.setDisplayName(n).then(() => true), PEOPLE.me.name);
   const sid = await evalPoll(page, async (def) => {
     await window.__zellous.servers.create('game 3', '#c4602f');
-    await new Promise((r) => setTimeout(r, 800));
+    for (let i = 0; i < 200 && !(window.state.currentServerId && (window.state.channels || []).length); i++) await new Promise((r) => setTimeout(r, 50));
+    if (!window.state.currentServerId) throw new Error('created server never became current');
     const ch = window.__zellous.wireweave.channels;
     window.__parityChannels = def;
     ch.channels = def.channels; ch.categories = def.categories;
@@ -101,6 +104,7 @@ export async function bootZel(browser, rig, viewport, mobile) {
   await seedMessages(rig.relayPort, sid);
   await seedMessages(rig.relayPort, '0'.repeat(64) + ':public');
   await page.evaluate(() => { const c = window.state.channels.find((x) => x.name === 'general'); window.ui.actions.switchChannel(c); });
-  await wait(1500);
+  await page.waitForSelector('.ds-g3-msg', { timeout: 15000 });
+  await pause(MESSAGE_LAYOUT_SETTLE_MS);
   return { page, sid };
 }

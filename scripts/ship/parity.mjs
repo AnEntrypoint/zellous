@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { RULES, ALIAS, IGNORE, TAG_KEYED, MASK, PURPOSE, PROPS } from './parity-keys.mjs';
 import { collect, maskAndRects, quiet, unmask } from './parity-collect.mjs';
 import { makeRef } from './parity-ref.mjs';
-import { startRig, bootZel, wait } from './parity-zel.mjs';
+import { startRig, bootZel } from './parity-zel.mjs';
+import { pause as wait } from './wait-for.mjs';
 import { SCREENS } from './parity-screens.mjs';
 
 const root = new URL('../..', import.meta.url).pathname;
@@ -49,6 +50,7 @@ async function runStep(page, st, mobile) {
   } else if (st.focus) await page.locator(st.focus + ':visible').first().focus();
   else if (st.fill) await page.locator(st.fill[0] + ':visible').first().fill(st.fill[1]);
   else if (st.key) await page.keyboard.press(st.key);
+  else if (st.until) await page.waitForFunction((js) => eval(js), st.until, { timeout: 15000, polling: 100 }).catch(async (e) => { throw new Error('step never reached: ' + st.until + ' state ' + await page.evaluate(() => JSON.stringify({ connected: window.state.voiceConnected, connection: window.state.voiceConnectionState, channel: window.state.voiceChannelName, participants: (window.state.voiceParticipants || []).map((p) => p.isLocal), toasts: [...document.querySelectorAll('.ds-ep-toast')].map((t) => t.textContent.slice(0, 60)) }))); });
   else if (st.js) await page.evaluate((js) => { eval(js); }, st.js);
   else if (st.signal) await page.evaluate(([k, v]) => { window.stateSignals[k].value = v; }, st.signal);
   else if (st.pane) {

@@ -11,6 +11,7 @@ const { WebSocketServer } = await import(wireweaveDir + '/node_modules/ws/wrappe
 const { EphemeralRelay } = await import(wireweaveDir + '/src/ephemeral-relay.js');
 import { spawn } from 'node:child_process';
 import { evalPoll } from './eval-poll.mjs';
+import { pause, waitFor, waitInPage } from './wait-for.mjs';
 
 const failed = [];
 const check = (name, ok, detail) => { console.log((ok ? 'ok   ' : 'FAIL ') + name + (detail ? '  ' + detail : '')); if (!ok) failed.push(name); };
@@ -41,7 +42,9 @@ const PORT = 5192, RPORT = 7492;
 const PUB = '0000000000000000000000000000000000000000000000000000000000000000:public';
 const relay = new EphemeralRelay({ WebSocketServer, port: RPORT });
 const dev = spawn('node', ['scripts/dev-server.mjs'], { cwd: root, env: { ...process.env, ZELLOUS_LOCAL_DEPS: '1', PORT: String(PORT) }, stdio: 'ignore' });
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const LEAK_SETTLE_MS = 2500;
+const SWITCH_SETTLE_MS = 1000;
+const NO_SEND_SETTLE_MS = 2500;
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 const launchOptions = { headless: true, args: ['--no-sandbox'], ...(process.env.CHROME_EXE ? { executablePath: process.env.CHROME_EXE } : {}) };
 const wsInit = (port) => { const W = window.WebSocket; window.WebSocket = function (u, p) { return new W('ws://127.0.0.1:' + port, p); }; window.WebSocket.prototype = W.prototype; Object.assign(window.WebSocket, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 }); };
@@ -62,32 +65,36 @@ const texts = (p) => p.evaluate(() => (window.state.chatMessages || []).map((m) 
 const cur = (p) => p.evaluate(() => ({ sid: window.state.currentServerId, ch: window.state.currentChannelId }));
 const to = (p, sid) => evalPoll(p, async (id) => { await window.serverManager.switchTo(id); }, sid);
 const send = (p, t) => evalPoll(p, async (x) => { await window.chat.send(x); }, t);
-const reload = async (p) => { await p.reload(); await ready(p); await wait(4500); };
+const arrived = (p, needles) => waitFor(async () => has(await texts(p), needles), { timeout: 15000, what: 'messages ' + needles.join(',') + ' in the viewed room' });
+const viewing = (p, sid) => waitInPage(p, (id) => window.state.currentServerId === id, sid, { what: 'viewing ' + sid });
+const reload = async (p) => { await p.reload(); await ready(p); await waitInPage(p, () => !!window.state.currentServerId && (window.state.chatMessages || []).length > 0, null, { what: 'restored server with history' }); };
 const lacks = (list, needles) => needles.every((n) => !list.some((t) => String(t).includes(n)));
 const has = (list, needles) => needles.every((n) => list.some((t) => String(t).includes(n)));
 
 try {
-  await wait(2500);
+  await waitFor(() => fetch('http://127.0.0.1:' + PORT + '/nostr-chat/').then((r) => r.ok).catch(() => false), { timeout: 15000, what: 'dev server up' });
   const browser = await chromium.launch(launchOptions);
   const A = await boot(browser);
   const B = await boot(browser);
   const C = await boot(browser);
-  await wait(3500);
+  for (const p of [A, B, C]) await waitInPage(p, () => !!window.state.currentServerId, null, { what: 'public room selected' });
   await evalPoll(A, async () => { await window.__zellous.servers.create('hi'); });
-  await wait(3500);
+  await waitInPage(A, (pub) => !!window.state.currentServerId && window.state.currentServerId !== pub, PUB, { what: 'A switched to the new server' });
   const HI = (await cur(A)).sid;
   await evalPoll(B, async (id) => { await window.__zellous.servers.join(id, { name: 'hi' }); }, HI);
-  await wait(3500);
+  await viewing(B, HI);
   check('setup: two distinct servers, C on public', HI && HI !== PUB && (await cur(C)).sid === PUB && (await cur(B)).sid === HI);
 
   await send(A, 'HI-TEXT-1');
   await send(A, '📊¦HI-POLL¦yes¦no');
-  await wait(3000);
+  await arrived(A, ['HI-TEXT-1', 'HI-POLL']);
+  await arrived(B, ['HI-TEXT-1', 'HI-POLL']);
   const hiMsgId = await A.evaluate(() => (window.state.chatMessages.find((m) => (m.content || '').includes('HI-TEXT-1')) || {}).id);
   const hiAuthor = await A.evaluate(() => window.state.nostrPubkey);
   await evalPoll(B, async ([id, a]) => { await window.nostrReactions.react(id, a, '🔥'); }, [hiMsgId, hiAuthor]);
   await evalPoll(A, async ([sid, id]) => { await window.nostrPins.pin(sid, 'general', id); }, [HI, hiMsgId]);
-  await wait(3000);
+  await waitFor(async () => (await A.evaluate(([sid]) => window.nostrPins.ids(sid, 'general'), [HI])).length > 0, { what: 'pin recorded in hi' });
+  await pause(LEAK_SETTLE_MS);
   const cHi = await texts(C);
   check('hi text, poll in hi: visible in hi (A, B)', has(await texts(A), ['HI-TEXT-1', 'HI-POLL']) && has(await texts(B), ['HI-TEXT-1', 'HI-POLL']));
   check('hi text, poll in hi: never in the public general', lacks(cHi, ['HI-TEXT-1', 'HI-POLL']), JSON.stringify(cHi));
@@ -96,22 +103,23 @@ try {
 
   await send(C, 'PUB-TEXT-1');
   await send(C, '📊¦PUB-POLL¦a¦b');
-  await wait(3000);
+  await arrived(C, ['PUB-TEXT-1', 'PUB-POLL']);
+  await pause(LEAK_SETTLE_MS);
   const aHi = await texts(A), bHi = await texts(B);
   check('public text, poll: never in hi (A, B)', lacks(aHi, ['PUB-TEXT-1', 'PUB-POLL']) && lacks(bHi, ['PUB-TEXT-1', 'PUB-POLL']));
   check('public text, poll: visible in the public general', has(await texts(C), ['PUB-TEXT-1', 'PUB-POLL']));
 
-  await to(A, PUB); await wait(3500);
+  await to(A, PUB); await arrived(A, ['PUB-TEXT-1']); await pause(SWITCH_SETTLE_MS);
   const aPub = await texts(A);
   check('server switch hi to public: public history has no hi message', lacks(aPub, ['HI-TEXT-1', 'HI-POLL']) && has(aPub, ['PUB-TEXT-1']), JSON.stringify(aPub));
-  await send(B, 'HI-LIVE-2'); await wait(2500);
+  await send(B, 'HI-LIVE-2'); await arrived(B, ['HI-LIVE-2']); await pause(LEAK_SETTLE_MS);
   check('server switch: a live hi message does not reach a viewer of public', lacks(await texts(A), ['HI-LIVE-2']));
-  await to(A, HI); await wait(3500);
+  await to(A, HI); await arrived(A, ['HI-TEXT-1', 'HI-LIVE-2']); await pause(SWITCH_SETTLE_MS);
   const aBack = await texts(A);
   check('server switch public to hi: hi history has no public message', lacks(aBack, ['PUB-TEXT-1', 'PUB-POLL']) && has(aBack, ['HI-TEXT-1', 'HI-LIVE-2']), JSON.stringify(aBack));
   for (let i = 0; i < 4; i++) { await to(A, PUB); await to(A, HI); }
-  await to(A, PUB); await wait(3000);
-  await send(C, 'PUB-LIVE-2'); await send(B, 'HI-LIVE-3'); await wait(3000);
+  await to(A, PUB); await arrived(A, ['PUB-TEXT-1']);
+  await send(C, 'PUB-LIVE-2'); await send(B, 'HI-LIVE-3'); await arrived(A, ['PUB-LIVE-2']); await arrived(B, ['HI-LIVE-3']); await pause(SWITCH_SETTLE_MS);
   check('rapid switching: the viewer sees only the server shown', lacks(await texts(A), ['HI-LIVE-3', 'HI-TEXT-1']) && has(await texts(A), ['PUB-LIVE-2']));
 
   await reload(A);
@@ -122,10 +130,10 @@ try {
   await reload(B);
   check('reload: hi viewer sees no public message', lacks(await texts(B), ['PUB-TEXT-1', 'PUB-LIVE-2', 'PUB-POLL']));
 
-  await to(A, null); await wait(2000);
+  await to(A, null); await waitInPage(A, () => !window.state.currentServerId, null, { what: 'no server selected' });
   const before = relay.events.filter((e) => e.kind === 42).length;
   await send(A, 'NO-SERVER-1').catch(() => {});
-  await wait(2500);
+  await pause(NO_SEND_SETTLE_MS);
   check('no server selected: a send publishes nothing', relay.events.filter((e) => e.kind === 42).length === before);
 
   const expected = new Set([sha(HI + ':general'), sha(PUB + ':general'), sha(HI + ':announcements'), sha(PUB + ':announcements')]);

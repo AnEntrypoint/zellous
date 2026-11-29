@@ -6,15 +6,17 @@ const { WebSocketServer } = await import(wireweaveDir + '/node_modules/ws/wrappe
 const { EphemeralRelay } = await import(wireweaveDir + '/src/ephemeral-relay.js');
 import { spawn } from 'node:child_process';
 import { evalPoll } from './eval-poll.mjs';
+import { waitFor, waitInPage } from './wait-for.mjs';
 const launchOptions = { headless: true, args: ['--no-sandbox'], ...(process.env.CHROME_EXE ? { executablePath: process.env.CHROME_EXE } : {}) };
 const PORT = 5190, RPORT = 7490;
 const relay = new EphemeralRelay({ WebSocketServer, port: RPORT });
 const dev = spawn('node', ['scripts/dev-server.mjs'], { cwd: new URL('../..', import.meta.url).pathname, env: { ...process.env, ZELLOUS_LOCAL_DEPS: '1', PORT: String(PORT) }, stdio: 'ignore' });
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const KIND_RENDER_TIMEOUT_MS = 8000;
+const appears = (page, selector, timeout = KIND_RENDER_TIMEOUT_MS) => waitInPage(page, (s) => !!document.querySelector(s), selector, { timeout, what: 'render of ' + selector }).then(() => true, () => false);
 let failed = [];
 const done = async (code) => { try { dev.kill(); } catch {} try { relay.close?.(); } catch {} process.exit(code); };
 try {
-  await wait(2500);
+  await waitFor(() => fetch('http://127.0.0.1:' + PORT + '/nostr-chat/').then((r) => r.ok).catch(() => false), { timeout: 15000, what: 'dev server up' });
   const browser = await chromium.launch(launchOptions);
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
@@ -25,7 +27,7 @@ try {
   await page.getByText('Continue without a backup').click().catch(() => {});
   await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
   await evalPoll(page, async () => { await window.__zellous.servers.create('gate-' + Date.now().toString(36)); });
-  await wait(4000);
+  await waitInPage(page, () => !!window.state.currentServerId && !!document.querySelector('.ds-g3-comp textarea'), null, { what: 'created server open with composer' });
   const seed = 'ab'.repeat(32);
   const kinds = [
     ['plain', 'plain gate message', '.ds-g3-tx'],
@@ -37,14 +39,13 @@ try {
   const sid = await page.evaluate(() => window.state.currentServerId);
   for (const [name, text, sel] of kinds) {
     await evalPoll(page, (t) => window.chat.send(t), text);
-    await wait(2300);
-    const ok = await page.evaluate((s) => !!document.querySelector(s), sel);
+    const ok = await appears(page, sel);
     const rows = await page.evaluate(() => document.querySelectorAll('.ds-g3-msg').length);
     console.log(name.padEnd(10), ok ? 'rendered' : 'MISSING', 'rows=' + rows);
     if (!ok) failed.push(name);
   }
-  await evalPoll(page, (id) => window.nostrMembership.invite(id, 'gate server', '#5865F2'), sid); await wait(2500);
-  const inv = await page.evaluate(() => !!document.querySelector('.ds-g3-inv:not(.ds-g3-shcard)'));
+  await evalPoll(page, (id) => window.nostrMembership.invite(id, 'gate server', '#5865F2'), sid);
+  const inv = await appears(page, '.ds-g3-inv:not(.ds-g3-shcard)');
   console.log('invite'.padEnd(10), inv ? 'rendered' : 'MISSING'); if (!inv) failed.push('invite');
   const body = await page.evaluate(() => !!document.querySelector('.ds-g3-comp textarea') && document.querySelectorAll('.ds-g3-msg').length >= 5);
   if (!body) failed.push('chat-body');

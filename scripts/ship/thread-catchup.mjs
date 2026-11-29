@@ -8,6 +8,7 @@ import { align, features, medianF0, toRate16k, unionCoverage, HOP, HOP_MS } from
 const require = createRequire(new URL('../../package.json', import.meta.url));
 const { chromium } = require('playwright');
 import { evalPoll } from './eval-poll.mjs';
+import { pause, waitFor, waitInPage } from './wait-for.mjs';
 const wireweaveDir = process.env.WIREWEAVE_DIR || new URL('../../../wireweave', import.meta.url).pathname;
 const { WebSocketServer } = await import(wireweaveDir + '/node_modules/ws/wrapper.mjs');
 const { EphemeralRelay } = await import(wireweaveDir + '/src/ephemeral-relay.js');
@@ -27,7 +28,13 @@ const launchOptions = (mic) => ({
   args: [...(process.env.CHROME_FLAGS ? process.env.CHROME_FLAGS.split(' ') : []), '--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', ...(mic ? ['--use-file-for-fake-audio-capture=' + mic + '%noloop'] : [])],
   ...(process.env.CHROME_EXE ? { executablePath: process.env.CHROME_EXE } : {})
 });
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const APP_BOOT_RETRY_BACKOFF_MS = 1500;
+const JOIN_RETRY_BACKOFF_MS = 1500;
+const POST_JOIN_SETTLE_MS = 2000;
+const SCREENSHOT_SCAN_INTERVAL_MS = 300;
+const SCENARIO_SCAN_INTERVAL_MS = 1000;
+const PAGE_PACING = { streamWarmupMs: 3000, afterFinalOwnTalkMs: 1000, runPollMs: 200, tailRecordMs: 2500 };
+const CLIP_WITNESS_PACING = { positionPollMs: 20, ownTalkMs: 3000, drainMs: 7500 };
 
 const readWav = (file) => {
   const b = fs.readFileSync(file);
@@ -224,7 +231,7 @@ const report = (ok, label) => { console.log((ok ? 'ok    ' : 'FAIL  ') + label);
 const startRig = async () => {
   relay = new EphemeralRelay({ WebSocketServer, port: RELAY_PORT });
   dev = spawn('node', ['scripts/dev-server.mjs'], { cwd: new URL('../..', import.meta.url).pathname, env: { ...process.env, ZELLOUS_LOCAL_DEPS: '1', PORT: String(PORT) }, stdio: 'ignore', detached: true });
-  await wait(2500);
+  await waitFor(() => fetch('http://127.0.0.1:' + PORT + '/nostr-chat/').then((r) => r.ok).catch(() => false), { timeout: 20000, what: 'dev server answering' });
 };
 
 const stopRig = () => { try { process.kill(-dev.pid); } catch {} try { relay?.close?.(); } catch {} };
@@ -253,36 +260,37 @@ const boot = async (browser, { capture = false, poll = 0, key = null, role = '',
       await page.getByText('Continue without a backup').click({ timeout: 1500 }).catch(() => {});
       await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
       return page;
-    } catch { await wait(1500); }
+    } catch { await pause(APP_BOOT_RETRY_BACKOFF_MS); }
   }
   throw new Error('the app did not settle');
 };
 
 const openThread = async (page, name) => {
+  await waitInPage(page, (n) => [...document.querySelectorAll('.ca-rail-channels a')].some((x) => x.textContent.includes(n)), name, { timeout: 20000, what: 'rail lists ' + name });
   await page.evaluate((n) => { const a = [...document.querySelectorAll('.ca-rail-channels a')].find((x) => x.textContent.includes(n)); a && a.click(); }, name);
-  await wait(1200);
+  await page.waitForSelector('.ds-g3-vt', { timeout: 10000 });
 };
 
 const setupRoom = async (pages) => {
   const [first, ...rest] = pages;
-  const sid = await evalPoll(first, async () => { await window.__zellous.servers.create('catchup-' + Date.now().toString(36)); return window.state.currentServerId; }).catch(async () => { await first.waitForFunction(() => window.appReady === true); await wait(3000); return first.evaluate(() => window.state.currentServerId); });
-  await wait(3000);
+  const sid = await evalPoll(first, async () => { await window.__zellous.servers.create('catchup-' + Date.now().toString(36)); return window.state.currentServerId; }).catch(async () => { await first.waitForFunction(() => window.appReady === true); await waitInPage(first, () => !!window.state.currentServerId, null, { what: 'first peer currentServerId' }); return first.evaluate(() => window.state.currentServerId); });
+  await waitInPage(first, () => (window.state.channels || []).length > 0, null, { what: 'first peer channel list' });
   for (const p of rest) {
     for (let attempt = 0; attempt < 3; attempt++) {
       try { await evalPoll(p, async (s) => { await window.__zellous.servers.join(s, { name: 'catchup' }); }, sid); break; } catch (e) {
         if (attempt === 2 || !/garbage collected|context was destroyed/i.test(e.message)) throw e;
         await p.waitForFunction(() => window.appReady === true, null, { timeout: 40000 });
-        await wait(1500);
+        await pause(JOIN_RETRY_BACKOFF_MS);
       }
     }
-    await wait(2500);
+    await waitInPage(p, (id) => (window.state.servers || []).some((x) => x && x.id === id), sid, { timeout: 20000, what: 'joined server listed' });
   }
   await evalPoll(first, () => window.channelManager.showCreateModal(null, null));
-  await wait(400);
+  await first.waitForSelector('#ccType', { timeout: 8000 });
   await first.selectOption('#ccType', 'voice-thread');
   await first.fill('#ccName', 'thread-one');
   await first.locator('#ccSubmit').click();
-  await wait(4000);
+  await waitInPage(first, () => (window.state.channels || []).some((c) => c.name === 'thread-one'), null, { timeout: 20000, what: 'thread-one channel created' });
   for (const p of pages) await openThread(p, 'thread-one');
 };
 
@@ -373,7 +381,7 @@ const screenshots = async (page, name, seen) => {
     seen.add(label);
     for (const [w, h] of [[1440, 900], [390, 844]]) {
       await page.setViewportSize({ width: w, height: h });
-      await wait(500);
+      await waitInPage(page, (width) => window.innerWidth === width, w, { what: 'viewport applied' });
       const file = path.join(WORK, name + '-' + label + '-' + w + 'x' + h + '.png');
       await page.screenshot({ path: file });
       const lane = await page.evaluate(() => [...document.querySelectorAll('.ds-g3-vtlane')].map((l) => l.textContent.replace(/\s+/g, ' ').trim()).join(' | ')).catch(() => '');
@@ -401,11 +409,11 @@ const runPair = async ({ name, mics, pollMs = 50, extraWaitS = 0, shots = false,
     const order = ['R', ...Object.keys(mics).filter((k) => k !== 'R')];
     await setupRoom(order.map((k) => pages[k]));
     await joinAll(order.map((k) => pages[k]));
-    await wait(2000);
+    await pause(POST_JOIN_SETTLE_MS);
     const total = Math.max(...Object.values(mics).map((m) => m.length / RATE)) + 4;
     const seen = new Set();
     const until = Date.now() + (total + 10 + extraWaitS) * 1000;
-    while (Date.now() < until) { if (shots) await screenshots(pages.R, name, seen); await wait(shots ? 300 : 1000); }
+    while (Date.now() < until) { if (shots) await screenshots(pages.R, name, seen); await pause(shots ? SCREENSHOT_SCAN_INTERVAL_MS : SCENARIO_SCAN_INTERVAL_MS); }
     const timeline = await pages.R.evaluate(() => window.__timeline);
     fs.writeFileSync(path.join(WORK, name + '-timeline.json'), JSON.stringify(timeline));
     for (const k of Object.keys(mics)) fs.writeFileSync(path.join(WORK, name + '-events-' + k + '.json'), JSON.stringify(await pages[k].evaluate(() => window.__voiceEvents || [])));
@@ -491,7 +499,7 @@ const runInPage = async ({ sources, rate, own, endSpeakMs, minRunMs, maxRunMs, p
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Performance.enable');
     const metricsNow = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
-    const running = evalPoll(page, async ({ rate, own, endSpeakMs, minRunMs, maxRunMs, pollMs }) => {
+    const running = evalPoll(page, async ({ rate, own, endSpeakMs, minRunMs, maxRunMs, pollMs, pacing }) => {
       window.__run = { done: false, error: null };
       const mod = await import('/deps/wireweave/src/modules/voice-thread.js');
       const vad = await import('/deps/wireweave/src/vad/index.js');
@@ -528,7 +536,7 @@ const runInPage = async ({ sources, rate, own, endSpeakMs, minRunMs, maxRunMs, p
       const warnings = [];
       const bound = mod.createVoiceThread({ voice, player, vadLoader: vad.createRnnoiseLoader(() => import('/vendor/rnnoise/dist/generated/rnnoise-sync.js'), new URL('/vendor/rnnoise/dist/generated/rnnoise-sync.js', location.href).href), onWarning: (m) => warnings.push(m) });
       for (const el of Object.values(monitors)) el.play().catch(() => {});
-      await new Promise((r) => setTimeout(r, 3000));
+      await new Promise((r) => setTimeout(r, pacing.streamWarmupMs));
       window.__perfReset();
       const start = performance.now();
       const timeline = [];
@@ -554,16 +562,16 @@ const runInPage = async ({ sources, rate, own, endSpeakMs, minRunMs, maxRunMs, p
       for (const [on, off] of own) { setTimeout(() => ownEvent(true), on); setTimeout(() => ownEvent(false), off); }
       const finalOff = own[own.length - 1][1];
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-      await sleep(finalOff + 1000);
+      await sleep(finalOff + pacing.afterFinalOwnTalkMs);
       for (let waited = 0; performance.now() - start < maxRunMs; waited += 200) {
         const s = bound.thread.snapshot();
         if (s.gateOpen && s.lanes.every((l) => !l.stretch || l.stretch.state === 'live') && performance.now() - start > minRunMs) break;
-        await sleep(200);
+        await sleep(pacing.runPollMs);
       }
-      await sleep(2500);
+      await sleep(pacing.tailRecordMs);
       clearInterval(poll);
       window.__run = { done: true, timeline, marks, warnings };
-    }, { rate, own, endSpeakMs, minRunMs, maxRunMs, pollMs }, maxRunMs + 60000);
+    }, { rate, own, endSpeakMs, minRunMs, maxRunMs, pollMs, pacing: PAGE_PACING }, maxRunMs + 60000);
     await page.waitForFunction(() => window.__perfMarked, null, { polling: 100, timeout: 0 });
     const metricsStart = await metricsNow();
     await page.waitForFunction(() => window.__run && window.__run.done, null, { polling: 1000, timeout: 0 });
@@ -920,7 +928,7 @@ const scenarios = {
       const page = await context.newPage();
       await page.addInitScript(captureInit);
       await page.goto('http://127.0.0.1:' + PORT + '/');
-      const events = await evalPoll(page, async (b64) => {
+      const events = await evalPoll(page, async ({ b64, pacing }) => {
         const mod = await import('/deps/wireweave/src/modules/voice-thread.js');
         const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
         const sched = new mod.ThreadScheduler({ player: mod.createBlobPlayer(), ownTalkGraceMs: 0 });
@@ -929,15 +937,15 @@ const scenarios = {
         for (const type of ['clip-started', 'clip-interrupted', 'clip-ended']) sched.addEventListener(type, (e) => log.push({ type, at: Math.round(performance.now() - start), offsetMs: Math.round(e.detail.offsetMs || 0) }));
         const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         sched.enqueue({ id: 'c1', speaker: 'speaker01', name: 'X', seq: 1, durationMs: 10000, mime: 'audio/wav', bytes });
-        for (let waited = 0; waited < 15000 && !(sched.current && sched.current.handle.position() >= 4000); waited += 20) await sleep(20);
+        for (let waited = 0; waited < 15000 && !(sched.current && sched.current.handle.position() >= 4000); waited += pacing.positionPollMs) await sleep(pacing.positionPollMs);
         sched.setLocalTalking(true);
         const queued = sched.snapshot().lanes[0].clips[0];
         log.push({ type: 'remainder-at-lane-head', at: Math.round(performance.now() - start), offsetMs: Math.round(queued.offsetMs), id: queued.id });
-        await sleep(3000);
+        await sleep(pacing.ownTalkMs);
         sched.setLocalTalking(false);
-        await sleep(7500);
+        await sleep(pacing.drainMs);
         return log;
-      }, wavBytes(clipSource).toString('base64'));
+      }, { b64: wavBytes(clipSource).toString('base64'), pacing: CLIP_WITNESS_PACING });
       for (const e of events) console.log('      ' + JSON.stringify(e));
       const dump = await fetchCapture(page);
       const segments = audibleSegments(decodeCapture(dump));

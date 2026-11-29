@@ -7,6 +7,7 @@ import net from 'node:net';
 const require = createRequire(new URL('../../package.json', import.meta.url));
 const { chromium } = require('playwright');
 import { evalPoll } from './eval-poll.mjs';
+import { pause, waitFor, waitInPage } from './wait-for.mjs';
 const root = new URL('../..', import.meta.url).pathname;
 const wireweaveDir = process.env.WIREWEAVE_DIR || new URL('../../../wireweave', import.meta.url).pathname;
 const { WebSocketServer } = await import(wireweaveDir + '/node_modules/ws/wrapper.mjs');
@@ -17,7 +18,12 @@ const CLICKS = Number(process.env.REDRAW_CLICKS || 200);
 const IDLE_BUDGET = Number(process.env.REDRAW_IDLE_BUDGET || 1);
 const LIVE_BUDGET = Number(process.env.REDRAW_LIVE_BUDGET || 8);
 const ATTRS_PER_INDICATOR_WRITE = Number(process.env.REDRAW_ATTRS_PER_WRITE || 6);
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const MOUSE_HOLD_MS = 20;
+const CLICK_GAP_MS = 15;
+const IDLE_SETTLE_MS = 1500;
+const SURFACE_SETTLE_MS = 800;
+const VOICE_ROOM_SETTLE_MS = 5000;
+const VOICE_THREAD_SETTLE_MS = 4000;
 const freePort = () => new Promise((resolve) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); }); });
 
 const SURFACES = {
@@ -137,10 +143,10 @@ async function clickTest(page, count, flapIndicators) {
     targets = t.count;
     await page.mouse.move(t.x, t.y);
     await page.mouse.down();
-    await wait(20);
+    await pause(MOUSE_HOLD_MS);
     await page.mouse.up();
     if (await clickResult(page)) landed++;
-    await wait(15);
+    await pause(CLICK_GAP_MS);
   }
   await page.evaluate(() => { window.__ct.active = false; });
   if (flapIndicators) await page.evaluate(() => { clearInterval(window.__flap); });
@@ -149,7 +155,7 @@ async function clickTest(page, count, flapIndicators) {
 
 const measure = async (page, ms) => {
   await page.evaluate(() => window.__rp.start());
-  await wait(ms);
+  await pause(ms);
   const out = await page.evaluate(() => { const r = window.__rp.stop(); const sm = window.__rp.samples.splice(0); const attr = window.__rpAttr; window.__rpAttr = {}; return { r, sm, by: { ...window.__rpBy }, attr }; });
   if (process.env.REDRAW_DEBUG && out.sm.length) console.log('removed samples:\n  ' + out.sm.slice(0, 40).join('\n  '));
   if (process.env.REDRAW_DEBUG || ['rail', 'userpanel'].some((n) => out.r[n] && out.r[n].mutPerSec > 1)) console.log('attribute edits: ' + JSON.stringify(Object.entries(out.attr).sort((a, b) => b[1] - a[1]).slice(0, 8)));
@@ -163,7 +169,7 @@ async function startRig() {
   const relayPort = await freePort();
   const relay = new EphemeralRelay({ WebSocketServer, port: relayPort });
   const dev = spawn('node', ['scripts/dev-server.mjs'], { cwd: root, env: { ...process.env, ZELLOUS_LOCAL_DEPS: '1', PORT: String(devPort) }, stdio: 'ignore' });
-  for (let i = 0; i < 40; i++) { const up = await fetch('http://127.0.0.1:' + devPort + '/nostr-chat/').then((r) => r.ok).catch(() => false); if (up) break; await wait(250); }
+  await waitFor(() => fetch('http://127.0.0.1:' + devPort + '/nostr-chat/').then((r) => r.ok).catch(() => false), { timeout: 15000, what: 'dev server up' });
   return { devPort, relayPort, relay, dev };
 }
 
@@ -205,21 +211,21 @@ async function main() {
   try {
     const A = await bootPage(browser, rig, 'A');
     const B = await bootPage(browser, rig, 'B');
-    await wait(2500);
     const serverId = await evalPoll(A, async () => { await window.__zellous.servers.create('redraw-' + Date.now().toString(36)); return window.state.currentServerId; });
-    await wait(2500);
+    await waitInPage(A, () => (window.state.channels || []).some((c) => c.name === 'general'), null, { what: 'A lists general' });
     await evalPoll(A, async () => { await window.channelManager.create('vroom', 'voice'); await window.channelManager.create('vthread', 'voice-thread'); });
     await evalPoll(B, async (id) => { await window.__zellous.servers.join(id, { name: 'redraw' }); }, serverId);
-    await wait(3500);
+    await waitInPage(A, () => ['vroom', 'vthread'].every((n) => (window.state.channels || []).some((c) => c.name === n)), null, { what: 'A lists the voice channels' });
+    await waitInPage(B, (id) => window.state.currentServerId === id && ['vroom', 'vthread'].every((n) => (window.state.channels || []).some((c) => c.name === n)), serverId, { what: 'B joined with the voice channels' });
     for (let i = 0; i < 4; i++) await evalPoll(A, (i) => window.chat.send('redraw message ' + i), i);
-    await wait(1500);
+    await waitInPage(A, () => (window.state.chatMessages || []).length >= 4, null, { what: 'A shows the four seeded messages' });
     await evalPoll(A, probeInstall, SURFACES);
     await evalPoll(B, probeInstall, SURFACES);
     const names = await A.evaluate(() => (window.state.channels || []).map((c) => c.name + ':' + c.type));
     console.log('channels ' + names.join(' '));
 
     await openChannel(A, 'general');
-    await wait(1500);
+    await pause(IDLE_SETTLE_MS);
     report('idle', await measure(A, WINDOW_MS), IDLE_BUDGET);
 
     const talker = setInterval(() => { evalPoll(B, () => window.chat.send('b says ' + Date.now())).catch(() => {}); }, 2000);
@@ -227,28 +233,28 @@ async function main() {
     clearInterval(talker);
 
     await A.locator('.ds-g3-ibtn[aria-label="user settings"]').click();
-    await wait(800);
+    await waitInPage(A, () => !!document.querySelector('.ds-g3-set'), null, { what: 'settings surface open' });
     console.log('settings surface nodes: ' + await A.evaluate(() => document.querySelectorAll('.ds-g3-set').length + ' gear=' + document.querySelectorAll('.ds-g3-ibtn[aria-label="user settings"]').length));
     const talker2 = setInterval(() => { evalPoll(B, () => window.chat.send('b settings ' + Date.now())).catch(() => {}); }, 2000);
     report('settings-open', await measure(A, WINDOW_MS), IDLE_BUDGET);
     clearInterval(talker2);
     await A.keyboard.press('Escape');
-    await wait(500);
+    await waitInPage(A, () => !document.querySelector('.ds-g3-set'), null, { what: 'settings surface closed' });
     await A.locator('.ds-g3-compbtn[title="Emoji"]').click();
-    await wait(800);
+    await pause(SURFACE_SETTLE_MS);
     const talker3 = setInterval(() => { evalPoll(B, () => window.chat.send('b picker ' + Date.now())).catch(() => {}); }, 2000);
     report('picker-open', await measure(A, WINDOW_MS), IDLE_BUDGET);
     clearInterval(talker3);
     await A.keyboard.press('Escape');
-    await wait(500);
+    await pause(SURFACE_SETTLE_MS);
 
     for (const P of [A, B]) await P.evaluate(() => { const ch = window.state.channels.find((c) => c.name === 'vroom'); localStorage.setItem('zn_voice_mode_' + ch.id, 'realtime'); });
     await openChannel(A, 'vroom');
     await openChannel(B, 'vroom');
     await A.waitForFunction(() => window.state.voiceConnected === true, null, { timeout: 30000 });
     await B.waitForFunction(() => window.state.voiceConnected === true, null, { timeout: 30000 });
-    await wait(2500);
-    await wait(5000);
+    await waitInPage(A, () => (window.state.voiceParticipants || []).length >= 2, null, { what: 'A sees both voice participants' });
+    await pause(VOICE_ROOM_SETTLE_MS);
     const participants = await A.evaluate(() => (window.state.voiceParticipants || []).length);
     console.log('voice participants seen by A: ' + participants);
     report('voice-room', await measure(A, WINDOW_MS), LIVE_BUDGET);
@@ -258,14 +264,14 @@ async function main() {
 
     await evalPoll(A, () => window.lk.disconnect());
     await evalPoll(B, () => window.lk.disconnect());
-    await wait(1500);
+    await Promise.all([A, B].map((p) => waitInPage(p, () => window.state.voiceConnected !== true, null, { what: 'voice room left' })));
     await openChannel(A, 'vthread');
     await openChannel(B, 'vthread');
-    await wait(1500);
+    await Promise.all([A, B].map((p) => waitInPage(p, () => [...document.querySelectorAll('#app-main button, #app-main [role=button]')].some((x) => /join/i.test(x.textContent || '')), null, { what: 'voice thread join button' })));
     if (process.env.REDRAW_DEBUG) console.log('thread buttons: ' + JSON.stringify(await A.evaluate(() => [...document.querySelectorAll('#app-main button, #app-main [role=button]')].map((b) => (b.textContent || b.getAttribute('aria-label') || '').trim().slice(0, 30)))));
     const joined = await Promise.all([A, B].map((p) => evalPoll(p, async () => { const b = [...document.querySelectorAll('#app-main button, #app-main [role=button]')].find((x) => /join/i.test(x.textContent || '')); if (b) b.click(); return !!b; })));
     console.log('voice thread join buttons clicked: ' + joined.join(','));
-    await wait(4000);
+    await pause(VOICE_THREAD_SETTLE_MS);
     report('voice-thread', await measure(A, WINDOW_MS), LIVE_BUDGET);
     const click2 = await clickTest(A, Math.min(CLICKS, 100));
     console.log('click test (voice thread live): landed ' + click2.landed + '/' + click2.attempts);

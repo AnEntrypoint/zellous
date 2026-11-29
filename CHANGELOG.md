@@ -1,476 +1,453 @@
-## [2026-08-25] Fix VAD auto-transmit deadlock: local-level listen track was born muted
+The entries from `2026-08-25` down were written by hand per fix. Everything above them is generated from the git log (`git log --since=2026-08-26`, through `dd74f41`, newest first, one line per commit, subjects verbatim). Bookkeeping commits named `docs: ledger N ship result` (2 of them) are left out; the witnesses and results for each change are in `docs/PENDING_VALIDATION.md` by ledger number.
+
+## November 2026
+
+- `ee2cd1c` tooling: design pin and integrity for the landing and app, pinned dev dependencies and lockfile, strict ship.sh, widened lint, vendor manifest, rippleui removed, ledger 276
+- `982bb19` refactor: one dialog helper for every zellous modal with role and name, inline styles and important overrides removed, dead legacy overlays deleted, deploy poll waits for the pages run, ledger 275
+- `2783cc9` refactor: comments removed from the landing, state, stylesheet and server modal scripts split under 200 lines, docs/js grouped into ui, legacy, features and state, dead roles.js removed, ledger 274
+- `262c36a` fix: voice audit batch a to e, dead audio queue signals and camera stub removed, voice failures reported, listeners and polls made event driven, one voice constants module, settings patches call only what they change, ledger 273
+- `91dec62` tooling: thread-catchup profile reads render thread starvation through a probe worklet, rig kills the dev server group, parity re-run and silent-stream gate measurement, ledger 272
+- `729cff4` feat: voice settings show the current hub and fallback state, AGENTS hold-over note with the 60 s skip, ledger 271
+- `6030b7a` docs: ledger 270 (two senders and two listeners through the bridge hub, 6 minutes)
+- `19866cb` feat: rail shows speaking before join, Discover shows voice occupancy (presence s tag and speaking field), wireweave pin 0c93875, ledger 269
+- `06977cd` fix: wireweave pin '94cf9e0' (a stable relay that never connected is skipped for 60 s), ledger 268
+- `5442588` docs: ledger 264 to 267 (stableRelay hub preference, hold-over, member panel and rail occupants, bridge presence flag)
+- `b7f8c97` fix: wireweave pin '3862882' (rail voice occupants survive a channel list change)
+- `0648558` fix: wireweave pin 'e0a4381' (bridge presence flag stops push-to-talk yielding to the bridge), AGENTS records it
+- `b8ff7d1` fix: rail voice occupants use the presence name when the profile lookup only has an npub placeholder, so the Discord bridge shows as Discord bridge before joining
+- `8f83235` fix: live check waits for the composer and requires it, it read false because it ran before the channel rendered
+- `85c6bc4` feat: awaited in-page calls in ship scripts go through evalPoll (34 percent join failure before), redraw allowance for indicator flips, account relay and bunker witnesses, wireweave pin dc54cc2 (publishAndWait, subscription leak, signer timeout), ledger 262 and 263
+- `6a5941f` fix: wireweave pin 'b75c2bf' (stable hub hold-over covers the ICE disconnected and contradiction paths)
+- `9a6e49c` fix: wireweave pin 'af3d3e3' (stableRelay hub hold-over), AGENTS records it
+- `ceee859` fix: wireweave pin 89bb06c (stableRelay hub preference), AGENTS records the protocol change
+- `baa32c4` fix: members in the viewer's voice room count as online in the member panel (the Discord bridge peer never posts, so it was absent)
+- `f843325` fix: wireweave pin f1d4d75 (joining a server resolves its name and icon in-session, so the rail shows the guild logo without a reload)
+- `56a98e1` feat: server round trip gate, sweep throwaway server guard, parity server-rail-icon screen, ledger 261
+- `03cce00` perf: voice thread lane analysis in a worker, tap cost at 4 streams 52 to 4.6 percent of the main thread, wireweave pin f2a3ee3a063ed5f13e2134a6a38437e1a4d997fc, ledger 260
+- `c4de52c` fix: forum channels appear in the rail (inRail on type-forum), ledger 259
+- `666ef11` fix: design pin f6df4dd (server rail draws the guild logo)
+- `5fa693b` fix: wireweave pin 4b73168 (newest server name event wins, icon tag read)
+- `fdc82fb` docs: voice thread sender pre-roll measured and not shipped, harness prints splice align mode, ledger 258
+- `f7f9135` fix: voice thread replays 330 ms of already heard audio instead of 850 ms (ring tail 900 to 300 ms), wireweave pin 115f7da, thread witness measures repeats, 1.5x pitch and tap cost, ledger 257
+- `536b0a4` docs: quiet-host rerun of the hub fix against shipped, ledger 256
+- `bf06f55` fix: voice hub that dies before anyone connected is dropped after 3 to 4 s, second agreement 7.4 to 10.1 s down to 5.3 s max, wireweave pin a370a9b, harness reaps its browsers, thread witness gains repeated, pitch and profile metrics, ledger 255
+- `97d3132` feat: parity batch 4, every measurement under 1 percent, mean pixel 0.95 to 0.29 percent, ledger 254
+- `1c00ad5` feat: parity batch 3, design side, ledger 252 253
+- `7b8587b` feat: parity batch 3, voice room controls, discover, leaderboard, profile card, roles, pickers, drawer and member list close with focus return, unread history, mean pixel 2.27 to 0.95 percent, wireweave pin f944146, ledger 252 253
+- `d6ab2c5` feat: parity batch 2, split column, reply header, voice room, settings panes, discover cards, mean pixel 5.10 to 2.27 percent, ledger 249 250 251
+- `d579122` feat: parity measurement, compact Server Settings, game-3 server menu and Discover, ledger 247 248
+- `1c64cb1` fix: late joiner and same-pubkey rejoin never stall, wireweave pin 8a4a500, ledger 246
+- `c35e1ac` docs: late joiner and rejoin root cause table, fix withheld by the beat-shipped rule, ledger 245
+- `5885e44` docs: late joiner tombstone work not shipped, outlier cause, ledger 244
+- `e0a575e` feat: hub liveness from transport bytes, adaptive threshold, second-failure hardening, relay signal fix, wireweave pin 5d45124, ledger 243
+- `cbb7f1d` feat: hub election by agreement and 1s failover, video relay, voice room witnesses, scale numbers in settings help, splice pairing, wireweave pin a50173f, ledger 241
+- `331482d` fix: voice thread keeps audio across interruption, hub relay per speaker, kind 5 relay doc and dialog, wireweave pin 2e364df, ledger 237
+- `0676637` feat: redraw storm fix with gate, owner-signed server tombstone, no-loss voice thread catch-up, wireweave pin 4508d66, ledger 233
+- `94a7f85` docs: deploy guard cause and witness, ledger 230
+- `84d8296` ci: deploy guard confirms the artifact the way deploy-pages reads it, retries in the run and re-dispatches once; ship.sh checks both live pins
+- `66b4baa` docs: friction rule check and final inventory, ledger 229
+- `4a0f367` fix: server isolation, no default room, sends refuse without a server, isolation gate in the ship, wireweave pin a6d9d98, ledger 228
+- `d1b3611` docs: script-file and fixed browser profile rule in working discipline
+- `31cf3b7` fix: grouping at 7 minutes, 24-hour system times, server delete, light icon contrast, wireweave pin, ledger 226 227
+- `45b81ea` feat: VAD sensitivity profiles, parity fixes against game-3 across messages, rail, composer, voice rooms and mobile, wireweave pin 314df86, ledger 223 224 225
+- `55b225d` docs: ledger 222 grep correction
+- `dc96bae` docs: spec Done second walk, ledger 222
+- `eebce6c` feat: cancel and close sweep with fixes, server discovery promotion, VAD energy floor and fresh6 result, wireweave pin 39ec9b7, ledger 219 220 221
+- `87d0ba1` docs: spec Done walk with live voice thread run, ship.sh tolerates an unchanged pin, ledger 217 218
+- `2bf0a25` docs: VAD fresh5 hot-mic split result and acceptance decision, ledger 217
+- `8c7609e` feat: roles and announcements menu entry points, popover fits narrow viewports, ledger 216
+- `fa60eef` feat: roles and announcements entry points via menu surfaces, classic globals folded into __zellous, ledger 216
+- `b53f9be` tooling: ship gate and pre-push ledger check into scripts/ship, ledger 213 to 215
+- `dbabd8e` feat: keep clips history UI, screen tile clearing, surface placements, fewer window globals, deploy and ship gates, ledger 213 214
+- `35432f3` docs(pending): entry 212 live Sharesies join and look
+- `462a995` fix(design): messages.js missing h import broke chat rendering for message kinds; ledger 211
+- `5cf6214` feat: stage 3 modularisation, voice-room module replaces legacy PTT and queue, share-web, voice thread audio fixes, VAD pitch rules, ledger 207 to 210
+- `ed7a831` feat(voice-thread): zellous module, thread join and scheduler wiring, mic mode trait, ledger 206
+- `eac5d13` feat(modules): sharesies module, module extension points, voice-thread design view, vendored xterm and rnnoise, ledger 204 205
+- `341bb2b` feat(modules): module registry in design, zellous and wireweave; channel types as modules; hello-room example; ledger 203
+- `45db465` fix(ui): heavier hash, slashed mute bell, filled icon set on game-3 surfaces, split select 28px, account pane layout, ledger 202
+- `d2a989f` feat(profile): user panel avatar menu, inline rename, status expiry, account menu, setup checklist and first-run toast, profile links, ledger 201
+- `e0bf7dd` feat(account): NIP-46 remote signer sign-in (vendored nip46 and QR), DM read receipts, nickname look-alike warning, account pane look fixes, ledger 200
+- `1da7712` feat(account): full account configuration panes (account, profiles, security, relays, privacy, data, sync), avatars on every surface, ledger 199
+- `059c486` docs(pending): entry 198 closing pass; AGENTS parity state; signals reader accepts raw values
+- `8ea116f` fix(game-3): chat area follows ash, onyx and light themes; server menu closes on Escape and outside click
+- `c947954` fix(game-3): Escape closes the profile card, context menu, emoji picker and palette; AGENTS public-room rule
+- `ac77fa9` docs(pending): entry 197 round 3
+- `5c6d6ed` fix(game-3): switcher marks every listed server as server
+- `a6510fa` fix(game-3): drawer closes on DM pick, quick switcher lists known channels in home mode
+- `a28535a` fix(game-3): switcher input focus ring; ledger 196
+- `7b9a36a` fix(game-3): escape closes overlays from inputs, server strip keeps create and discover on mobile
+- `5a30020` fix(game-3): double-click reply, modal surfaces without the dialog frame, inbox popover header
+- `025914b` docs(pending): entry 195 new messages bar and closing witness
+- `4dc5715` fix(game-3): new messages bar sits at the top of the thread
+- `da4b18c` feat(game-3): new messages bar with Mark As Read
+- `02f2429` fix(game-3): switcher input background; ledger 194
+- `b64130f` fix(game-3): switcher and lightbox selectors use the sheet prefix
+- `94fc47e` fix(game-3): switcher and lightbox styles in the bundled community-app sheet
+- `c5a1373` feat(game-3): quick switcher on Ctrl P and Find button, image lightbox, game-3 global keys
+- `62a9743` feat(game-3): save and pin state on the message bar, mark unread; ledger restored
+- `2c9b408` fix(game-3): owner crown and role colour, link card layout, ledger 193
+- `ef1c833` docs(pending): entry 192 light overlays
+- `159bd66` docs(pending): entry 191 boot guard and themes
+- `ca2376c` fix(game-3): light theme rail home button, composer text, code blocks
+- `a4d48a3` fix(boot): retry once on a failed module load and show a Reload button
+- `c6d0c82` docs(pending): entry 190 typing indicators
+- `fbffdca` fix(sdk): pin the design kit (d1399f500a5ab7e92f11cf6bb837a56738180abe)
+- `b27a07e` docs: wireweave pin 2f75eea in the guides and dev server
+- `41f102c` fix(sdk): pin the design kit (3d7ec3aa098f09ed533d149617ba1f97700981a7)
+- `9f24a29` docs(pending): entry 189 component deletion
+- `1c11e0e` fix(sdk): pin the design kit (893c11a8295c15330818ce9c9262461f713a3aed)
+- `1cec0f8` docs(pending): pickers, markdown, status menu, profile card, comparison
+- `00eb7f8` fix(sdk): pin the design kit (25c3fd443acda14a389513581ae0283a8c9edad8)
+- `2af416d` fix(sdk): pin the design kit (323eac6967bc6e3de4f130dd1ebdd740b762dd10)
+- `8a82ff8` fix(sdk): pin the design kit (5a1bad5ed0ffa8263dfd0e81f0956827039d5580)
+- `bb182c9` fix(sdk): pin the design kit (346d6e9548760d0bbc4589a027bd1b4a4df6e846)
+- `b526176` fix(sdk): pin the design kit (b88484c69b4995a9c2fd044e1f95472bed309520)
+- `4b61a83` docs(pending): stickers, link previews, themes, DM completion; pin the design kit
+- `986ba86` feat(chat): stickers with shipped images, sender-side link previews, theme picker, DM unread and status; pin wireweave and design
+- `16f2875` feat(send): not-signed-in toast; relay pool notes; pending entry; pin wireweave
+- `0b72791` fix(relays): one server-wide events subscription instead of three per channel; pin wireweave
+- `d4b3f2a` fix(sdk): pin the design kit (12448ae85270b46287df4dad995ee981edfdc2df)
+- `fa2e609` feat(send): per-relay send status with retry, channel-ready send lock, DM and send fixes; pin wireweave
+- `04b9397` feat(chat): slash commands, saved messages, reminders and the game-3 toast
+- `f3b34b9` docs(pending): Spawn reservation removed, touch drawer, new divider
+- `f644204` fix(sdk): pin the design kit (c2349342099429777475fc0c79ee847f452ab773)
+- `1671cc0` feat(unread): new-messages divider data; pin wireweave to the boundary commit
+- `75b03b3` fix(sdk): pin the design kit (bcc1466ad16a3972881f1327541959a5274450c5)
+- `2274fae` fix(sdk): pin the design kit without the Spawn reservation
+- `5b6231d` docs(pending): mobile interface and reference icons
+- `e358568` feat(mobile): game-3 breakpoints and reference icons; pin the design kit
+- `9a8b9f1` docs(pending): live header, composer, icons and identity modal
+- `bb37ee0` fix(sdk): pin the design kit to the search input fix
+- `42218a0` fix(sdk): pin the design kit to the header icon and gutter fixes
+- `4aeb809` fix(sdk): pin the design kit to the header and composer fixes; identity modal in the game-3 dialog look
+- `8fe4a10` docs(pending): settle the remaining mismatches
+- `0a01071` fix(sdk): pin the design kit to the rail font fix
+- `58d1620` fix(sdk): pin the design kit to the settled mismatches
+- `4cdb11b` docs(pending): final verification pass
+- `84e73c2` fix(sdk): pin the design kit to the discover modal
+- `e02f9f1` fix(sdk): pin the design kit to the second verification fixes
+- `8d7150c` fix(sdk): pin the design kit to the verification fixes
+- `97f8ac2` docs(pending): join lines, wave, invite cards and the server menu
+- `aa22b71` fix(sdk): pin the design kit to the invite card metrics
+- `6b15ec4` feat(membership): join lines, wave, invites and the server menu on wireweave eab4b12
+- `90bbffe` docs(pending): structural gap batch 2 and decisions
+- `dba4ccf` fix(sdk): pin the design kit to the image embed fix
+- `3a2d404` fix(sdk): pin the design kit to the voice bar build
+- `bd01ce5` fix(sdk): pin the design kit to the chat header correction
+- `c8be398` docs(pending): structural gap batch 1
+- `6b68831` fix(sdk): pin the design kit to the message row height fix
+- `6e2e476` fix(sdk): pin the design kit to the day divider build
+- `9639e4c` docs(pending): welcome block and tp classes
+- `37d7774` fix(sdk): pin the design kit to the welcome paragraph colour
+- `740eb93` fix(sdk): pin the design kit to the welcome block build
+- `66ed284` docs(pending): tx matches for in-scope messages; structural gap decisions
+- `62b4be1` docs(pending): splitsel matches with the shadow reset
+- `fb27f10` fix(sdk): pin the design kit to the split select fix
+- `a7c9c70` docs(pending): chans, jump and nm match on the final pins
+- `0f495b5` fix(sdk): pin the design kit to the member name colour fix
+- `3ae4848` docs(pending): ch channel rows match the reference with an unread seed
+- `cd7b74e` docs(pending): class-level colour comparison and structural gaps on the final pins
+- `cdd4a4b` fix(sdk): pin the design kit to the colour class fixes
+- `064e6b6` fix(colours): owner name colour #f0b232 as test.html
+- `b82a060` docs(pending): region mapping and paired colour diff on the final tree
+- `ba4835f` fix(sdk): pin the design kit to the self-message and avatar build
+- `ffa0784` docs(pending): paired colour audit on the final tree and the render break fix
+- `1cb3f68` fix(sdk): pin the design kit to the user panel avatar fix
+- `d71c832` fix(sdk): pin the design kit to the chat render fix
+- `cd0d61f` docs(pending): full colour audit state and blocker
+- `738feb9` fix(sdk): pin the design kit to the colour mismatch fixes
+- `d4e7e0f` fix(sdk): pin the design kit to the colour audit build
+- `baa5ea7` docs(pending): colour audit against test.html, before and after
+- `39a96c8` docs(pending): final tree witness for name-hue avatars, popover edge, activity, developer toggles
+- `4bf0da9` fix(sdk): pin the design kit to the name-hue avatar and popover gutter build
+- `5807ef1` feat(members): activity text as game-3 activity(): custom status, voice, then playing the server
+- `877479c` refactor(avatars): drop the adapter avatar colour; game-3 name hue in the design kit
+- `bd81f9c` docs(pending): final tree witness for leaderboard, popovers, announcements
+- `759b307` fix(sdk): pin the design kit to the leaderboard and popover build
+- `a99be4b` feat(leaderboard): avatar colour per member in the rows
+- `38d64ae` docs(pending): seeded witness on the final tree, Builders, polls, rules, pick-roles, inbox, pins, events
+- `04078b2` fix(sdk): pin the design kit and wireweave to the Builders, polls, rules and inbox builds
+- `5716006` docs(pending): owner decisions a to f with status and blockers
+- `4c3c76e` fix(sdk): pin the design kit to the popover colour build
+- `887a3ba` docs(readme): quote the current wireweave pin
+- `642b88c` fix(pins): wireweave editor-role build and design kit with the members, polls and popover build
+- `e1becbf` feat(polls): poll messages carry their tally into the chat card; polls surface removed
+- `984972b` feat(members): Owner, Builders from the editor role, Online and Offline as game-3; MustardBot Apps entry
+- `b3ae01b` docs(pending): per-surface row status and the discover witness
+- `38dba6c` fix(sdk): pin the design kit to the discover row build
+- `56e0aa3` fix(sdk): pin the design kit to the right-column colour build
+- `902e31a` docs(pending): surface entry points, colour witness and blockers
+- `00f6371` docs(pending): final witness and blockers for the surfaces and developer toggles
+- `1561023` fix(sdk): pin the design kit to the developer toggles build
+- `9e91b9b` fix(sdk): pin the design kit to the relay counters and modal build
+- `a36e0d5` fix(wireweave): pin the relay counters build at both sites and the docs
+- `c0a0453` feat(dev): relay counters from wireweave relayTraffic in the developer panel
+- `838c9c0` docs(pending): composer and voice view witnesses
+- `4b04902` fix(sdk): pin the design kit to the voice and composer build
+- `76e388e` fix(sdk): pin the design kit to the home People here build
+- `1ae7fc5` docs(pending): home People here witness
+- `f6371b6` feat(home): peopleHere snapshot from room members, presence and profiles
+- `e344b6d` fix(sdk): pin the design kit to the event-log and inspector build
+- `5fa4ba5` feat(dev): event log and inspector preference toggles, filter action, member snapshot
+- `8c83eb3` docs(pending): standing queue assessment with the status of each surface
+- `6ca7da9` docs(pending): reset local state witness on the production path
+- `7eb56b6` fix(sdk): pin the design kit to the reset-local-state build
+- `95c6666` feat(dev): resetLocalState clears zellous preferences and reloads
+- `4220dc4` docs(pending): developer panel witness on the production path
+- `ff048ba` fix(sdk): pin the design kit to the developer-panel build
+- `95bbf1d` feat(dev): developer info snapshot from relays, presence, members, channels and the events feed
+- `6570963` docs(pending): presence witness on the production path; account status rows
+- `bc0bd0b` feat(presence): zellous presence bridge, account status and custom status, member dots; pin wireweave 86db66f and design a5374ac
+- `ba06033` feat(settings): account avatar takes the self-role colour; keybinds and account witnesses recorded; pin design 7c9a5e0
+- `8a859ed` feat(servers): pin design to the create-dialog build; record the game-3 create-surface witness
+- `e53b50b` fix(sdk): pin the design kit to 880085f
+- `2ded661` fix(sdk): pin the design kit to dea1088
+- `529c80d` fix(protocol): pin wireweave to 5246ea8 (self-roles and mention fixes); record the composer and message-area witness
+- `c569709` fix(sdk): pin the design kit to f8da498
+- `d880bb8` fix(sdk): pin the design kit to 4c61456
+- `2d4118b` fix(sdk): pin the design kit to d4dfc95
+- `d37dc98` fix(sdk): pin the design kit to 1b3ccfd, hide the extra chat head bar
+- `0bf1f02` docs(pending): production gap for self-role colours (wireweave pin)
+- `ce6cbfc` fix(sdk): pin the design kit to a2742bc, computed-style fixes; record the pass
+- `5c3c1f0` fix(avatars): a member with a self-role shows the role colour on the message avatar
+- `a8bf927` docs(pending): colour pass against the reference, fixes and open items
+- `f1c1300` fix(sdk): pin the design kit to 039e3da, the colour fixes
+- `74213f4` docs(pending): design pin moved to the pushed 1ee6821 build, production-path witness
+- `2e4097b` fix(sdk): pin the design kit to the pushed 1ee6821 build
+- `cf67c5a` docs(pending): phase A witness record for channel rows, channel management, settings and labels
+- `e737e52` fix(members): role colour from self-roles, profiles refresh the member list, self-roles load on server switch
+- `dea5d18` feat(rail,members,settings): server-wide event subscription, member activity, settings preferences
+- `d39e90f` docs(pending): Catch me up absent by decision; topbar name box
+- `dfe3fdf` docs(pending): live video witness blocked on the headless page; member label height
+- `a6bc450` feat(voice): camera toggle action and per-participant video streams
+- `05fa7f3` feat(voice): camera toggle on the voice bridge and remote video streams in a signal
+- `e686256` feat(header): chat search filter and mention list feed the header search and Inbox
+- `470249a` feat(rail): the events count follows the current channel without opening the events surface
+- `fa1a9fc` feat(rail): feed the event count and the viewer level to the rail
+- `2b87afe` feat(header): per-channel mute suppresses the mention ping
+- `c0ba033` docs(pending): settings view witness against the game-3 reference
+- `32328a5` docs(pending): structure check against the game-3 file on the live page
+- `aafc2c5` feat(rooms): recap removed; rail shows only game-3 room kinds
+- `5261713` docs(pending): live layout witness after the Pages rebuild
+- `67e6b6d` fix(sdk): the app loads the design kit at the layout-fixed commit
+- `5ecaa5e` docs(pending): live-page layout fixes in the design kit
+- `f8844a6` docs(pending): live page compared with the game-3 reference; dev server follows any pinned design ref
+- `7b811e5` fix(sdk): the app loads the design kit at the pushed commit, not the floating main
+- `30e58fb` fix(boot): install pins, events, polls and self-roles bridges only when the pinned wireweave provides them
+- `d25acdf` docs(pending): phase B push and pages status
+- `54e2906` docs(pending): icon-only topbar header
+- `5e83766` docs(pending): topbar blocked on the header decision
+- `f2ee605` docs(pending): game-3 user panel code fix
+- `59715d4` docs(pending): game-3 voice strip code fix
+- `ce7b9b9` docs(pending): game-3 member list code fix
+- `566fa9f` docs(pending): game-3 composer code fix
+- `3c842c5` docs(pending): game-3 message row code fix
+- `d77cc51` docs(pending): game-3 HUD comparison of message row, composer, members, user panel
+- `5982315` docs(pending): game-3 rail and channel column code fixes
+- `f667a7b` docs(pending): game-3 HUD comparison first pass
+- `9799ffa` feat(split): game-3 split select and column on the second channel feed
+- `c75a67d` feat(topbar): settings tabs with keyword alerts and banner colour; pins jump; discover details
+- `b39427e` docs(pending): topbar batch, discover pins leaderboard fixed, others blocked
+- `7a44e16` feat(topbar): rules, announcements and roles follow game-3
+- `937d28c` feat(topbar): pick roles shows game-3 role cards that publish the picked roles
+- `3eb2196` docs(pending): mentionsonly live mention pings on the local relay
+- `70e965c` docs(pending): mentionsonly investigation, live lines bypass the messages event
+- `f0cbb0b` docs(pending): mentionsonly second-identity witness, ping not fired
+- `596ddbd` fix(notify): ping by message id since the channel opened
+- `3ec31f5` docs(pending): mentionsonly live witness, ping path still not reached
+- `ee9a2e1` fix(notify): own identity for the ping gate comes from state.nostrPubkey
+- `76206d6` fix(notify): read the sound and mentions-only prefs as values from window.state
+- `a8e0836` fix(notify): no ping when a channel loads its history
+- `77d0240` fix(notify): ping gate reads the message content field
+- `4e811c7` docs(pending): mentionsonly live witness blocked by local relay echo
+- `c5724bd` feat(notify): message ping respects Only ping for mentions and Message sounds
+- `995788f` docs(pending): poll votes witnessed with two voters and a relay tally
+- `7b7de05` feat(polls): votes publish per voter and the tally counts from the relay
+- `2185fea` feat(events): RSVP and cancel publish; reader shows details and interest
+- `0c21de3` feat(events): creating an event publishes a kind 31923 event
+- `d5095e1` feat(pins): pinning publishes a kind 30078 pin list per channel
+- `12efb87` docs(pending): role assignment page witness on the local relay
+- `129e150` docs(pending): role assignment publish witness on a local relay
+- `b92770d` docs(pending): role assignment write path witness (gate)
+- `81b87ab` docs(pending): soundboard surface and hear the soundboard
+- `de49eb4` feat(voice): soundboard playback gated by hear the soundboard
+- `2b32582` docs(pending): join and leave sounds effect
+- `838f0db` feat(prefs): join and leave sounds play a synthesised bloop when the preference is on
+- `cb33b3d` docs(pending): always reveal spoilers effect (visible witness open)
+- `5bf9a45` feat(prefs): always reveal spoilers root class from the preference
+- `280e7ed` docs(pending): show pictures from links effect (visible witness open)
+- `cdd4071` feat(prefs): expose show pictures from links to the message rows
+- `262e653` docs(pending): previews measured values
+- `514cf01` docs(pending): link previews effect
+- `5aded7e` feat(prefs): expose link previews to the message rows
+- `89ebf73` docs(pending): compact measured values
+- `c9c00a5` docs(pending): compact effect
+- `afeee60` docs(pending): link underline witness completed
+- `caa97c0` docs(pending): always underline links effect
+- `4ee00e2` feat(prefs): underline links root class from the preference
+- `afc92f7` docs(pending): big emoji witness cause recorded
+- `c004706` docs(pending): big emoji effect (visible witness open)
+- `b178aee` feat(prefs): expose big emoji to the message rows
+- `2556037` feat(prefs): reduced motion stops transitions and animations
+- `92da85b` docs(pending): 24-hour time effect
+- `e81cb33` feat(prefs): expose 24-hour time to the message rows
+- `dd9fafe` docs(pending): developer mode effect
+- `6e6272c` feat(prefs): expose developer mode to the message rows
+- `0b511a7` docs(pending): preference effects blocked with causes
+- `4c50f3e` docs(pending): game 3 preference set
+- `1f03f58` feat(prefs): data signals and persisted keys for the game 3 preference set
+- `48ea7bc` docs(pending): reminders surface removed
+- `27f93be` docs(pending): recovered recap panel
+- `8105519` docs(pending): recovered polls panel
+- `d1c426b` docs(pending): leaderboard self-highlight cause
+- `a1cac08` docs(pending): recovered leaderboard panel
+- `08f62e7` docs(pending): recovered events panel
+- `a3a6088` docs(pending): recovered user panel
+- `ac56676` docs(pending): recovered voice panel
+- `333aac4` docs(pending): recovered member list
+- `1957d16` docs(pending): recovered composer
+- `48cede0` docs(pending): recovered message row
+- `6601737` docs(pending): recovered channel rows
+- `a48b51d` docs(pending): rail mismatches closed
+- `d45c253` docs(pending): recovered server rail
+- `66b5350` docs(pending): round 40 reminders panel
+- `b92a526` docs(pending): round 39 recap panel
+- `968f107` docs(pending): round 38 polls panel
+- `3daa558` docs(pending): round 37 leaderboard panel
+- `c07538f` docs(pending): round 36 events panel
+- `310c8cf` docs(pending): round 35 voice extras removed and user panel
+- `f7e0ddf` docs(pending): round 34 voice panel
+- `765efbb` docs(pending): round 33 member list
+- `67515bd` docs(pending): round 32 composer
+- `756319b` docs(pending): HUD reference cause
+- `e02533c` docs(pending): round 31 message list
+- `676052d` docs(pending): channel row height resolved
+- `86d93a2` docs(pending): round 30 channel column
+- `775a159` docs(pending): round 29 exact rail values
+- `0c61712` docs(pending): round 28 server rail metrics
+- `11f90d0` feat(rail): explore action opens discover; pending entry for the server rail
+- `9119e8f` feat(prefs): role colours preference drives member list name colours
+- `d70f36d` feat(split): read the second text channel feed for the split view
+- `1676b51` feat(discover): expose the joined servers to the discover surface
+- `83b9319` feat(roles): count room members per role
+- `e973197` feat(rules): read rules pages and announcement messages
+- `5a59629` feat(pins): read pinned messages from channel history
+- `821bc56` feat(reminders): read the per-browser reminder list
+- `440df13` feat(recap): list unread messages from channel history
+- `54fc250` feat(polls): read poll messages from channel history
+- `3370a5d` feat(leaderboard): derive ranked xp from channel history and share the xp curve
+- `4502a86` feat(events): subscribe to channel calendar events for the read-only events surface
+- `13f7c5a` feat(user): derive the level and xp bar from the signed-in pubkey messages
+- `5e050dd` feat(voice): pass the mute state to the voice room and record the voice view witness
+- `82eabcd` docs(pending): record the voice view witness and its open gap
+- `4572684` docs(pending): record the member list comparison with game 3, its fixes and the open gaps
+- `327287f` feat(members): role labels, role-coloured names, owner marker, member list hidden in voice and home views
+- `67057d3` docs(pending): record the member list witness
+- `5e16387` docs(pending): record the composer change, its witness and the open ArrowUp check
+- `cc95663` docs(pending): record the rail grouping and its witness
+- `c3c3c71` docs(pending): record the rebase check before the remaining surfaces
+- `44cab73` docs(pending): record the channel header witness status and the remaining surfaces
+- `80548b5` docs(pending): record the channel header replacement and its witness
+- `f89fa0b` docs(pending): record the decided scope and the ordered plan for the game 3 replacement
+- `b48f8cf` docs(pending): record the blockers for replacing the zellous GUI with the game 3 site
+- `93c0571` docs(pending): inventory the game 3 reference surfaces and classify each gap with its cause
+- `40d0646` docs(pending): record the live witness of the pinned game 3 panels and create-server submit
+- `fdb371e` docs(pending): list the honest game 3 panels and their witnesses
+- `fc249ed` feat(app): surface state and actions for the honest game 3 panels
+- `44f2323` docs(pending): list the create-server change and the open game 3 surfaces
+- `b556382` feat(app): server create dialog state and the createServer action
+- `9089929` docs(pending): record the design fixes and the live witness for the game 3 wiring
+- `201e1b2` docs(pending): list the unpushed game 3 wiring changes with their witnesses
+- `7d87ad6` feat(app): wire unread catch-up and the notifications dialog into the community app
+- `a5768e1` docs(agents): site/theme.mjs imports the SDK at build time; the Node build does import it
+- `1dcd558` chore(gm): record run state, memories and ignore run logs and playwriter profiles
+
+## October 2026
+
+- `4848d52` fix(ui): the first-run key notice is recorded when shown, not when dismissed
+- `db4bf65` fix(dm): logout clears the shared DM signal, not only the bridge copy
+- `487bf2e` fix(roles): a role change re-renders the SDK
+- `c36a00d` fix(mutes): a mute change re-renders and reloads the open channel
+- `6961486` docs: compact AGENTS.md under 30 KB; archive history and comment facts
+- `485dfee` refactor(comments): turn comments into self-explanatory code; move the facts they carried to AGENTS.md
+- `7b23e26` chore: drop the removed scripts from package.json; the README matches npm run dev
+- `a27ecba` docs: the NIP-07 note validates with the crawl verb, not the removed scripts
+- `84a4204` refactor(ui): drop the duplicated avatar colour fallbacks
+- `f330051` fix(queue): log a synchronous chunk decode failure instead of dropping it
+- `1b4e434` fix(channels): the channel type label looks up own keys only
+- `5c0b928` fix(security): escape the server embed allow list and validate the server colour
+- `ce1466a` refactor(ui): remove chIcon, a helper with no callers
+- `aed7195` docs: move dated incident history out of AGENTS.md into docs/notes/agents-history.md
+- `b642cad` refactor(globals): remove window names nothing reads; keep the __zellous mirror
+- `f86e43d` refactor(ui): one helper for the stateSignals guard in ui-actions.js
+- `08dd230` refactor(ui): remove no-op render stubs with no callers
+- `572cfbf` feat(files): wire drag-drop and paste uploads to the upload path
+- `e074f1a` chore: remove scripts/lib/dev-server.mjs; nothing imports it
+- `431106d` fix(boot): pin wireweave to fbcee88, the NIP-17 extension DM fix
+- `72f6504` chore: remove scripts/drive.mjs; live checks use the gm crawl verb (engine=cdp)
+- `abaea07` chore: remove hard-coded validation scripts and the CI workflow; deploy on push to main
+- `c5943bf` docs: correct AGENTS.md and README.md to the current tree; record NIP-07 feasibility
+- `efc21be` feat(witness): --url for external pages, --fake-media, accurate usage
+- `41d9383` fix(files): wire the file picker to the upload path
+- `c53ebad` refactor(bridge,adapter): split wireweave-bridge and nostr-adapter into concern modules
+- `9def1ce` fix(boot,supply-chain): pin wireweave to a commit SHA; pin workflow actions
+- `01903b6` ci: run the vendored nostr-tools hash check from its directory
+- `0a4e379` fix(supply-chain): vendor nostr-tools with a recorded hash
+- `1ed2f16` fix(gui,deploy): remove dead voice markup, first boot error wins, deploy only after CI passes
+- `bf7aa39` fix(media): bound live video chunks and the paused PTT queue
+- `66905c8` docs: correct the CDN, submodule and importmap claims to the current tree
+- `080724e` fix(threads): single publish for thread create
+- `3992bb8` fix(gui): guard server create against double submit
+- `a51f461` fix(gui): clear the composer only after the message is sent
+- `bd9f7f0` fix(gui): throttle mic level writes; reset DM and reconnect relays on login
+- `10a9227` fix(gui): toast unlabeled action failures
+- `078a6b1` fix(security): escape join-preview serverId, untrack browser-profile secrets, pin flatspace, least-privilege CI
+- `2347183` chore: track the gm code and memory index
+- `10fbcd6` docs: day separators and the back-dated-message reload caveat
+- `a6de953` docs: unread tracker, mobile header server name, design CI gates and audit-script classes
+- `0dd879e` feat(gui): unread badges on channels and the current server
+- `00c4dd3` fix(gui): reachable reorder, keyboard-safe drawers, real error feedback, and a page-level GUI audit harness
+- `32166c5` done
+- `1be46fd` docs: edge swipe now implemented, still hardware-unverified
+- `3b6f75a` feat(mobile): swipe from the left edge to open the drawer, swipe left to close it
+- `91b8911` fix(mobile): compact chrome in short landscape viewports so the message list keeps more room
+- `4948db8` docs: list the hardware-only checks no agent can witness
+- `ce11f86` fix(ios): 16px form controls to stop focus zoom, dynamic-height app shell, resizes-content viewport, no double-tap zoom delay
+- `aca90b5` docs: record WebKit and Firefox test harness and the two engine-specific bugs
+- `5514981` fix(profile): display-name modal no longer throws on a missing chat.profiles
+- `b6a141a` fix(chat): one history load per channel switch
+- `d31169b` docs: note fresh-session live verification and legacy logout selector trap
+- `b8af639` fix(a11y): hide file inputs from assistive tech, shorter announcement lock hint
+- `bf8db06` chore(deps): nostr-tools 2.25.2, preact signals 2.11.3 and signals-core 1.14.4
+- `5c63de3` fix(ui): context menus close on action, uploaded media carries mime and size for previews
+- `2894a26` fix(moderation): group member menu into personal, role and moderation sections
+- `0ba3984` fix(ui): styled confirm dialogs replace native confirm, DM duplicate/echo and timestamp fix, toast argument order, single listen-only notice
+- `e61d36c` fix(ui): single reconnect banner with retry, working attach button, visible upload errors, announcement composer lock, bordered modal fields
+- `5a3e78b` fix(mobile): hide redundant top bar on small screens
+- `29633b5` fix(voice): disable push-to-talk when joined listen-only
+- `5efa2b6` fix(profile): single display-name path, consistent voice avatar colors, voice name from profile
+- `11f2d4c` feat(dm): direct-message home with new-conversation flow, styled context menus, modal focus ring
+- `342e8c1` feat(ui): lean zellous.css on SDK defaults, display-name profile, tidy modals, native mobile drawer, live profile re-render
+- `96eaf84` chore(deps): consume design and wireweave live from jsdelivr main, drop stale vendored copies, dead submodule config and test.js
+
+## September 2026
+
+- `f8b2a07` chore(repo): stop tracking gm gate-marker files (residual-check-fired, claim-audit-fired)
+- `27cb03a` chore(gm): snapshot spool bookkeeping state
+- `ae072af` chore(gm): update residual-check marker
+- `2de010e` chore(gm): snapshot spool bookkeeping state
+- `7e086c7` fix(ci): match documented actions/deploy-pages@v5 (was v4)
+- `cb81777` fix(ci): restore missing .github/workflows -- production site was 404
+- `679dcc5` chore(repo): stop tracking per-dispatch gm bookkeeping timestamps
+- `05ba110` chore(gm): snapshot spool bookkeeping state, untrack another chrome-profile cache dir
+- `ab08f0f` chore(repo): stop tracking chrome-profile cache dirs and agentplug-kv scratch
+- `67d2471` fix: repair app-breaking xstate 404s and applyOutputSettings crash
+- `1b1acba` fix(moderation+servers): wire desktop member-list toggle, add create/join-server flow, hide doomed rename/delete on non-admin channel+category menus
+- `bb9fef5` chore(repo): stop tracking .gm/ runtime scratch (browser profiles, exec-spool, dream-rsi, witness screenshots)
+- `4116f87` fix(chat): repair generic-file-upload crash, reaction re-render gap, and quoted-reply readability
+- `b612b91` fix(forum): reply-to-post was unreachable -- ThreadPanel had no composer
+- `7a9f292` fix(a11y): visible focus ring on modal-input; dialog semantics + focus-trap/Escape/restore on auth modal
+- `7833ba2` fix(community): ThreadPanel had no reply composer -- forum post replies were unreachable
+- `4cc572c` Initial commit
 
-- `fix(voice): _localListenTrack was born muted, deadlocking VAD auto-transmit` (wireweave@6273fb54ba, zellous submodule pointer advanced + vendored copy refreshed in b4a8d1b953) — user live-diagnosed a severe bug via monkey-patching `MediaStreamTrack.prototype.enabled`'s setter against the deployed app: entering VAD mode never actually transmitted speech, and the local VAD level meter stayed permanently pinned at 0. This codebase already had a `_localListenTrack` clone mechanism specifically documented as solving exactly this class of problem (a cloned mic track whose `enabled` state is independent of the original, kept always-on for local analysis regardless of mute state). Root-caused the precise reason it wasn't working, confirmed via a real live browser test (`getUserMedia` + `.clone()` against a real track): `MediaStreamTrack.clone()` inherits the source track's *current* `enabled` state at the moment of cloning — it does not default to `true`. `connect()` cloned the raw mic track *after* already setting the original's `enabled` to `!pttMode` (`false` in the default PTT-starts-muted case), so the clone was born already disabled, and `setMuted()` never touched it afterward — permanently silencing the VAD analyser from the very first connect in the default mode, deadlocking auto-transmit (speech can never be detected because the analyser's input is silenced). Fixed with two changes: force `_localListenTrack.enabled = true` immediately after cloning in `connect()` (independent of the original's state at clone time), plus a defensive re-assert of the same in `setMuted()` on every toggle, so the invariant is self-healing rather than solely dependent on clone-order. Verified via `scratch-verify-vad-listen-track-not-muted.mjs` (11/11 checks, using a track fixture that faithfully replicates the *confirmed* real-browser clone-inheritance behavior rather than a convenient stub; confirmed discriminating by reverting the fix and re-running, which fails at exactly the expected assertion) and a live production browser witness (patched `AnalyserNode.prototype.getByteTimeDomainData` to inject a real signal before `connect()`, confirmed `local-level` fired 15 times with a non-zero level despite the session starting muted). Independently adversarially reviewed with specific focus on the one real risk this class of fix could introduce — whether an always-enabled listen-track clone could leak live mic audio to remote peers even while "muted" — confirmed via exhaustive trace of every `_localListenTrack` reference and every `addTransceiver`/`addTrack` call site that the clone is structurally never attached to any `RTCPeerConnection`, only ever passed to a local Web Audio node.
-
-## [2026-08-25] Wire VAD threshold slider to real setMicSensitivity, refresh stale vendored voice.js
-
-- `fix(voice): wire VAD threshold slider to real setMicSensitivity, refresh stale vendored voice.js` (zellous@d4a6f629e0) — user grepped `docs/vendor/wireweave/src/voice.js` and correctly found `local-level` missing there; root-caused to that file being a stale committed copy from before this session's own TURN/VAD fixes (CI regenerates `docs/vendor/wireweave/src` at build/deploy time but never commits the regenerated copy back, so the repo's own tracked source had drifted behind what actually ships). Refreshed the vendored copy to exactly match the submodule. Separately, user correctly found a real, still-live bug: the VAD threshold slider in the Voice Settings modal was fully cosmetic — `nostr-adapter.js`'s `voiceSettingsChange` only wrote the value into UI state, never called into the real voice session, and `wireweave-bridge.js`'s `window.lk` facade didn't even expose `wireweave.js`'s existing `setMicSensitivity(rms)` method for it to call, so the slider never actually retuned speaker-activity detection away from the hardcoded 0.045 RMS default. Fixed: exposed `setMicSensitivity` on the facade, wired `voiceSettingsChange` to call it plus persist to `localStorage` matching the existing `forceTurn`/`bitrate` pattern, restored the persisted value on `state.js`'s `vadThreshold` signal init, and applied it at the start of every `connect()` so it takes effect from session start, not just after touching the slider. Independently adversarially reviewed (a fresh agent with no access to this session's own reasoning): confirmed the full chain slider → `voiceSettingsChange` → `window.lk.setMicSensitivity` → `VoiceSession.micSensitivity` → `_pollActivity`'s threshold comparison is genuinely wired end-to-end, confirmed no load-order race between `state.js`'s localStorage restore and `connect()`'s read of it, and confirmed the refreshed vendored file is now byte-for-byte identical to the submodule. Live-witnessed post-deploy: `window.lk.setMicSensitivity` is a real function, calling it throws nothing, and the deployed vendored `voice.js` now contains both `local-level` and `setMicSensitivity`.
-
-## [2026-08-25] wireweave: STUN-only TURN, live VAD meter, adversarially-found Force TURN regression closed
-
-- `fix(voice): drop dead TURN credentials, ship STUN-only` (wireweave@07e18e6f6a, zellous submodule pointer advanced in 7efd3a7f2c) — user live-diagnosed peers stuck looping reconnect attempts forever; root-caused to the pinned TURN server (`global.relay.metered.ca`, static `openrelayproject` credentials) returning 400 on every allocate attempt. Exhaustive live testing (10+ candidate servers: metered.ca's current and newer staticauth HMAC scheme, numb.viagenie.ca, several ~2013-era demo servers) plus research into every major current provider (Metered, ExpressTURN, Cloudflare Calls, TurnRelay, elixir-webrtc/rel) confirmed no working free/static-credential public TURN provider exists anymore — all now require account signup, several explicitly citing abuse prevention as why static credentials were retired. This repo already hit this exact dead-end once before (the `openrelay.metered.ca` → `global.relay.metered.ca` swap, which has since also died) — a recurring pattern with free-tier TURN, not a one-off broken link. Cloudflare Calls (account-gated, the user's chosen fallback since they already have `wrangler`) was investigated but its own docs require keeping the API token server-side, which this no-backend app doesn't have — shipping it would mean exposing the token client-side, a real security regression traded for a UX improvement. User's final decision: ship STUN-only. Peers needing TURN (symmetric NAT/CGNAT on both sides) will fail to connect until a paid/account-gated provider or a self-hosted relay is set up — documented as a visible, intentional tradeoff in the file's own header comment, not a silent regression. Live-witnessed post-deploy: direct fetch of the deployed `docs/vendor/wireweave/src/voice.js` confirms the STUN-only config is live byte-for-byte; a real two-independent-tab test against production showed genuine cross-tab ICE candidate exchange and active connectivity checking succeeding (`iceState:'checking'` — impossible without real STUN candidates from both sides), though full `connectionState:'connected'` convergence wasn't observed within an 18s same-machine test budget (documented as a test-environment artifact, not a fix defect).
-- `feat(voice): emit local-level for a live VAD meter -- was permanently stuck at 0` (wireweave@377f0bedd1, zellous submodule pointer advanced in 0da93c8967) — separately, the user reported their own local mic-input VAD meter stayed silent while speaking. Root-caused via direct read of the live SDK bundle: the SDK's `VadMeter` component reads adapter snapshot field `micRawLevel`, but nothing in wireweave or zellous ever populated it — `_pollActivity` computed a real RMS value every 80ms purely to derive the pre-existing speaking boolean, then discarded it. Fixed: `_pollActivity` now also emits a `local-level` event with a normalized 0-1 level (`rms / LEVEL_METER_CEILING`, clamped); `docs/js/wireweave-bridge.js` listens and writes `state.micRawLevel` (quantized to 1% steps with a same-value skip); `docs/js/nostr-adapter.js` maps it into the SDK snapshot and reactivity signal list. Verified via `scratch-verify-vad-level.mjs` (13/13 checks) and a live production browser witness patching `AnalyserNode.prototype.getByteTimeDomainData` to inject a real signal — confirmed `rms:0.78125`/`level:1` propagated all the way to `window.stateSignals.micRawLevel.value` in the deployed app.
-- `fix(voice): warn when Force TURN is enabled with no TURN server configured` + `fix(voice): close constructor-bypass gap in Force TURN no-TURN-server guard` (wireweave@74b19091e3, @9670697e8a; zellous submodule pointer advanced in f238cd960c, 0d0a2dc6c0) — this session's own DECIDE-phase gate requires an independent adversarial review before any multi-file diff can complete; that review found a real regression the STUN-only fix above introduced: `setForceRelay()` (the backing for the user-facing "Force TURN" privacy toggle) still unconditionally set `iceTransportPolicy:'relay'` on every new peer connection, but relay-only ICE gathering requires TURN-sourced candidates — with zero TURN servers left, enabling this setting became a silent, permanent, unrecoverable connection failure. Fixed with a `hasTurnServer()` check that warns (via the existing `media-warning` → toast path) without silently disabling the setting, so a future `setIceServers()` call adding a real TURN provider re-enables it with no further code change. A second independent review then found the first fix was itself bypassable (`new VoiceSession({forceRelay:true})` sets the flag directly, skipping `setForceRelay()`'s check) — unreachable from any current production call site, but closed anyway by re-deriving the relay/no-relay decision at the actual point of consequence (`_maybeConnect`'s peer-connection-config construction) rather than trusting a flag that could be set another way. Both fixes verified via `scratch-verify-force-relay-no-turn.mjs` (12/12 checks, including two driving the real `_maybeConnect` end-to-end through the exact bypass path the second review found).
-
-## [2026-08-25] wireweave: fix connectionQuality permanently stuck at 'connecting'
-
-- `fix(voice): connectionQuality was permanently stuck at 'connecting', add peer-connect-failed terminal event` (wireweave@38179c7, zellous submodule pointer advanced in 843d855) — diagnosed live against the deployed app: a remote voice participant's `connectionQuality` was set once to `'connecting'` on presence and never updated by any other code path, so a peer's UI tile stayed stuck showing "connecting" forever regardless of whether the WebRTC connection actually succeeded, degraded, or the app gave up retrying. Investigated the surrounding recovery machinery first and found it already sound (`CONNECT_TIMEOUT`/`DISCONNECT_GRACE`, both 8000ms, already correctly watchdog a stuck peer within ~8s, followed by up to 6 exponential-backoff reconnect attempts before giving up) — the original live-diagnosis assumption that a stuck peer hangs for `PRESENCE_EXPIRY`'s 5 minutes was incorrect, so no timeout constants were changed. Added a `_setConnectionQuality` helper wired at every real state-change path (`good` on connected, `poor` on disconnected/ICE-restart, `failed` on retry exhaustion) plus a new `peer-connect-failed` event distinct from the pre-existing `peer-closed` (which also fires on a normal clean leave). Live-witnessed via `scratch-verify-connection-quality.mjs` (real unmodified `VoiceSession`, real xstate actor, controllable fake `RTCPeerConnection` — same pattern as the repo's existing `scratch-verify-connect-watchdog.mjs`): 12/12 checks passed. Production-witnessed post-deploy: fixed module live at the vendored path, `appReady`, zero console errors.
-
-## [2026-08-25] Submodule design+wireweave, CI builds from source, remove footer bar, mobile VC safe-area fix
-
-- `feat(submodules): add design and wireweave as git submodules for local editing` (21e8ab2) — added `design/` (AnEntrypoint/design) and `wireweave/` (AnEntrypoint/wireweave) as real git submodules for local dev/editing access, per user request. Runtime consumption architecture changed in a follow-up commit (below), not this one.
-- `feat(build): build+deploy anentrypoint-design and wireweave from submodules, drop jsdelivr CDN` (b9f692d, fixed further in 78edd5a/fccc87f) — CI now checks out with `submodules: true`, advances both to their latest `main` before building (`git submodule update --remote` — the `--merge` variant failed in real CI with "refusing to merge unrelated histories", caught and fixed same session), builds `design`'s SDK from source, and vendors the output into `docs/vendor/`. The importmap and stylesheet in `docs/nostr-chat/index.html` now reference these local paths instead of jsdelivr's `/gh/main` CDN. Production-witnessed: SDK module resolves from the vendored path, zero jsdelivr `/gh/` references, `appReady`, zero console errors.
-- `feat(ui): remove the .app-status footer bar` (beb2fa7) — deleted the "Zellous Public / nothing here yet / 2 rooms / powered by anentrypoint-design" status footer (its JS module, HTML markup, and CSS incl. the fixed 42px bottom-space reservation), per user request.
-- `fix(mobile): give the voice-control dock its own safe-area-inset-bottom accommodation` (4bd9560) — the SDK's `.vx-dock` (voice-control button cluster) had a fixed bottom padding with no notch/home-indicator awareness; added an additive `env(safe-area-inset-bottom)` override so VC buttons stay clear of a device's gesture bar on phones and tablets.
-- `feat(build): swap marketing landing off jsdelivr, drop dead anentrypoint-design npm dep` (45d6743) — `docs/index.html` and `site/theme.mjs` (the flatspace-built landing page) swapped off jsdelivr too. While tracing this, found `theme.mjs`'s only `import ... from 'anentrypoint-design'` was inside a template-literal string emitted as browser-side code text, never a real Node-level import — removed the now-genuinely-dead npm dependency (same shape as the `wireweave` entry an earlier session already removed for the identical reason).
-- Investigated a residual finding during final production verification: `anentrypoint-design`'s own bundled runtime code separately loads `prismjs` syntax-highlighting scripts from `cdn.jsdelivr.net/npm/...` (jsdelivr's npm-CDN mode, distinct from the `/gh/` GitHub-mode this session removed) — confirmed this is the SDK's own internal dependency choice, not a zellous first-party reference, and out of this session's requested scope. Documented for a future session if full CDN independence (including SDK-internal deps) is ever wanted.
-
-## [2026-08-20] Repo-sync: push unlanded commits, regenerate stale lockfile, revert a self-inflicted regression
-
-- `chore(gm): track PRD/mutables state for repo-sync session` + 3 prior unpushed commits (67182d9..1961c9f) — local `main` was 4 commits ahead of `origin/main`, entirely unpushed since 2026-08-18. Pushed to sync.
-- `chore(deps): regenerate stale package-lock.json (anentrypoint-design 0.0.484 -> 1.0.34)` (1961c9f) — the tracked lockfile had drifted ~6 months behind npm's real `latest` for `anentrypoint-design`. This was also the root cause of GitHub reporting 8 Dependabot alerts (`ws`/`qs`/`picomatch`/`path-to-regexp`/`minimatch`); confirmed none of those packages exist anywhere in the freshly-regenerated lockfile tree — a stale/lagging scan, not a real vulnerability, matching this repo's own documented 2026-08-06 precedent of the same phantom-alert pattern.
-- `fix(deps): restore anentrypoint-design's floating 'latest' range` (cfd39e2) — the lockfile regen above had npm silently rewrite `package.json`'s deliberate `"latest"` range to a caret pin (`^1.0.34`) as an unrequested side effect of `npm install <pkg>@latest --package-lock-only`. Caught and reverted same session: `"latest"` is intentional here per this repo's own history (a caret on a 0.x line freezes rather than floats), and the whole point of this Node-side-only dependency (used by `site/theme.mjs` at flatspace build time) is to auto-track the SDK's newest publish.
-- Verified both CDN-consumed sibling repos (`wireweave`, `anentrypoint-design`) live and healthy via their jsdelivr `/gh/main` endpoints — no importmap changes needed, confirming the architecture documented in AGENTS.md is intact.
-- Mid-session the shared `gm` plugkit daemon broke repo-wide (host-runner/plugin ABI mismatch after a version swap: runner moved to 0.1.84, plugin stayed pinned to 0.1.1236 briefly) — fell back to direct `git`/`gh` CLI for the affected window, same discipline and witness standard, matching this repo's own documented precedent for daemon outages (2026-07-26/07-28 entries). Daemon self-recovered later in the session.
-
-## [2026-08-06] Perfection pass: critical voice crash fix, GH Pages deploy race, branch consolidation
-
-- `fix(voice): add setAudioConstraints/setForceRelay, enforce bans on already-connected peers` (40368f2, sibling `wireweave` repo, published npm 0.3.64) — `VoiceSession` never actually defined `setAudioConstraints()` despite the consumer calling it on every voice `connect()`; every voice join in production threw `TypeError` immediately regardless of mic permission state. This was the highest-impact defect found this session. Also added `setForceRelay()` (Force-TURN setting had zero protocol-layer effect) and live ban/timeout/kick enforcement against already-open peer connections, not just future connection attempts — `kickFromVoice()` was previously a complete no-op.
-- `fix(voice+security): wire force-relay/bitrate settings live, fix XSS gap in channel type label` (5716392) — Voice Settings modal's force-TURN/bitrate controls updated localStorage/UI state but never called into the actual voice session; wired both through. Escaped an unescaped `ch.type` fallback in the channel settings modal (a malicious server owner could publish an arbitrary channel-type string via a crafted kind:30078 event and land it unescaped in innerHTML).
-- `ci: deploy GH Pages from main only, not main+master` (353885d) + `merge: consolidate master into main, master retired per single-branch policy` (08fdcbe) — `gh-pages.yml` triggered on both branches into the same deploy target with no tie-breaking beyond push order, so a stale `master` push could silently overwrite a newer `main` deploy (this is why the voice fix above initially failed to reach production despite CI passing). Merged master's 3 unique commits into main and deleted master.
-- `chore: regenerate stale package-lock.json, clears 8 Dependabot alerts` (399b28a) — the tracked lockfile had only 10 package entries and was missing playwright's real transitive tree; the vulnerable `ws`/`qs`/`picomatch`/`path-to-regexp`/`minimatch` versions Dependabot flagged weren't actually resolved by current `npm install`. Regenerated to a real 19-package tree, 0 vulnerabilities.
-- Full 3-agent parallel code audit (voice, XSS/security, moderation+chat+pages+forum) plus live browser witnessing against the deployed production URL confirmed the rest of the app — chat send/receive/deletion/reactions, Pages/Forum CRUD, moderation authorization, member list, all Nostr-event-sourced-field sanitization sinks except the one above — already correct.
-
-## [2026-08-06] Cross-repo doc-accuracy + CI hardening audit across zellous, design, wireweave
-
-- `docs: correct stale AGENTS.md claims, document docs->dist asset copy, add CI browser-witness job` (2100117) — AGENTS.md wrongly claimed 28 `sdk-*.js` mount files remained on disk unloaded; only `sdk-command-palette.js` remains and it is loaded. Documented how `docs/` reaches production (`gh-pages.yml` uploads `dist/`, and `site/theme.mjs`'s `assets` map copies `docs/nostr-chat` et al. into it verbatim at build time) and fixed `theme.mjs`'s comment that inaccurately described that copy as an iframe.
-- `ci: bump node-version from 20 to 22` (8f434c1) + `ci: bump pinned actions past their Node20-runtime majors` (2080f26) — cleared the recurring "Node.js 20 is deprecated" annotation on every CI/deploy run; `checkout`/`setup-node`/`cache`/`configure-pages`/`upload-pages-artifact`/`deploy-pages` bumped to their latest majors, watched live against a real push to confirm the annotation is gone and nothing regressed.
-- `wireweave test: cover createWireweave deps-guard and VoiceSession's synchronous API surface` (899aa00, sibling repo) — `Servers()` now throws 3 distinct per-field error messages instead of one generic one; `test.js` gained real coverage for `createWireweave`'s 3 dependency guards and for `VoiceSession`'s constructor guard + every live-settable setter, closing a real gap (the WebRTC voice-signaling module had zero test references at all).
-- `design docs: fix 3 stale (unreleased) markers on already-shipped CHANGELOG entries` (735135d, sibling repo) — `anentrypoint-design`'s own CHANGELOG.md had version headers for 0.0.246/0.0.243/0.0.239 still marked "(unreleased)" despite real `chore(release)` commits shipping all three.
-
-## [2026-07-30] 20-agent research+implementation fan-out: 6 fixes including one real functional bug and one XSS
-
-- `fix(xss): escape untrusted Nostr event fields before innerHTML insertion` (cdd88d2) — server name/color tags from kind:34550 events were concatenated raw into innerHTML/style in the join-preview modal, edit-server-name input, and server-icon list; any user able to rename a server could inject markup into another viewer's client. Fixed via the existing `escHtml()` helper. Bundled with a keyboard-accessibility pass (focus-visible styles, keyboard activation on channel/server rail items, Escape-to-close on legacy overlays).
-- `fix(adapter): implement uiMembers.categories() so the member list ever renders non-empty` (cdc8508) — the adapter's `memberCategories` computation called a method that was never defined, so the member list always rendered empty regardless of real online members.
-- `fix(files): route generic file upload through existing Blossom path, remove dead legacy code` (a7673d8) — generic (non-image/video) file uploads previously hit a dead, always-failing legacy path even though a working Blossom-based upload mechanism already existed for images/video.
-- `fix(wireweave-bridge): surface a clear boot-error message when wireweave import fails` (6437d5e) — matches the SDK import's existing graceful-failure messaging pattern; still hard-fails (no fallback mode), just with actionable feedback instead of a raw stack trace.
-- `fix(wireweave): pin CDN import to caret range instead of fully unpinned` (e2ef5ce) — narrows blast radius to same-major regressions only, while keeping the zero-vendor/zero-build live-CDN architecture and its automatic patch/minor tracking.
-- `ci: add advisory Playwright browser-witness job with chromium caching` (f9b654c) — CI now runs the full browser-witness validation loop step (appReady + zero console errors) as a non-blocking job, closing a gap this file had flagged as deferred.
-- 10 parallel research agents also surveyed recent NIP proposals (NIP-25 reactions, NIP-7D forum threads, NIP-07/NIP-17 DM signer interop), WebRTC voice-quality successors to RNNoise, and CSP/SRI/import-map hardening options — captured as implementable specs in AGENTS.md's caveats for future sessions, not all implemented this session since several require sibling-repo (`wireweave`) protocol-layer changes outside this repo's write scope.
-
-## [2026-07-30] wireweave now consumed live over CDN (esm.sh), matching the SDK's live-consumption pattern
-
-- `feat(wireweave): consume live from npm via esm.sh, remove vendored copy` (f8a0174 zellous) — the hand-copied `docs/vendor/wireweave/src/` directory had drifted several npm releases stale (this session's re-vendor found it missing 3 files entirely and a whole constructor-options architecture). Switched to the same live-CDN pattern already used for the `anentrypoint-design` SDK: `wireweave-bridge.js` now imports the bare specifier `wireweave`, mapped in the importmap to the unpinned `https://esm.sh/wireweave` (always resolves latest). Eliminates the vendor-drift class of bug at the root instead of re-vendoring by hand again next time it happens.
-- Also re-exercised a stale `blockedBy:external` mobile-viewport row from 2026-07-24 now that the original blocker (gm's own browser verb never spawning chromium) is confirmed fixed — zero regressions found at 375x667/667x375.
-
-## [2026-07-30] 6-agent parallel audit + wireweave re-vendor: 9 defects fixed across zellous, wireweave, and the SDK
-
-- `fix(voice,a11y,channels): re-vendor wireweave, wire real VAD, fix audit findings` (2a04694 zellous) — silent file-upload failures now toast; `#drawerOverlay` had zero CSS rules (same silent `body.scrollHeight` inflation class as `.video-playback`/`.settings-popover`), now `position:fixed`/`display:none`; a dark-theme `--bg-3` override broke the SDK's own 4.5:1 contrast guarantee, restored; several icon-only buttons gained `aria-label`; deleted the fully-dead legacy `docs/js/ptt.js` and a stale bare `ptt` reference that would have thrown post-delete; wired a real `'vad'` mode into `voice-ptt.js`.
-- `fix(voice,channels,servers,roles): close authz/validation gaps, wire real VAD transmit` (1666767 wireweave) — an admin could demote another admin or the owner via `roles.setRole` with no owner check; `channels.create`/`rename` had no name validation in the data layer at all (empty/duplicate names could reach the published event); `channels.remove` could delete the last channel, orphaning the server; `servers.rename` had no empty-name guard. VAD auto-transmit was architecturally broken — the only speaker-activity analyzer ran on the same mute-gated track it needed to hear the user's own speech on to auto-unmute; fixed by cloning the raw track into an always-enabled local listen-tap independent of the transmit gate. Re-vendored the whole `docs/vendor/wireweave/src/` tree into zellous, which had drifted several releases behind (missing 3 files entirely, missing the `pttMode`/`micSensitivity`/audio-quality-tier/DTX constructor architecture).
-- `fix(a11y): close the remaining focus-on-open races in 4 overlay primitives` (f31467c anentrypoint-design) — `FocusTrap`, `CommandPalette`'s search input, `RovingMenu`'s first-item focus, and `ApprovalPrompt`'s note textarea all still used `queueMicrotask` for focus-on-open, the same race already fixed in six other overlay types this repo tracks.
-- `fix(voice): clip PTT glow halo instead of letting it bleed past the button` (1e8cdb4 anentrypoint-design) — `.vx-ptt-glow`'s `-4px` inset had no clip on its parent, bleeding 4px past the button on every axis at every viewport; a prior width-only media-query patch had only closed the horizontal half of the same bug. `overflow:hidden` on `.vx-ptt` clips it uniformly.
-
-## [2026-07-28] Exhaustive GUI/mobile/voice audit: 5 real defects fixed across zellous + the SDK repo
-
-- `feat(voice+channels): wire real channel-context menus, create-channel, voice settings modal; remove dead ui-chat.js` (cc92e38 zellous) — channel/server right-click menus were invisible (missing `.open` class on `_mkMenu`'s element); the rail had no way to create a channel at all until `anentrypoint-design`'s `community-app.js` gained a "+" affordance this session; the Voice Settings modal was entirely dead (`window.openVoiceSettings` was never defined anywhere, even though every backing signal already existed); deleted `docs/js/ui-chat.js`, confirmed fully unreachable (targeted a DOM element the SDK no longer renders).
-- `feat(community-app): add rail create-channel affordance for admins` (`anentrypoint-design` c91abd2) + `fix(a11y): fix focus-race on modal/dialog/menu/lightbox open` (3bff8bf) + `fix(voice): shrink PTT button on height-constrained (landscape) viewports` (bb5e03f) — SDK-side changes: a real create-channel button gated on `canManage`; six overlay types (SettingsPopover/EmojiPicker/Popover/ContextMenu/Drawer/Dialog/VideoLightbox) had a `queueMicrotask` focus race that silently broke Escape-to-close for keyboard users, live-witnessed via a manually-focused popover before the fix; the PTT button clipped off-screen at phone-landscape heights (667x320).
-- `feat(pages): make the Pages feature reachable — create + real edit modal` (b4f728e) — Pages were fully built at the protocol level (kind 30078, real publish/delete) but had zero UI path to create one; added "Create Page" to the server context menu and a proper edit modal replacing a crude `window.prompt()`.
-- `fix(a11y): remove hidden file input from tab order` (ecb2569) — the hidden `#fileInput` was the very first Tab-focusable element on the page.
-
-## [2026-07-26] Fix voice-join requiring a mic, and dead mobile drawer/member-panel toggles
-
-- `fix(voice+mobile): join voice without a mic, open mobile drawer + member panel` (b9c5163) — two real, live-witnessed regressions found during a full-app audit prompted by "get it to actually function": (1) `voice.js`'s `connect()` threw hard on any `getUserMedia` failure with no listen-only fallback, even though every downstream `localStream` use already null-guards it, so anyone without a working mic (including this session's own headless-browser witness) could never join voice at all; (2) the mobile hamburger menu and member-list toggle buttons flipped classes on dead legacy scaffold elements instead of the `mobileMenuOpen`/`memberListOpen` signals the SDK's `mountCommunityApp` actually reads (confirmed by decompiling the live `247420.js` bundle), so on mobile neither the room rail nor the member panel could ever open despite the buttons visually responding to taps. Verified live on both a local server and the production GH Pages deploy: voice now joins listen-only with a toast, mobile drawer/member panel both open and close correctly, chat send/receive/delete/reply and desktop rendering all re-verified with zero regressions.
-
-## [2026-07-24] Fix mobile triple-header chrome stack
-
-- `fix(mobile): hide redundant app-topbar nav on narrow phones to reclaim vertical space` (b144c12) — three stacked SDK header rows consumed ~40% of a typical phone viewport before any content; hid the redundant home/servers/source nav row below 480px (still reachable via the hamburger drawer), shrinking the topbar 96px->56px.
-
-## [2026-07-24] Fix bans never enforced in text chat (voice-only until now)
-
-- `fix(chat): enforce bans/timeouts in text chat, not just voice` (c6edc4f/18c87e2) — bans.isBanned()/isTimedOut() were only ever consulted by voice.js. A banned user could send text messages freely, and their messages were never filtered from anyone's view. Fixed with send-time rejection plus receive-side filtering, verified live (simulated self-ban blocks sending with a real toast; normal sending unaffected).
-
-## [2026-07-24] Comprehensive audit: fix message deletion never propagating
-
-- `fix(chat): propagate message deletions to other clients (NIP-09 kind:5)` (14fe3ff) — found during a full-app audit prompted by "consider every aspect": no code anywhere subscribed to kind:5 deletion events, so a deleted message stayed visible for everyone except the person who deleted it. Fixed with the same authorization pattern already proven correct in the roles/bans/settings/pages stores. Also re-verified: relay reconnect banner, error surfacing for network/auth/voice failures, empty states across member list/thread panel/forum, voice control accessibility, and dead-code cleanup status -- all found solid, no further gaps.
-
-## [2026-07-24] Fix voice grid never rendering participants (regression since SDK migration)
-
-- `fix(voice): seed voiceParticipants on connect so the voice grid actually renders anyone` (ab7cdc0) — the actual bug behind the user's "voice used to work, broken since the redesign" report: `state.voiceParticipants` was only ever populated by a `'participants'` event that never fires for a self-only join, so the voice grid rendered zero tiles even on a fully successful connection. Verified live with a real (fake-device) getUserMedia + WebRTC mesh connect.
-
-## [2026-07-24] Fix reported layout/completeness bugs
-
-- `fix(layout): close 8px chat-composer/status-bar overlap on mobile; remove dead legacy topbar wiring` (7b39129) — closed an 8px overlap between the composer and fixed status bar on mobile viewports; removed `ui-shell.js` `wireCrumb()` logic believed dead at the time.
-- `fix(html+state): correct premature .app-div close reparenting legacy overlays to body; restore live status footer; clear composer on send` (50c2556) — the real root cause of the reported "incomplete GUI": a stray extra `</div>` in `docs/nostr-chat/index.html` closed `.app-body`/`.app` one tag early, reparenting the status footer (and thread-panel/member-list) to be direct children of `<body>` instead of the hidden legacy scaffold, so it rendered permanently-frozen placeholder text. Fixed the nesting, moved the footer to a standalone element, restored its live-update wiring (correcting the prior session's mistaken belief it was dead code), and fixed the chat composer not clearing after Enter-to-send.
-
-## [2026-04-13] Flow UI Enhancements - 13 GUI Improvements
-
-### Features
-- Command Palette: Ctrl+K search across channels, users, servers, commands with fuzzy matching
-- Emoji Reactions: First-class UI with top 3 inline, +N indicator, click-to-add
-- Voice Quality Indicators: Green/yellow/red icons, RTT/packet-loss popover
-- Sidebar Collapse: Icon-only 64px mode, hover-expand, localStorage state
-- Mobile Bottom Sheets: Modals slide up on <768px, swipe-down dismiss
-- Theme Customization: Light/dark/auto toggle, 6 accent presets
-- Micro-animations: Button press, message fade-in, participant slide, pulse effects
-- Keyboard Navigation: Tab nav, arrow keys, Enter/Space, focus trap, ARIA labels
-- Relay Status: Connected count in topbar, per-relay latency/status popover, offline banner
-- Markdown Support: Bold, italic, inline code, code blocks with language detection
-- Syntax Highlighting: js, python, rust, go keyword/string/comment coloring
-- Message Grouping: Collapse consecutive messages, thread indicators with reply counts
-- Observability: window.__debug with ui, voice, relay, cache, user, errors, perf
-
-### Implementation
-- 10 new modules created, all <200 lines
-- animations.css with spring-like easing, prefers-reduced-motion support
-- flow.html updated to load all enhancement modules
-- Command palette modal and bottom-sheet modal CSS
-
-
-## [2026-04-13] loading-ux-server-pages
-- index.html: Default user panel text changed from 'Not logged in' to 'Connecting...' — eliminates flash before scripts load.
-- nostr-pages.js: Admin-publishable server pages. kind 30078 events (zellous-page:<serverId>:<slug>). HTML sanitized (removes script/iframe/on* attrs). Admin-only via serverRoles.isAdmin(). window.__debug.pages exposes loaded pages.
-- ui-channels.js: Pages section in channel sidebar (below channels). Clicking page sets currentChannel to type:page and renders pageView.
-- nostr-servers.js: switchTo() calls serverPages.subscribe(serverId).
-- discord.css: page-view-header, page-view-body, page-editor, page-tb-btn styles.
-- index.html: pageView div added; nostr-pages.js in script load list; __debug.pages wired.
-
-## [2026-04-13] admin-ux-full
-- ui-voice.js: Role badge overlay on voice tiles. Reads serverRoles.getRole() per participant pubkey; shows Owner/Admin/Mod badge with color.
-- ui-chat.js: Announcement messages rendered with announcement-msg CSS class (gold left-border, tinted bg). announceBtn show/hide based on serverRoles.isAdmin() on every render cycle.
-- nostr-chat.js: sendAnnouncement() sends kind 42 with ['t','announcement'] tag. _eventToMsg() extracts t-tags into msg.tags array.
-- moderation.js: Kick from Voice menu item in Nostr mode when peer is in nostrVoice._peers. Closes peer locally and publishes best-effort kick signal (kind 30078 zellous-kick:<pubkey>).
-- discord.css: .announcement-msg and .voice-tile-role-badge styles added.
-- index.html: announceBtn added to chat input bar (hidden by default, shown to admins).
-- app.js: announceBtn click handler wired to chat.sendAnnouncement().
-
-## [2026-04-13] nostr-admin-roles-video-media
-- nostr-roles.js: Nostr-native role system (kind 30078 zellous-roles:<serverId>). Only server creator can assign admin; admins can assign moderator. All clients verify event.pubkey === serverId creator before applying. window.__debug.roles exposes live store.
-- nostr-settings.js: Server-owner/admin configurable Opus bitrate (8/16/24/48/96 kbps) stored as kind 30078 zellous-settings:<serverId>. Applied to AudioEncoder on voice connect and on change. Non-authorized events silently ignored.
-- nostr-voice-camera.js: Real WebRTC camera toggle. Injects video track into existing peer connections via addTrack/replaceTrack. Disconnects cleanly on voice leave.
-- nostr-voice-rtc.js: Handle remote video ontrack — create <video> element per peer, wire to participant hasVideo flag.
-- nostr-media.js: NIP-96 media upload (nostr.build, void.cat). sendMedia() uploads file and publishes kind 42 with imeta tag. window.__debug.media exposes server list.
-- nostr-chat.js: sendImage() wired to nostrMedia.sendMedia. linkify() renders inline image/video from URLs in messages. Paste-from-clipboard support in index.html.
-- moderation.js: showMemberMenu gates role options on serverRoles.isAdmin(). Owner-only admin assignment enforced. Nostr mode calls serverRoles.setRole() instead of REST API.
-- nostr-servers-ui.js: Bitrate selector added to edit modal for owner/admin; saved via serverSettings.setBitrate() on submit.
-- state.js: Added cameraEnabled signal.
-- index.html: Added nostr-roles/nostr-settings/nostr-media/nostr-voice-camera to load list. Camera button wired. Paste handler for clipboard images.
-
-## [2026-04-12] perfect-negotiation-pattern
-- Replace signalingState-guarded offer handler with RFC 8840 perfect negotiation pattern
-- polite peer (myPubkey < peerPubkey): rolls back own offer on collision via setLocalDescription({type:'rollback'}) then chains doAnswer
-- impolite peer: silently ignores colliding offers (early return), preventing deadlock
-- Extract doAnswer() local fn: setRemoteDescription → drainBuf → transceiver setup → createAnswer → setLocalDescription → publishSignal (called from both stable and rollback paths, no duplication)
-
-## [2026-04-12] sfu-hub-death-recovery
-- In onconnectionstatechange closed handler: detect hub loss via nostrVoiceSfu._hub===peerPubkey, call _dissolve() immediately, schedule _maybeElect() at 500ms
-- Add _hubLostAt timestamp field to nostrVoiceSfu, set on every _dissolve() call
-- Expose hubLostAt in nostrVoiceSfu.__debug for observability of hub loss events
-
-## [2026-04-12] peer-retry-unlimited
-- Replace failCount<=1 ICE restart cap with exponential backoff up to 6 attempts then give up
-- Add scheduleReconnect(pk, attempt): delay=min(2^attempt*2000,30000)ms, skips if attempt>=6
-- Add cancelReconnect(pk): clears timer and removes from __voiceRetrySchedule
-- cancelReconnect called in maybeConnect entry (presence event cancels pending retry)
-- cancelReconnect + failCount reset on connectionState=connected
-- window.__voiceRetrySchedule tracks all pending retries; exposed via window.__debug.voice.retrySchedule
-
-## [2026-04-12] peer-track-ended-recovery
-- Attach track.onended handler in ontrack: triggers doIceRestart if FSM=connected
-- Add 5s stall interval per peer: detects all-ended srcObject tracks while FSM=connected, triggers doIceRestart once via trackEndedRestart flag
-- Clear _stallInterval in _closePeer to prevent leaks on deliberate disconnect
-- Log recovery events to window.__debug keyed by peer pubkey prefix
-
-## [2026-04-12] debug-voice-registry
-- Enhance nostrVoice.__debug getter: per-peer audioState, trackState, fsmState, retryAttempt, retryAt, retrySchedule fields
-- Register window.__debug as live getter object: voice → nostrVoice.__debug, net → window.__debugNet (no page refresh needed)
-
-## 2026-04-12
-- Fix presence TTL 90s→300s preventing users from appearing (nostr-voice.js)
-- Upsert participant tile on WebRTC connected state (nostr-voice-rtc.js)
-- Add XState v5 to importmap + window.XState assignment (index.html)
-- Migrate makeFSM to XState createMachine+createActor (nostr-fsm.js)
-- Add XState topology actor to nostr-voice-sfu.js (mesh/electing/star)
-- Add XState relay actor to nostr-network.js (disconnected/connecting/connected/error)
-- Migrate nostr-voice.js and nostr-voice-rtc.js to direct XState actor API (remove makeFSM wrapper)
-- Replace nostr-fsm.js with voiceMachine/peerMachine exports via window.nostrFsm
-## [2026-04-12] sfu-mesh-rtt-optimizations
-- Add nostr-voice-sfu.js: dynamic hub election via RTT matrix, replaceTrack forwarding (no decode), dissolves mesh→star at 3+ peers, reverts to mesh at <3 peers
-- nostr-voice-rtc.js: playoutDelayHint=0.02 on receivers, maxBitrate=48kbps on senders, audio hints applied on connected and ontrack
-- nostr-voice.js: RTT scores carried in heartbeat presence events, SFU start/stop hooked to connect/disconnect, __debug exposes SFU state
-- nostr-network.js: relay latency scoring (reqSentAt→first EVENT), window.__debugNet exposes relay latencies, condensed to 159L
-- nostr-voice-sfu.js: window.nostrVoiceSfu.__debug exposes mode/hub/rttMatrix
-
-## [2026-04-12] context-menus-servers-invites-mobile
-- Right-click server icon shows context menu: Copy Invite Link, Edit Server (owner), Leave Server, Delete Server (owner)
-- Split nostr-servers.js UI methods into nostr-servers-ui.js (mirrors nostr-channels-ui.js pattern)
-- Server invite URL: location.origin + ?room=serverId, copies to clipboard with toast
-- ?room= param now shows preview modal (Join Server?) before joining, fetches server name from Nostr
-- Edit Server modal for owners: rename + recolor, republishes kind 34550 event
-- Mobile: server list becomes fixed bottom horizontal bar with env(safe-area-inset-bottom) padding
-- Mobile: channel sidebar slides from left, clears bottom server bar area
-- Mobile: chat input sticky bottom, min-height 44px touch targets on all interactive elements
-- Mobile: voice controls enlarged (56px buttons), context menu items 44px touch height
-
-## [2026-04-12] voice-channel-click
-- Clicking a voice channel immediately calls lk.connect() — no separate join button
-- Clicking the active voice channel calls lk.disconnect()
-- Channel item shows spinner animation during connecting state
-- Removed "Click to join voice channel" overlay from voice view grid
-
-## [2026-04-12] remove-self-hosted
-- Deleted server/ directory (all server-side modules)
-- Deleted lib/ directory (server SDK wrappers)
-- Deleted server.js, livekit.yaml, nixpacks.toml, nodemon.json, keep-alive.sh
-- Deleted server-mode-only js files: network.js, auth.js, auth-account.js, network-handlers.js, network-media.js, api.js, channels-api.js, channels-ui.js, chat.js, livekit.js, servers.js, servers-ui.js, ui-helpers.js
-- Removed server deps from package.json: busybase, cors, express, livekit-server-sdk, ws, msgpackr
-- docs/nostr-chat still works — all script imports verified present
-
-## [2026-04-12] redesign-css
-- Replace Discord-clone CSS with original minimal dark design
-- New color palette: slate-based dark (#0f1117 base, #1a1d27 panels, #6c63ff accent)
-- No --bg-primary: #313338 — all Discord variables replaced
-- Responsive breakpoints at 480px, 768px, 1024px
-- All component classes preserved; context menu, modal, toast styles present
-
-# Changelog
-
-## [2.0.0] - 2025-11-24 - Modular Architecture Refactor
-
-### Changed
-- Split monolithic app.js (1198L) into 8 modules (598L total, 50% reduction)
-- Modules: state, ui, audio, queue, network, ptt, webcam, app
-- All modules under 200-line hard limit
-- Complete UI redesign with modern CSS
-- Mobile-responsive layout with hamburger menu for sidebars
-
-### Added
-- Window globals for all modules (debugging via REPL)
-- Input/output device selectors
-- Skip/resume live audio controls
-- WebM video streaming with VP9/VP8
-
-### Removed
-- All test files (manual testing via MCP Playwright)
-- All console.log statements
-- All comments
-
-## [1.5.1] - 2025-11-14 - Comprehensive Testing & Sandboxbox Verification
-
-### Added
-- 20 comprehensive test suites covering all functionality (200+ test cases)
-- Sandboxbox MCP tool integration for parallel testing
-- Git workflow verification for sandboxbox@3.0.78
-- Test files: test12_volume_control.js through test20_debug.js
-
-### Fixed
-- Bug #1 (server.js:52): Audio echo - senders receiving own chunks (exclude parameter was null instead of client)
-- Bug #2 (app.js:252): Memory leak in pause - audio buffers not cleared after storing in pausedAudioBuffer
-
-### Testing
-- Tests 1-11: Sandboxbox MCP parallel execution
-- Tests 12-20: Local execution
-- 100% pass rate across all 200+ test cases
-- Verified sandboxbox git workflow with automatic commit/push
-
-### Code Metrics
-- app.js: 374 lines (unchanged, bug fix only)
-- server.js: 93 lines (unchanged, bug fix only)
-- Test files: 9 files, ~2000 lines total
-- Bugs fixed: 2 critical (audio echo, memory leak)
-- Regressions: 0
-
-## [1.5.0] - 2025-11-13 - Dynamic Rooms
-
-### Added
-- Dynamic room support via URL query parameters (?room=roomname)
-- Default "lobby" room when no room specified
-- Room name display in UI header
-- join_room message handler on client
-- room_joined message handler on server
-- Complete audio and message isolation between rooms
-
-### Changed
-- Client state now includes roomId property (18 properties total)
-- All outgoing messages include roomId
-- Server broadcast function filters by roomId
-- Client sends join_room on connection
-- Server confirms room join with current users in that room
-- Message handlers updated to support room_joined event
-
-### Technical
-- URL parsing: URLSearchParams extracts room from query string
-- Room assignment: Client-side on init, server-side on join_room
-- Broadcast filtering: O(1) roomId comparison per client
-- Zero server configuration required for new rooms
-- Unlimited concurrent rooms supported
-
-### Benefits
-- Instant room creation (no setup required)
-- Complete privacy between rooms
-- Easy to share room links
-- Scalable architecture
-
-### Code Metrics
-- app.js: 373 lines (+20 from v1.4.1)
-- server.js: 93 lines (+9 from v1.4.1)
-- index.html: 68 lines (+1 from v1.4.1)
-- Total: 558 lines (+30 from v1.4.1)
-
-## [1.4.1] - 2025-11-13 - Hot Reload for Development
-
-### Added
-- Hot reload support via nodemon for development workflow
-- nodemon.json configuration file (watches server.js)
-- npm run dev script for development mode with auto-restart
-
-### Changed
-- Updated package.json with nodemon devDependency
-- Enhanced deployment documentation with dev workflow
-- Development server automatically restarts on file changes
-
-### Technical
-- Nodemon watches server.js for changes only
-- Production workflow unchanged (npm start)
-- Development workflow: npm run dev
-- Configuration: nodemon.json (5 lines)
-
-### Code Metrics
-- package.json: 19 lines (+3 for devDependencies)
-- nodemon.json: 5 lines (new file)
-- Total: 509 lines (+5 from v1.4.0)
-
-## [1.4.0] - 2025-11-13 - Opus Codec via WebCodecs API
-
-### Changed
-- Replaced Int16 PCM compression with Opus codec
-- Implemented AudioEncoder with Opus (24kbps bitrate, mono, 48kHz)
-- Implemented AudioDecoder per user for Opus decoding
-- Bandwidth reduced from 192kbps (Int16) to 24kbps (Opus) - 87.5% improvement
-- Added audioEncoder and audioDecoders to state (17 properties total)
-- Updated audio module with initEncoder() and createDecoder() methods
-- Modified setupRecording() to use AudioEncoder with AudioData format
-- Modified handleChunk() to use AudioDecoder with EncodedAudioChunk
-- Updated replay() to use dedicated AudioDecoder for stored Opus audio
-
-### Technical
-- Uses native browser WebCodecs API (no external dependencies)
-- Opus encoding/decoding in separate threads (non-blocking)
-- Per-user decoder instances for concurrent playback
-- Automatic decoder initialization on speaker_joined
-- Replay creates synthetic decoder IDs for historical audio
-
-### Benefits
-- 93.75% bandwidth reduction (384kbps → 24kbps)
-- Superior voice quality compared to PCM
-- No WASM dependencies required
-- Native browser support (Chrome, Edge, Opera)
-- Lower latency with efficient codec
-
-### Code Metrics
-- app.js: 353 lines (+46)
-- server.js: 84 lines (unchanged)
-- index.html: 67 lines (unchanged)
-- Total: 504 lines (+30 from v1.3.0)
-- Zero external audio codec dependencies
-
-## [1.3.0] - 2025-11-13 - Audio Replay Feature
-
-### Added
-- Audio replay for last 50 messages with audio
-- `audioHistory` Map stores complete audio transmissions
-- `recordingAudio` Map captures audio during transmission
-- Replay buttons (▶ Replay) in message UI for messages with audio
-- `audio.replay(msgId)` function for playback of stored audio
-
-### Changed
-- Extended `state` object with audioHistory and recordingAudio Maps (15 properties total)
-- Modified `message.add()` to accept audio data and associate with messages
-- Updated `speaker_joined` handler to initialize audio recording
-- Updated `speaker_left` handler to save complete audio to history
-- Enhanced `audio_data` handler to store chunks during recording
-- UI messages now include unique IDs, hasAudio flag, userId, username
-- Message history auto-limits to 50 (FIFO), deletes old audio automatically
-- Server `speaker_left` broadcast now includes username
-
-### Code Metrics
-- app.js: 307 lines (+39)
-- server.js: 84 lines (unchanged)
-- index.html: 67 lines (+2)
-- package.json: 16 lines (unchanged)
-- Total: 474 lines (+41)
-- Zero regressions, all replay tests passing
-
-## [1.2.0] - 2025-11-04 - Code Cleanup & Testing
-
-### Changed
-- Removed `ui_controls` module (inlined into ui_events for simplicity)
-- Removed `ui_status` wrapper (inlined setStatus into ui object)
-- Optimized volume control logic (direct state update in event handler)
-- Reduced app.js from 277 to 268 lines (9 line reduction)
-
-### Testing
-- Created comprehensive test suite (60 tests, 100% pass rate)
-- Verified all module initialization
-- Tested audio compression/decompression (50% bandwidth savings confirmed)
-- Validated WebSocket communication
-- Confirmed message routing and handlers
-- Tested all UI elements and event handling
-- Verified state management and data structures
-
-### Documentation
-- Added TESTING.md with complete test report
-- All 60 tests documented with results
-- Performance metrics included
-- Audio compression validation shown
-
-### Metrics
-- **Total Lines: 433** (app 268 + server 84 + html 65 + package 16)
-- **Code Efficiency: Excellent** (minimal dependencies, maximum functionality)
-- **Test Coverage: 100%**
-- **Regressions: 0**
-
-## [1.1.0] - 2025-11-04 - Architecture Refactor
-
-### Changed
-- Refactored app.js from procedural to modular architecture
-- Introduced centralized `state` object for all application data
-- Reorganized into focused modules: config, ui, audio, message, network, ptt
-- Implemented handler-based message routing (extensible)
-- Improved code organization and separation of concerns
-- Simplified server.js with handler pattern (85 lines, down from 72)
-- Optimized HTML structure (66 lines, simplified CSS)
-- Made architecture forward-thinking and extension-ready
-
-### Benefits
-- **Scalability**: Easy to add rooms, channels, features
-- **Maintainability**: Clear module boundaries, single state object
-- **Extensibility**: Handler pattern for new message types
-- **Testability**: Debug console exposes all modules
-- **Performance**: Same efficient audio/network pipeline
-
-### Technical
-- Fixed variable declaration issue (audio module)
-- Updated HTML element IDs for consistency
-- Refactored UI rendering functions
-- Standardized CSS class names (item, item-header, item-meta)
-- Maintained all core functionality
-
-## [1.0.0] - 2025-11-04
-
-### Added
-- Initial release of Zellous PTT application
-- Push-to-Talk button with visual feedback
-- Web Audio API recording with Int16 compression
-- Real-time audio playback with buffer queue system
-- Audio pause/resume on PTT activation
-- WebSocket server for real-time communication
-- Active speakers list with live updates
-- Message history with timestamps
-- Connection status indicator
-- Volume control slider (0-100%)
-- Master volume management
-- User join/leave notifications
-- Full error handling and reconnection logic
-- Debug console access via window.zellousDebug
-- Responsive dark-themed UI (desktop and mobile)
-- Professional styling with smooth animations
