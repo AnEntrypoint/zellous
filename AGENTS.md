@@ -25,7 +25,7 @@ Static GH-Pages app under `docs/`. Protocol logic is **`wireweave`**, loaded fro
 
 The inline importmap injector in `docs/nostr-chat/index.html` maps the bare specifier `wireweave` to
 
-`https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@37418739a320537d26bb9908dba372691d22f2a2/src/index.js`
+`https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@2096f21199e47bcbd3baee2de40d12f8aa583a62/src/index.js`
 
 `docs/js/bridge/boot-status.js` does `await import('wireweave')` (its `loadProtocol()`, called from `docs/js/wireweave-bridge.js`), and the bridge calls `mod.createWireweave({...})`. `package.json` carries no `wireweave` entry.
 
