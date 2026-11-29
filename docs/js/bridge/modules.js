@@ -52,5 +52,6 @@ export function installModules(ww) {
     toast: (message, ms = 3000) => { if (window.ui && window.ui.showToast) window.ui.showToast(message, ms, 'error'); },
   });
   window.zModules = registry;
+  window.addEventListener('pagehide', registry.disposeModules);
   registry.installModules((initial) => signal(initial));
 }

@@ -1,8 +1,11 @@
+import { effect } from '@preact/signals';
 import { registerModule } from '../registry.js';
+import { reportFailure } from '../../failure.js';
 import { SOUNDS, playSoundboard } from '../../features/soundboard.js';
 import { createRadio } from '../../features/radio.js';
 
 const TOAST_MS = 3500;
+const EXPIRY_TICK_MS = 1500;
 
 registerModule({
   id: 'voice-rooms', kind: 'service',
@@ -15,6 +18,10 @@ registerModule({
     const soundPlay = ctx.signal('soundPlay', null);
     let watched = null;
     let toastTimer = null;
+    let occupantsKey = '{}';
+    let expiryTimer = null;
+    const startExpiryTick = () => { if (!expiryTimer) expiryTimer = setInterval(refresh, EXPIRY_TICK_MS); };
+    const stopExpiryTick = () => { clearInterval(expiryTimer); expiryTimer = null; };
 
     const voiceChannels = () => (state.channels || []).filter((c) => ctx.trait(c.type, 'voice'));
     const connectedName = () => (state.voiceConnected && state.voiceChannelName) || null;
@@ -32,7 +39,9 @@ registerModule({
         const list = rooms.occupants(serverId, c.name);
         if (list.length) next[c.id] = list.map((o) => ({ id: o.pubkey, name: occupantName(o), muted: o.muted, speaking: o.speaking }));
       }
-      if (JSON.stringify(next) !== JSON.stringify(occupants.value)) occupants.value = next;
+      const nextKey = JSON.stringify(next);
+      if (nextKey !== occupantsKey) { occupantsKey = nextKey; occupants.value = next; }
+      if (Object.keys(next).length) startExpiryTick(); else stopExpiryTick();
       const name = connectedName();
       const on = !!(name && rooms.radioOn(serverId, name));
       if (on !== radioOn.value) radioOn.value = on;
@@ -48,7 +57,7 @@ registerModule({
       const previous = watched && watched.split('|')[0];
       watched = key;
       if (previous && previous !== serverId) rooms.unwatch(previous);
-      if (serverId) rooms.watch(serverId, names).then(refresh);
+      if (serverId) rooms.watch(serverId, names).then(refresh).catch((e) => reportFailure('Could not watch voice rooms', e));
     };
 
     const showToast = (entry) => {
@@ -69,7 +78,8 @@ registerModule({
       refresh();
     });
 
-    setInterval(() => { watchServer(); refresh(); }, 700);
+    ctx.onDispose(effect(() => { void state.currentServerId; void state.channels; watchServer(); refresh(); }));
+    ctx.onDispose(stopExpiryTick);
 
     return {
       snapshot: () => ({ voiceOccupants: occupants.value, voiceRadioOn: radioOn.value, soundPlay: soundPlay.value }),

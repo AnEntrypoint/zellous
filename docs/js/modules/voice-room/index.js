@@ -1,3 +1,4 @@
+import { effect } from '@preact/signals';
 import { registerModule } from '../registry.js';
 
 const HOLD_KEY = 'Space';
@@ -65,18 +66,20 @@ registerModule({
     };
 
     let last = false;
-    setInterval(() => {
+    ctx.onDispose(effect(() => {
       const now = !!ctx.state.voiceConnected;
       if (now === last) return;
       last = now;
       if (now) onConnected(); else onDisconnected();
-    }, 250);
+    }));
 
-    document.addEventListener(MODE_EVENT, () => { if (connected) apply(); });
-    window.addEventListener('keydown', (e) => { if (!connected || e.code !== HOLD_KEY || e.repeat || typing(e.target)) return; e.preventDefault(); holdStart(); });
-    window.addEventListener('keyup', (e) => { if (e.code !== HOLD_KEY) return; holdEnd(); });
-    window.addEventListener('blur', holdEnd);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) holdEnd(); });
+    const listen = (target, type, fn) => { target.addEventListener(type, fn); ctx.onDispose(() => target.removeEventListener(type, fn)); };
+    listen(document, MODE_EVENT, () => { if (connected) apply(); });
+    listen(window, 'keydown', (e) => { if (!connected || e.code !== HOLD_KEY || e.repeat || typing(e.target)) return; e.preventDefault(); holdStart(); });
+    listen(window, 'keyup', (e) => { if (e.code !== HOLD_KEY) return; holdEnd(); });
+    listen(window, 'blur', holdEnd);
+    listen(document, 'visibilitychange', () => { if (document.hidden) holdEnd(); });
+    ctx.onDispose(() => { while (offs.length) { try { offs.pop()(); } catch { } } });
 
     return { actions: { pttStart: () => holdStart(), pttStop: () => holdEnd() } };
   },

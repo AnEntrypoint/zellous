@@ -139,8 +139,8 @@ registerModule({
         voiceThreadReplay: (seq) => { if (bound) { const c = clipById(seq); if (c) bound.thread.replay(c.id); } },
         voiceThreadSkip: () => { if (bound) bound.thread.skip(); },
         voiceThreadPause: () => { if (bound) bound.thread.pause(); },
-        voiceThreadVadProfile: (id) => { if (!PROFILE_IDS.includes(id)) return; profile.value = id; try { localStorage.setItem(PROFILE_KEY, id); } catch { } },
-        voiceThreadKeep: (on) => { settings.value = { ...settings.value, keep: !!on }; localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings.value)); if (bound) bound.setKeepClips(!!on); },
+        voiceThreadVadProfile: (id) => { if (!PROFILE_IDS.includes(id)) return; profile.value = id; try { localStorage.setItem(PROFILE_KEY, id); } catch (e) { reportFailure('Could not save the sensitivity profile', e); } },
+        voiceThreadKeep: (on) => { settings.value = { ...settings.value, keep: !!on }; try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings.value)); } catch (e) { reportFailure('Could not save the voice thread setting', e); } if (bound) bound.setKeepClips(!!on); },
       },
     };
   },

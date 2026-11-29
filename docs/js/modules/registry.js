@@ -3,6 +3,7 @@ const types = new Map();
 const builders = [];
 const signals = new Map();
 let context = null;
+const disposers = [];
 
 const need = (cond, id, message) => { if (!cond) throw new Error('module ' + id + ': ' + message); };
 const KINDS = ['channelType', 'serverType', 'settingsPane', 'surface', 'messageKind', 'popover', 'service'];
@@ -29,11 +30,18 @@ export function installModules(signalFactory) {
     if (typeof m.setup !== 'function' || m.installed) continue;
     const made = {};
     const own = (name, initial) => { const key = m.id + '.' + name; const sig = signalFactory(initial); signals.set(key, sig); made[name] = sig; return sig; };
-    const api = m.setup(Object.defineProperties({ signal: own, signals: made }, Object.getOwnPropertyDescriptors(context)));
+    const onDispose = (fn) => { disposers.push(fn); };
+    const api = m.setup(Object.defineProperties({ signal: own, signals: made, onDispose }, Object.getOwnPropertyDescriptors(context)));
     m.installed = true;
     if (api) builders.push({ id: m.id, snapshot: api.snapshot, actions: api.actions });
   }
 }
+
+export const disposeModules = () => {
+  while (disposers.length) {
+    try { disposers.pop()(); } catch (e) { console.warn('module dispose failed', e); }
+  }
+};
 
 export const moduleSignalList = () => [...signals.values()];
 export const getContext = () => context;
