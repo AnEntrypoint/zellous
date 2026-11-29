@@ -27,3 +27,4 @@ runs/
 .gm/long-gap-retry-state
 .gm/mutables.yml
 .gm/scan-deps-stamp.json
+.ship/

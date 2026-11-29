@@ -10,6 +10,10 @@ SHIP_GIT_EMAIL=${SHIP_GIT_EMAIL:-$(git config user.email || true)}
 SHIP_ADD_ZELLOUS=${SHIP_ADD_ZELLOUS:-}
 SHIP_ADD_DESIGN=${SHIP_ADD_DESIGN:-}
 G="git -c user.name=$SHIP_GIT_NAME -c user.email=$SHIP_GIT_EMAIL"
+G_ARGS="-c user.name=$SHIP_GIT_NAME -c user.email=$SHIP_GIT_EMAIL"
+T0=$(date +%s)
+TLAST=$T0
+stamp() { local now; now=$(date +%s); echo "TIMING $1 $((now - TLAST)) s (total $((now - T0)) s)"; TLAST=$now; }
 refuse_unexpected_untracked() {
   local dir=$1 allowed=$2 f stray=""
   while IFS= read -r f; do
@@ -32,12 +36,21 @@ refuse_unexpected_untracked "$ZELLOUS" "$SHIP_ADD_ZELLOUS"
 refuse_unexpected_untracked "$DESIGN" "$SHIP_ADD_DESIGN"
 (cd "$ZELLOUS" && node "$HERE/pin-check.mjs") || { echo "SHIP BLOCKED: wireweave or design pin differs between files"; exit 1; }
 bash "$HERE/lint.sh" || { echo "SHIP BLOCKED: undefined names"; exit 1; }
-(cd "$ZELLOUS" && node "$HERE/kinds.mjs") || { echo "SHIP BLOCKED: a message kind failed to render locally"; exit 1; }
-(cd "$ZELLOUS" && node "$HERE/isolation.mjs") || { echo "SHIP BLOCKED: server isolation failed"; exit 1; }
-(cd "$ZELLOUS" && node "$HERE/redraw.mjs") || { echo "SHIP BLOCKED: redraw budget exceeded"; exit 1; }
-(cd "$ZELLOUS" && node "$HERE/roundtrip.mjs") || { echo "SHIP BLOCKED: server round trip failed"; exit 1; }
-(cd "$ZELLOUS" && node "$HERE/sweep.mjs") || { echo "SHIP BLOCKED: a cancel path failed"; exit 1; }
+if [ "${SHIP_LOCAL_WITNESS:-0}" = 1 ]; then
+  for w in kinds isolation redraw roundtrip sweep; do
+    (cd "$ZELLOUS" && node "$HERE/$w.mjs") || { echo "SHIP BLOCKED: local witness $w failed"; exit 1; }
+  done
+  stamp local-witnesses
+fi
 (cd "$ZELLOUS" && node "$HERE/vendor-manifest.mjs") || { echo "SHIP BLOCKED: docs/vendor differs from scripts/ship/vendor.sha256"; exit 1; }
+stamp static-gates
+if [ "${SHIP_PUSH:-1}" = 0 ]; then
+  if [ -n "$(git -C "$DESIGN" status --short)" ]; then stage_named "$DESIGN" "$SHIP_ADD_DESIGN"; git -C "$DESIGN" $G_ARGS commit -q -m "$MSG"; fi
+  stage_named "$ZELLOUS" "$SHIP_ADD_ZELLOUS"
+  if ! git -C "$ZELLOUS" diff --cached --quiet; then git -C "$ZELLOUS" $G_ARGS commit -q -m "$MSG"; fi
+  echo "COMMITTED (not pushed; the next ship without SHIP_PUSH=0 pushes every commit in one go)"
+  exit 0
+fi
 cd "$DESIGN"
 if [ -n "$(git status --short)" ]; then stage_named "$DESIGN" "$SHIP_ADD_DESIGN"; $G commit -q -m "$MSG"; fi
 git push origin HEAD:main
@@ -52,24 +65,19 @@ wait200 https://cdn.jsdelivr.net/gh/AnEntrypoint/design@$FULL/dist/247420.js
 wait200 https://cdn.jsdelivr.net/gh/AnEntrypoint/design@$FULL/dist/247420.css
 wait200 https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@$WW/src/index.js
 echo GUARD_OK
+stamp design-push-and-jsdelivr-wait
 node "$HERE/pin.mjs" "$FULL"
+stamp pin
 stage_named "$ZELLOUS" "$SHIP_ADD_ZELLOUS"
 if ! git diff --cached --quiet; then $G commit -q -m "$MSG"; fi
 git push origin main
 PUSHED=$(git rev-parse HEAD)
 [ "$($TO git ls-remote origin main | cut -f1)" = "$PUSHED" ] || { echo "SHIP BLOCKED: origin main is not $PUSHED after the push"; exit 1; }
 echo "PUSHED $PUSHED"
+stamp push
 WANT_WW=$(grep -o 'wireweave@[0-9a-f]\{40\}' docs/nostr-chat/index.html | sed -n 1p | cut -d@ -f2)
-run_succeeded() { N=$($TO gh run list --workflow gh-pages.yml --commit "$PUSHED" --json conclusion --jq '[.[] | select(.conclusion == "success")] | length' 2>/dev/null); [ "${N:-0}" -ge 1 ]; }
-deployed() { run_succeeded || return 1; P=$($CURL "https://anentrypoint.github.io/zellous/nostr-chat/?cb=$(date +%s%N)"); [ "$(echo "$P" | grep -o 'design@[0-9a-f]\{40\}' | sed -n 1p | cut -d@ -f2)" = "$FULL" ] && [ "$(echo "$P" | grep -o 'wireweave@[0-9a-f]\{40\}' | sed -n 1p | cut -d@ -f2)" = "$WANT_WW" ]; }
-redispatch() { $TO gh workflow run gh-pages.yml --ref main -f attempt=2 >/dev/null 2>&1 && echo "re-dispatched attempt=2"; }
-RUN_FAILED=0
-poll() { for i in $(seq 1 $1); do deployed && echo "DEPLOYED $i (pages run for $PUSHED succeeded)" && return 0; if [ $((i % 4)) = 0 ] && [ "$RUN_FAILED" = 0 ]; then C=$($TO gh run list --limit 3 --json headSha,conclusion --jq "[.[] | select(.headSha == \"$PUSHED\" and .conclusion == \"failure\")] | length" 2>/dev/null); if [ "${C:-0}" -ge 1 ]; then echo "run for $PUSHED failed"; RUN_FAILED=1; redispatch; fi; fi; sleep 8; done; return 1; }
-if ! poll 60; then
-  echo "NOT DEPLOYED after 60 polls: $($TO gh run list --limit 1 --json status,conclusion,databaseId --jq '.[0] | "\(.status)/\(.conclusion)/\(.databaseId)"')"
-  [ "$RUN_FAILED" = 0 ] && redispatch
-  poll 60 || { echo "DEPLOY FAILED"; exit 1; }
-fi
-echo LIVE_PINS_MATCH design=$FULL wireweave=$WANT_WW
-echo DESIGN=$FULL
-node "$HERE/live.mjs" || { echo "LIVE CHECK FAILED"; exit 1; }
+case "${SHIP_WATCH:-detached}" in
+  none) echo "WATCH_NOT_STARTED run: bash scripts/ship/watch.sh $PUSHED $FULL $WANT_WW" ;;
+  foreground) bash "$HERE/watch.sh" "$PUSHED" "$FULL" "$WANT_WW" ;;
+  *) RES=$(bash "$HERE/watch.sh" --detach "$PUSHED" "$FULL" "$WANT_WW"); echo "WATCH_STARTED result file: $RES" ;;
+esac

@@ -1,5 +1,15 @@
 # Runbook
 
+## Shipping: push now, verify in the background
+
+`sh scripts/ship/ship.sh "<message citing ledger N>"` runs the static gates (pin consistency, lint, vendor manifest: about 5 s), pushes design when it changed, waits for jsdelivr to serve the pinned SHAs, rewrites the pins, pushes zellous and then **starts `scripts/ship/watch.sh` detached and returns**. The browser witnesses (`kinds`, `isolation`, `redraw`, `roundtrip`, `sweep`) are not run locally any more: the `witness` job of `.github/workflows/gh-pages.yml` runs them before the deploy, so a failing witness blocks the deploy and is read from the watch result.
+
+- **The result file** is `.ship/<sha7>.result` (gitignored; `SHIP_RESULTS` moves it). `watch.sh` appends timestamped lines (CI run states, then the deployed page pins, then the `live.mjs` boot check) and ends with `RESULT OK`, `RESULT SUPERSEDED` (a newer push cancelled this run; that push's own watch verifies the newer head; exit 0) or `RESULT FAIL` (exit 1) with the failed jobs, failed steps and the tail of the failed log. Read it with `cat .ship/<sha7>.result`; the process runs `setsid nohup` and survives the terminal.
+- **Start the next change immediately.** The watch reads only the pushed SHA and the deployed page, never the working tree.
+- **Batch independent changes.** `SHIP_PUSH=0 sh scripts/ship/ship.sh "<message>"` runs the static gates and commits (design and zellous) without pushing or pinning; commit as many independent changes as you like that way, then one plain `sh scripts/ship/ship.sh "<message>"` pushes every commit together and starts a single CI run and watch. Changes that depend on each other's verified result belong in separate pushes.
+- **Options.** `SHIP_WATCH=none` pushes and prints the `watch.sh` command instead of starting it (run it yourself as a background task); `SHIP_WATCH=foreground` waits like the old flow; `SHIP_LOCAL_WITNESS=1` runs the five browser witnesses locally before pushing (about 7 minutes: kinds 13 s, isolation 87 s, redraw 89 s, roundtrip 3 s, sweep 219 s).
+- **Reading a FAIL.** The failed job name says which gate: `check` (pins, vendor manifest, lint), `witness` (the step name is the script), `build-and-deploy`. Fix forward in a new change and ship again, or revert; `main` carries the failed commit but the Pages site still serves the last good deploy, because deploy `needs` check and witness.
+
 Operator procedures for the ship gate and the Pages deploy. The gate itself is described in `AGENTS.md` (Ship gate).
 
 ## A ship stopped

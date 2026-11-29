@@ -1,0 +1,67 @@
+[ -n "${BASH_VERSION:-}" ] || exec bash "$0" "$@"
+set -uo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd)
+ZELLOUS=$(cd "$HERE/../.." && pwd)
+DETACH=0
+if [ "${1:-}" = --detach ]; then DETACH=1; shift; fi
+SHA=${1:?usage: watch.sh [--detach] <pushed sha> <design sha> <wireweave sha>}
+DESIGN=${2:?}
+WW=${3:?}
+OUT_DIR=${SHIP_RESULTS:-$ZELLOUS/.ship}
+mkdir -p "$OUT_DIR"
+OUT="$OUT_DIR/${SHA:0:7}.result"
+if [ "$DETACH" = 1 ]; then
+  : > "$OUT"
+  setsid nohup bash "$0" "$SHA" "$DESIGN" "$WW" > /dev/null 2>&1 < /dev/null &
+  echo "$OUT"
+  exit 0
+fi
+: > "$OUT"
+START=$(date +%s)
+log() { echo "$(date -u +%H:%M:%S) $*" >> "$OUT"; }
+finish() {
+  log "RESULT $1 elapsed=$(( $(date +%s) - START ))s"
+  [ "$1" = OK ] || [ "$1" = SUPERSEDED ]
+  exit $?
+}
+TO="timeout 60"
+CURL="curl -s --max-time 20"
+cd "$ZELLOUS"
+log "watching $SHA design=${DESIGN:0:7} wireweave=${WW:0:7}"
+RUN_OK=0
+LAST_STATE=""
+for i in $(seq 1 270); do
+  RUNS=$($TO gh run list --workflow gh-pages.yml --commit "$SHA" --json databaseId,status,conclusion --jq '.[]|[.databaseId,.status,(.conclusion//"")]|@tsv' 2>/dev/null)
+  if [ -n "$RUNS" ]; then
+    STATE=$(echo "$RUNS" | tr '\t\n' ' ')
+    if [ "$STATE" != "$LAST_STATE" ]; then log "runs: $STATE"; LAST_STATE=$STATE; fi
+    if echo "$RUNS" | awk -F'\t' '$3=="success"{f=1} END{exit !f}'; then RUN_OK=1; break; fi
+    if ! echo "$RUNS" | awk -F'\t' '$2!="completed"{f=1} END{exit !f}'; then
+      HEAD_NOW=$($TO git ls-remote origin main | cut -f1)
+      if [ "$HEAD_NOW" != "$SHA" ]; then log "a newer push (${HEAD_NOW:0:7}) superseded this one; its own watch verifies it"; finish SUPERSEDED; fi
+      ID=$(echo "$RUNS" | head -1 | cut -f1)
+      log "failed jobs and steps:"
+      $TO gh run view "$ID" --json jobs --jq '.jobs[]|select(.conclusion!="success")|"  "+.name+": "+.conclusion+" steps failed: "+([.steps[]|select(.conclusion=="failure")|.name]|join(", "))' >> "$OUT" 2>&1
+      log "log tail:"
+      $TO gh run view "$ID" --log-failed 2>&1 | tail -40 >> "$OUT"
+      finish FAIL
+    fi
+  fi
+  sleep 8
+done
+[ "$RUN_OK" = 1 ] || { log "no successful pages run for $SHA after 36 minutes"; finish FAIL; }
+log "CI check, witness and deploy succeeded"
+OK_PINS=0
+for i in $(seq 1 40); do
+  P=$($CURL "https://anentrypoint.github.io/zellous/nostr-chat/?cb=$(date +%s%N)")
+  D=$(echo "$P" | grep -o 'design@[0-9a-f]\{40\}' | sed -n 1p | cut -d@ -f2)
+  W=$(echo "$P" | grep -o 'wireweave@[0-9a-f]\{40\}' | sed -n 1p | cut -d@ -f2)
+  if [ "$D" = "$DESIGN" ] && [ "$W" = "$WW" ]; then OK_PINS=1; break; fi
+  sleep 8
+done
+[ "$OK_PINS" = 1 ] || { log "deployed page pins do not match (design ${D:-none} wireweave ${W:-none})"; finish FAIL; }
+log "LIVE_PINS_MATCH design=$DESIGN wireweave=$WW"
+LIVE=$(timeout 150 node "$HERE/live.mjs" 2>&1 | tail -3)
+log "$LIVE"
+echo "$LIVE" | grep -q '"ready":true' && echo "$LIVE" | grep -q '"errs":\[\]' || finish FAIL
+finish OK
