@@ -342,3 +342,46 @@ export const unionCoverage = (segmentSamples, sourceSamples) => {
   }
   return { missingVoicedMs: Math.round(missingFrames * HOP_MS), missingRuns, repeatedVoicedMs: Math.round(repeatedFrames * HOP_MS), repeatedRuns, startMs: first * HOP_MS, endMs: last * HOP_MS };
 };
+
+const CONFIRM_CONTEXT = 1280;
+const CONFIRM_SEARCH = 24000;
+const CONFIRM_CONTEXT_CORRELATION = 0.5;
+const CONFIRM_GAP_CORRELATION = 0.85;
+const CONFIRM_GAP_SEARCH = 800;
+const CONFIRM_RMS_RATIO = [0.7, 1.4];
+
+const rmsOf = (x) => { let e = 0; for (let i = 0; i < x.length; i++) e += x[i] * x[i]; return Math.sqrt(e / Math.max(1, x.length)); };
+
+const bestCorrelation = (ref, hay, fromLag, toLag) => {
+  let refEnergy = 0;
+  for (let i = 0; i < ref.length; i++) refEnergy += ref[i] * ref[i];
+  let best = { c: -1, lag: 0 };
+  for (let lag = Math.max(0, fromLag); lag <= toLag && lag + ref.length <= hay.length; lag++) {
+    let dot = 0;
+    let energy = 0;
+    for (let i = 0; i < ref.length; i += 2) { const v = hay[lag + i]; dot += v * ref[i]; energy += v * v; }
+    const c = dot / Math.sqrt((energy * refEnergy) / 2 + 1e-9);
+    if (c > best.c) best = { c, lag };
+  }
+  return best;
+};
+
+export const missingRunPresent = (heard, source, one, [fromMs, toMs]) => {
+  const g0 = Math.round(fromMs * 16);
+  const g1 = Math.round(toMs * 16);
+  const frame = Math.round(fromMs / HOP_MS);
+  const hit = one.path.reduce((best, [i, j]) => (best === null || Math.abs(j - frame) < Math.abs(best[1] - frame) ? [i, j] : best), null);
+  if (!hit) return false;
+  const centre = hit[0] * HOP - (hit[1] - frame) * HOP;
+  const ctxFrom = Math.max(0, g0 - CONFIRM_CONTEXT);
+  const ref = source.subarray(ctxFrom, Math.min(source.length, g1 + CONFIRM_CONTEXT));
+  const expected = centre - (g0 - ctxFrom);
+  const ctx = bestCorrelation(ref, heard, expected - CONFIRM_SEARCH, expected + CONFIRM_SEARCH);
+  if (ctx.c < CONFIRM_CONTEXT_CORRELATION) return false;
+  const gapAt = ctx.lag + (g0 - ctxFrom);
+  const inSource = source.subarray(g0, g1);
+  const local = bestCorrelation(inSource, heard, gapAt - CONFIRM_GAP_SEARCH, gapAt + CONFIRM_GAP_SEARCH);
+  if (local.c < CONFIRM_GAP_CORRELATION) return false;
+  const ratio = rmsOf(heard.subarray(local.lag, local.lag + inSource.length)) / Math.max(1e-9, rmsOf(inSource));
+  return ratio >= CONFIRM_RMS_RATIO[0] && ratio <= CONFIRM_RMS_RATIO[1];
+};

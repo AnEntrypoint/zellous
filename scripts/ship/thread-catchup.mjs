@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { align, features, medianF0, toRate16k, unionCoverage, HOP, HOP_MS } from './thread-catchup-align.mjs';
+import { align, features, medianF0, toRate16k, unionCoverage, missingRunPresent, HOP, HOP_MS } from './thread-catchup-align.mjs';
 
 const require = createRequire(new URL('../../package.json', import.meta.url));
 const { chromium } = require('playwright');
@@ -521,6 +521,7 @@ const runInPage = async ({ sources, rate, own, endSpeakMs, minRunMs, maxRunMs, p
     const page = await (await browser.newContext()).newPage();
     page.setDefaultTimeout(0);
     page.on('pageerror', (e) => console.log('      pageerror', e.message));
+    if (process.env.LOCK_RATE) await page.addInitScript((r) => { window.__lockedRate = r; }, Number(process.env.LOCK_RATE));
     await page.addInitScript(captureInit);
     await page.goto('http://127.0.0.1:' + PORT + '/');
     for (const [key, samples] of Object.entries(sources)) {
@@ -609,6 +610,7 @@ const runInPage = async ({ sources, rate, own, endSpeakMs, minRunMs, maxRunMs, p
     const result = await page.evaluate(() => JSON.stringify(window.__run));
     const dump = await fetchCapture(page);
     fs.writeFileSync(path.join(WORK, 'in-page-capture.json'), dump);
+    fs.writeFileSync(path.join(WORK, 'in-page-planned.json'), await page.evaluate(() => window.__plannedDump()));
     const capture = decodeCapture(dump);
     fs.writeFileSync(path.join(WORK, 'in-page-run.json'), result);
     const metricsEnd = await metricsNow();
@@ -813,7 +815,12 @@ const scenarios = {
       if (process.env.DEBUG_SEGS) for (const seg of segs) { const one = align(seg.samples, sources[k]); console.log('      seg ' + k + ' ' + (seg.live ? 'live' : 'clip') + ' start ' + Math.round(seg.start - run.timeline[0].at) + ' dur ' + frameMs(seg.samples.length) + ' source ' + Math.round(one.startMs) + '..' + Math.round(one.endMs) + ' cost ' + one.meanVoicedCost.toFixed(2)); }
       const rawUnion = unionCoverage(segs.map((seg) => seg.samples), sources[k]);
       const net = netMissing(rawUnion.missingRuns, floors[k]);
-      const r = { ...rawUnion, missingRuns: net.runs, missingVoicedMs: net.ms };
+      const spanOf = new Map(segs.map((seg) => [seg, align(seg.samples, sources[k])]));
+      const present = (run) => segs.some((seg) => { const one = spanOf.get(seg); return seg.rate === 1 && one.startMs - 100 <= run[0] && one.endMs + 100 >= run[1] && missingRunPresent(seg.samples, sources[k], one, run); });
+      const confirmedRuns = net.runs.filter((run) => !present(run));
+      const confirmedMs = confirmedRuns.reduce((n, [x, y]) => n + (y - x) + 10, 0);
+      console.log('      speaker ' + k + ' MISSING_RAW ' + net.ms + ' ms ' + JSON.stringify(net.runs) + ' CONFIRMED_MISSING ' + confirmedMs + ' ms ' + JSON.stringify(confirmedRuns));
+      const r = { ...rawUnion, missingRuns: confirmedRuns, missingVoicedMs: confirmedMs };
       if (process.env.SCATTER) {
         const planned = (run.planned?.stretches || []).map((p) => ({ p, one: align(p.samples, sources[k]) })).filter((x) => x.one.meanVoicedCost < 3 && x.one.meanVoicedCost !== Infinity);
         const own = segs.filter((s) => s.live)[0];
@@ -887,6 +894,7 @@ const scenarios = {
     const b = speech(20, 40);
     const sources = { 'spk-a': toRate16k(a, RATE), 'spk-b': toRate16k(b, RATE) };
     const keys = Object.keys(sources);
+    for (const k of keys) fs.writeFileSync(path.join(WORK, 'two-' + k + '.f32'), Buffer.from(sources[k].buffer, sources[k].byteOffset, sources[k].byteLength));
     const result = await runInPage({ sources, rate: 16000, own: process.env.TWO_OWN ? JSON.parse(process.env.TWO_OWN) : [[8000, 13000], [15600, 17600]], endSpeakMs: 20000, minRunMs: 21500, maxRunMs: 90000 });
     const sum = summariseRun(result, keys);
     const segments = audibleSegments(result.capture);
