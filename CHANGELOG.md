@@ -1,7 +1,42 @@
-The entries from `2026-08-25` down were written by hand per fix. Everything above them is generated from the git log (`git log --since=2026-08-26`, through `dd74f41`, newest first, one line per commit, subjects verbatim). Bookkeeping commits named `docs: ledger N ship result` (2 of them) are left out; the witnesses and results for each change are in `docs/PENDING_VALIDATION.md` by ledger number.
+The entries from `2026-08-25` down were written by hand per fix. Everything above them is generated from the git log (`git log --since=2026-08-26`, through the newest entry below (regenerated on 2026-11-29), newest first, one line per commit, subjects verbatim). Bookkeeping commits named `docs: ledger N ship result` (2 of them) are left out; the witnesses and results for each change are in `docs/PENDING_VALIDATION.md` by ledger number.
 
 ## November 2026
 
+- `9575322` ledger 298: parity-zel flush change reverted, text-channel regression measured
+- `d6b2500` Revert "tooling: parity-zel sends events and waits for every relay OK instead of a fixed 600 ms (audit item l)"
+- `2aec03c` tooling: prepush counts the ledger the same way on both sides (a trailing blank line was read as a shrink)
+- `5891c2a` tooling: parity-zel sends events and waits for every relay OK instead of a fixed 600 ms (audit item l)
+- `4aeff21` ledger: matrix witness timing recorded (ledger 297)
+- `327de4d` ci: the witness job runs as five parallel matrix legs (kinds and roundtrip, isolation, redraw, sweep desktop, sweep mobile), ship timing recorded (ledger 297)
+- `fc5bad9` ship: push returns after the static gates, watch.sh follows CI, the deployed pins and the live check in the background and writes .ship/<sha7>.result, SHIP_PUSH=0 batches commits, docs and measurements (ledger 296)
+- `653a3a0` deps: eslint 10.16.0 (lint gate unchanged, red check recorded), audit findings and the rejected kysely override recorded, relay deployed witness recorded (ledger 295)
+- `538f217` relays: default set is primal, snort.social, nostr.net and sathoarder (wireweave 880cbf2), saved lists equal to an old default migrate and user lists stay, relay-down.mjs witness (ledger 294)
+- `ac5dc29` deps: playwright 1.65.1 and xstate 5.33.4 (vendored module graph re-fetched), preact 11 left out with the reason recorded (ledger 293)
+- `2018fbd` wireweave '4b2fa84': voice.js election, hold-over, segment framing and speaker activity as pure modules, hub-election.mjs witness (38 checks), CI and passphrase results recorded (ledger 292)
+- `f116fa6` security: opt-in NIP-49 passphrase protection of the local secret key (wireweave 255f35b, design pane, unlock dialog, migration of stored identities), key-protect.mjs witness, ledger 291
+- `f81492a` ci: a witness job runs the browser witnesses (kinds, isolation, redraw, roundtrip, sweep) before deploy; wireweave scratch scripts removed (ledger 290)
+- `d613931` docs: account-relays witnessed on Node 22 (ACCOUNT_RELAYS_OK), game-3 search recorded, runbook procedure (ledger 289)
+- `e0263b4` docs and tooling: AGENTS.md 308 to 135 lines (caveats, kit and modules to docs/notes, procedures to docs/RUNBOOK.md), account-rig on rig.mjs, parity and account-relays prerequisites recorded, ledger 288
+- `ff168e4` wireweave '5cd114d': subscribers that finished on the first relay's EOSE wait for all connected relays (pool.eoseFromAll), ledger 287
+- `a3400f0` ledger 286: voice thread ring-start anchor and queued-mute change not shipped, worse than the 283 baseline
+- `061f1fb` profiles: wireweave 2096f21 waits for every open relay before recording a profile miss (names held by one relay no longer stay npub), the no-op profilesVersion read removed, ledger 285 corrected
+- `ea1c24b` discover: the listing author name re-renders when the profile arrives (snapshot reads profilesVersion), stage 9 live witness recorded (ledger 285)
+- `842367e` tooling: voice-room.mjs and thread-catchup.mjs split into rig and scenario files, last WebSocket remaps moved to rig.mjs, stage 9 witness recorded (ledger 284)
+- `96de063` ledger: replace the merge conflict marker lines around entries 282 and 283
+- `514e7fb` voice thread: splice shift validation, wireweave 3741873 pinned (ledger 283)
+- `fb2d20d` docs and gate: AGENTS.md split (voice and ship gate reference moved to docs/notes, 515 to 308 lines), ledger entries 1 to 187 archived with prepush.sh reading both files, gm run state untracked, workflow permissions per job, ledger 282 (audit 4, 6, 13)
+- `b34b41c` tooling: scripts/ship/rig.mjs holds the launch options, dev server spawn and WebSocket remap that eleven ship scripts copied, orphaned audit-probe.mjs removed (audit 14)
+- `17a4fd3` voice modules: effects and disposers instead of 250 and 700 ms polls, watch failures reported, guarded setting writes (audit 11); lint gate: whole design src, no-global-assign, process and Buffer only in the two Node files (audit 12)
+- `760f774` voice: window.lk alias and the dead window.nostrVoiceSfu removed, scripts use window.nostrVoice, wireweave drops the unused rttMatrix and rttScores presence field (audit 10)
+- `ac540fb` tooling and docs: flatspace pinned as a devDependency and Node 22 for the deploy build, stale fetch-vendor.js removed, pin.mjs fetch timeout, ship git identity from git config, README links the signer note, docs/RUNBOOK.md (audit 5, 13, 15, part of 4)
+- `c58245a` ship gate: timeouts and fail-fast on the design checkout with a rollback hint, pin-check.mjs, a CI check job (pins, vendor manifest, lint at the pinned design and wireweave SHAs) that the Pages deploy waits for, AGENTS.md contradictions fixed (audit 1 to 3)
+- `029da15` voice: PTT release always ends the hold, voice thread restores the shared session on leave and reports a failed disconnect, one audio element per remote peer (audit 7 to 9)
+- `31e2072` client: bridged messages show the per-server name and avatar from the zdb-name and zdb-avatar tags (wireweave 9608f42), AGENTS.md field note
+- `392340b` tooling: thread-catchup verifies reported gaps by direct correlation (missingRunPresent), two honours LOCK_RATE, ledger 281
+- `57537b0` tooling: thread-catchup scatter diagnostics (SCATTER, TWO_OWN, planned stretch dump), ledger 280 root-cause measurements
+- `15d76f9` tooling: parity boot waits for the relay connection before the first screen, ledger 279
+- `6d37de1` docs: ledger 277 and 278 ship result
+- `dfa9423` tooling: ship scripts poll state instead of fixed sleeps (wait-for.mjs), parity voice-room waits for the local join, stale docs fixed, CHANGELOG regenerated, ledger 277 and 278
 - `ee2cd1c` tooling: design pin and integrity for the landing and app, pinned dev dependencies and lockfile, strict ship.sh, widened lint, vendor manifest, rippleui removed, ledger 276
 - `982bb19` refactor: one dialog helper for every zellous modal with role and name, inline styles and important overrides removed, dead legacy overlays deleted, deploy poll waits for the pages run, ledger 275
 - `2783cc9` refactor: comments removed from the landing, state, stylesheet and server modal scripts split under 200 lines, docs/js grouped into ui, legacy, features and state, dead roles.js removed, ledger 274
