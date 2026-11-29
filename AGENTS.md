@@ -25,7 +25,7 @@ Static GH-Pages app under `docs/`. Protocol logic is **`wireweave`**, loaded fro
 
 The inline importmap injector in `docs/nostr-chat/index.html` maps the bare specifier `wireweave` to
 
-`https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@bc1755613b87b7741b6bc44e2b0769bee434b027/src/index.js`
+`https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@9608f42bde55f65117d2a20366d5e95608a8f43b/src/index.js`
 
 `docs/js/bridge/boot-status.js` does `await import('wireweave')` (its `loadProtocol()`, called from `docs/js/wireweave-bridge.js`), and the bridge calls `mod.createWireweave({...})`. `package.json` carries no `wireweave` entry.
 
@@ -343,6 +343,7 @@ Code: wireweave `src/voice.js` (`_sfu*`, `_onPresence`, `_sfuRelayAll`). Rooms o
   - It applies to the bridge's own analyzer key, which is the stream key when the bridge is the hub (the `stableRelay` case); a bridge that is not the hub reaches other peers merged into the hub's stream and cannot be told apart.
   - Witness: bridge+stable browser R speaking at 0.275 peak heard by T; T's `anyRemoteSpeaking` false and `requestTransmit` live with the track enabled; unflagged control: true, queued, track disabled.
 - Presence extension (ledger 269): the `zellous-voice` presence event carries a tag `['s', serverId]` and, while transmitting, `speaking: true` (published on change, at most every 1.5 s). `voice-rooms` `occupants()` adds `speaking` (fresh under 6 s) for the rail before join; `watchCounts` and `voiceCount` give Discover a per-server count from one `#s` REQ (zellous `servers-discovery` module sets `voiceCount` on each listing; design `game3-discovery.js` prints `N in voice`). Only peers on this wireweave publish the tag, so older clients are not counted.
+- Bridged message identity (wireweave 9608f42): a Discord-origin kind 42 carries `['t','zdb-bridge']`, `['zdb-name', <per-guild display name>]` (legacy fallback: `t zdb-user:<encoded name>`) and `['zdb-avatar', <https image url>]`. wireweave `chat.js` `_noteBridgeIdentity` writes them into `chat.profiles` for the event's pubkey (newest `created_at` wins, an `http` or non-image url is dropped by `safeImageUrl`) and a later kind 0 for that pubkey does not override them, so `resolveProfile` names and `avatarOf` avatars every surface (messages, members, rail). Only the author's own pubkey is affected.
 - Hub loss is detected four ways: presence `leave`, hub silence, the hub connection `disconnected` for 3 s, or the connection closed or failed.
   - Hub silence (wireweave `src/hub-liveness.js`, `_sfuWatchdog` every 500 ms) is no heartbeat on the data channel (hub pings 1 s) and no growth of the hub connection's `transport.bytesReceived` (sampled each tick through `getStats`, so media and ICE consent traffic keep a hub with a busy main thread alive) for max(4 s, 3 times the recent largest gap between evidence, ceiling 8 s).
   - A watchdog tick later than 2.5 s means this peer's own main thread was blocked, so the check is skipped for 1.5 s. A hub within that silence budget is not pruned for stale presence either. The hub is then marked suspect (excluded until it publishes a newer heartbeat) and the peer re-elects at once. A hub with no connection after 10 s of being elected is treated as lost too.

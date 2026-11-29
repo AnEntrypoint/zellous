@@ -55,7 +55,7 @@ tradeoffs, disclosed here rather than left implicit:
   UI and publishes directly against the relay's own event-rate limits.
 - **The protocol layer and UI kit are loaded live from jsdelivr's GitHub CDN,
   with no vendored copy and no submodule.** wireweave is pinned to commit
-  `bc1755613b87b7741b6bc44e2b0769bee434b027` (`cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@<sha>`),
+  `9608f42bde55f65117d2a20366d5e95608a8f43b` (`cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@<sha>`),
   so a wireweave push does not change this app until the pin is bumped. The UI kit
   (`cdn.jsdelivr.net/gh/AnEntrypoint/design@<sha>`) is pinned the same way, in the app page,
   the landing page and the landing build, each with a subresource integrity hash, so a
@@ -99,7 +99,7 @@ Static site — `docs/` directory served via GitHub Pages. Full details (includi
 - `docs/nostr-chat/index.html` — app entry point
 - `docs/js/` — first-party client modules: feature logic (chat, voice, auth, files, queue, ...) plus `wireweave-bridge.js`, which wires the protocol layer to `window.*` globals, and `nostr-adapter.js`, which adapts app state to the UI layer
 - `docs/js/state.js` — shared Preact-signals state module
-- The real Nostr/voice protocol implementation (events, relay pool, auth, channels, roles, voice signaling) lives in the `wireweave` package, loaded live from `https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@bc1755613b87b7741b6bc44e2b0769bee434b027/src/index.js` (a pinned commit; see `AGENTS.md`) — no local vendored copy
+- The real Nostr/voice protocol implementation (events, relay pool, auth, channels, roles, voice signaling) lives in the `wireweave` package, loaded live from `https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@9608f42bde55f65117d2a20366d5e95608a8f43b/src/index.js` (a pinned commit; see `AGENTS.md`) — no local vendored copy
 - The entire chat/community UI (`mountCommunityApp`) is owned by the `anentrypoint-design` SDK and loaded live from jsdelivr's GitHub CDN at a pinned commit with integrity hashes (`https://cdn.jsdelivr.net/gh/AnEntrypoint/design@<sha>/dist/247420.{js,css}`) — there is no local vendored copy or bespoke UI code in this repo
 
 Voice uses native WebRTC with Nostr kind 30078 events as the signaling channel. No server, no STUN/TURN required for LAN; uses default browser STUN for WAN. Hub election by agreement, failover and relay forwarding live in `wireweave`'s `voice.js`.
