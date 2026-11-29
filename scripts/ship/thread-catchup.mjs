@@ -77,6 +77,7 @@ const captureInit = () => {
     el.__capId = cap.elements.length;
     const live = !!el.srcObject;
     cap.elements.push({ live, el });
+    if (!live) watchElement(el);
     const ctx = ensureCtx();
     let source;
     try { source = live ? ctx.createMediaStreamSource(el.srcObject) : ctx.createMediaElementSource(el); } catch { return; }
@@ -92,6 +93,21 @@ const captureInit = () => {
     source.connect(proc);
     proc.connect(ctx.destination);
     if (!live) source.connect(ctx.destination);
+  };
+  window.__planned = [];
+  window.__elLog = [];
+  const nativeCreateUrl = URL.createObjectURL.bind(URL);
+  URL.createObjectURL = (obj) => {
+    const url = nativeCreateUrl(obj);
+    if (obj instanceof Blob && obj.type === 'audio/wav') {
+      const rec = { url, at: performance.now(), bytes: null };
+      window.__planned.push(rec);
+      obj.arrayBuffer().then((b) => { rec.bytes = new Uint8Array(b); });
+    }
+    return url;
+  };
+  const watchElement = (el) => {
+    for (const type of ['play', 'playing', 'pause', 'ended', 'waiting', 'stalled', 'seeked', 'error']) el.addEventListener(type, () => window.__elLog.push({ id: el.__capId, type, at: performance.now(), ct: el.currentTime, dur: el.duration, src: el.src }));
   };
   window.__tapLog = [];
   let tapNodes = 0;
@@ -147,6 +163,7 @@ const captureInit = () => {
   HTMLMediaElement.prototype.play = function () { try { hook(this); } catch {} return play.apply(this, arguments); };
   window.__capHook = hook;
   const encode = (f) => { let s = ''; const u = new Uint8Array(f.buffer, f.byteOffset, f.byteLength); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+  window.__plannedDump = () => JSON.stringify({ planLog: globalThis.__planLog || [], planned: window.__planned.map((p) => ({ url: p.url, at: p.at, bytes: p.bytes ? encode(p.bytes) : null })), elLog: window.__elLog });
   window.__capMeta = () => JSON.stringify({ elements: cap.elements.map((e) => ({ live: e.live, peer: e.el.__peerKey || null })), total: cap.blocks.length });
   window.__capSlice = (from, count) => JSON.stringify(cap.blocks.slice(from, from + count).map((b) => ({ id: b.id, at: b.at, muted: b.muted, paused: b.paused, rate: b.rate, data: encode(b.data) })));
 };
@@ -317,6 +334,18 @@ const decodeCapture = (dump) => {
   return { elements: parsed.elements, streams };
 };
 
+const decodePlanned = (dump) => {
+  const parsed = JSON.parse(dump);
+  const stretches = parsed.planned.filter((p) => p.bytes).map((p) => {
+    const raw = Buffer.from(p.bytes, 'base64');
+    const rate = raw.readUInt32LE(24);
+    const pcm = new Float32Array((raw.length - 44) / 2);
+    for (let i = 0; i < pcm.length; i++) pcm[i] = raw.readInt16LE(44 + i * 2) / 32768;
+    return { url: p.url, at: p.at, rate, samples: toRate16k(pcm, rate) };
+  });
+  return { stretches, elLog: parsed.elLog };
+};
+
 const trimSilence = (samples) => {
   const block = 320;
   const level = (i) => { let e = 0; for (let k = i; k < Math.min(samples.length, i + block); k++) e += samples[k] * samples[k]; return Math.sqrt(e / block); };
@@ -421,7 +450,9 @@ const runPair = async ({ name, mics, pollMs = 50, extraWaitS = 0, shots = false,
     fs.writeFileSync(path.join(WORK, name + '-taplog.json'), JSON.stringify(tapLog));
     const dump = await fetchCapture(pages.R);
     fs.writeFileSync(path.join(WORK, name + '-capture.json'), dump);
-    return { timeline, capture: decodeCapture(dump), identities };
+    const plannedDump = await pages.R.evaluate(() => window.__plannedDump());
+    fs.writeFileSync(path.join(WORK, name + '-planned.json'), plannedDump);
+    return { timeline, capture: decodeCapture(dump), identities, planned: decodePlanned(plannedDump) };
   } finally {
     for (const b of Object.values(browsers)) await b.close().catch(() => {});
   }
@@ -762,7 +793,7 @@ const scenarios = {
     timelineReport(runName, tl);
     const events = Object.fromEntries(['A', 'B', 'R'].map((k) => [k, JSON.parse(fs.readFileSync(path.join(WORK, runName + '-events-' + k + '.json'), 'utf8'))]));
     const splices = events.R.filter((e) => e.type === 'clip-spliced').map((e) => JSON.parse(e.detail));
-    console.log('      SPLICES ' + splices.length + ' ' + JSON.stringify(splices.map((s) => ({ sp: (s.speaker || '').slice(0, 8), mode: s.alignMode, back: s.alignShiftMs, front: s.frontShiftMs, corr: s.alignCorrelation, hole: s.holeFrames, ins: s.insertedFrames, filled: s.filledFrames, lead: s.leadingUnplacedMs }))));
+    console.log('      SPLICES ' + splices.length + ' ' + JSON.stringify(splices.map((s) => ({ sp: (s.speaker || '').slice(0, 8), why: s.alignWhy, mode: s.alignMode, back: s.alignShiftMs, front: s.frontShiftMs, corr: s.alignCorrelation, hole: s.holeFrames, ins: s.insertedFrames, filled: s.filledFrames, lead: s.leadingUnplacedMs }))));
     const lastHub = (k) => events[k].filter((e) => e.type === 'hub-changed').map((e) => JSON.parse(e.detail).hub).at(-1) || null;
     const short = Object.fromEntries(Object.entries(run.identities).map(([k, v]) => [k, v.pubkey.slice(0, 8)]));
     const hubViews = Object.fromEntries(['A', 'B', 'R'].map((k) => [k, Object.entries(short).find(([, pk]) => pk === lastHub(k))?.[0] || lastHub(k)]));
@@ -783,6 +814,24 @@ const scenarios = {
       const rawUnion = unionCoverage(segs.map((seg) => seg.samples), sources[k]);
       const net = netMissing(rawUnion.missingRuns, floors[k]);
       const r = { ...rawUnion, missingRuns: net.runs, missingVoicedMs: net.ms };
+      if (process.env.SCATTER) {
+        const planned = (run.planned?.stretches || []).map((p) => ({ p, one: align(p.samples, sources[k]) })).filter((x) => x.one.meanVoicedCost < 3 && x.one.meanVoicedCost !== Infinity);
+        const own = segs.filter((s) => s.live)[0];
+        const wallOffset = own ? own.start - align(own.samples, sources[k]).startMs : 0;
+        const talk = run.timeline.filter((t) => t.ownTalk).map((t) => t.at - wallOffset);
+        const talkWin = talk.length ? [Math.round(talk[0]), Math.round(talk[talk.length - 1])] : null;
+        const spanInfo = segs.map((seg) => { const one = align(seg.samples, sources[k]); return { live: seg.live, from: Math.round(one.startMs), to: Math.round(one.endMs), at: Math.round(seg.start - wallOffset), dur: frameMs(seg.samples.length) }; });
+        const diag = net.runs.map(([a, b]) => {
+          const ja = Math.round(a / HOP_MS);
+          const jb = Math.round(b / HOP_MS);
+          const inPlan = planned.filter((x) => x.one.startMs - 50 <= a && x.one.endMs + 50 >= b).map((x) => { let m = 0; for (let j = ja; j <= jb; j++) if (x.one.matchedAt[j]) m++; return { span: [Math.round(x.one.startMs), Math.round(x.one.endMs)], matchedFrac: Number((m / (jb - ja + 1)).toFixed(2)) }; });
+          const heard = spanInfo.filter((s) => s.from - 50 <= a && s.to + 50 >= b).map((s) => [s.live ? 'live' : 'clip', s.from, s.to]);
+          const edge = spanInfo.map((s) => [Math.abs(a - s.from), Math.abs(b - s.to)]).reduce((m, e) => Math.min(m, e[0], e[1]), Infinity);
+          return { gap: [a, b], plan: inPlan, heard, nearestSegmentEdgeMs: Math.round(edge) };
+        });
+        console.log('      SCATTER ' + k + ' talkWindowSourceMs ' + JSON.stringify(talkWin) + ' spans ' + JSON.stringify(spanInfo) + ' planned ' + planned.length + ' ' + JSON.stringify(planned.map((x) => [Math.round(x.one.startMs), Math.round(x.one.endMs)])));
+        for (const d of diag) console.log('      SCATTER_GAP ' + k + ' ' + JSON.stringify(d));
+      }
       r.meanVoicedCost = 0;
       r.gapWindows = [];
       console.log('      speaker ' + k + ' aligned ' + Math.round(r.startMs) + '..' + Math.round(r.endMs) + ' ms cost ' + r.meanVoicedCost.toFixed(2) + ' gap windows [' + r.gapWindows + '] MISSING_RUNS ' + JSON.stringify(r.missingRuns));
@@ -838,7 +887,7 @@ const scenarios = {
     const b = speech(20, 40);
     const sources = { 'spk-a': toRate16k(a, RATE), 'spk-b': toRate16k(b, RATE) };
     const keys = Object.keys(sources);
-    const result = await runInPage({ sources, rate: 16000, own: [[8000, 13000], [15600, 17600]], endSpeakMs: 20000, minRunMs: 21500, maxRunMs: 90000 });
+    const result = await runInPage({ sources, rate: 16000, own: process.env.TWO_OWN ? JSON.parse(process.env.TWO_OWN) : [[8000, 13000], [15600, 17600]], endSpeakMs: 20000, minRunMs: 21500, maxRunMs: 90000 });
     const sum = summariseRun(result, keys);
     const segments = audibleSegments(result.capture);
     report(sum.ends.length === 2 && keys.every((k) => sum.lagOf(sum.ends[0], k) > 3000), 'two: both lanes were ' + keys.map((k) => sum.lagOf(sum.ends[0], k)).join(' and ') + ' ms behind when we stopped talking');
