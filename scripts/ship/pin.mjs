@@ -9,8 +9,8 @@ const RELATIVE_IMPORT = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)['"](\.{1,2}\
 
 const fetchBytes = async (url) => {
   for (let attempt = 0; attempt < 5; attempt++) {
-    const res = await fetch(url);
-    if (res.ok) return Buffer.from(await res.arrayBuffer());
+    const res = await fetch(url, { signal: AbortSignal.timeout(15000) }).catch(() => null);
+    if (res && res.ok) return Buffer.from(await res.arrayBuffer());
     await new Promise((r) => setTimeout(r, 2000));
   }
   throw new Error(`cannot fetch ${url}`);

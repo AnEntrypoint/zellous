@@ -20,7 +20,7 @@ Serverless voice and chat over public Nostr relays. No backend required.
 ## Usage
 
 Open the app and connect with:
-- A Nostr browser extension (NIP-07) — the extension holds your key; this app never sees it.
+- A Nostr browser extension (NIP-07) — the extension holds your key; this app never sees it. The safest option; the trade-offs of each signer are in [docs/notes/nsec-signer-nip07.md](docs/notes/nsec-signer-nip07.md).
 - A private key (`nsec1...`)
 - Generate a new ephemeral key
 

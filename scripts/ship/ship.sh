@@ -4,8 +4,9 @@ MSG=${1:?usage: ship.sh "<message citing ledger N>"}
 HERE=$(cd "$(dirname "$0")" && pwd)
 ZELLOUS=$(cd "$HERE/../.." && pwd)
 DESIGN=${DESIGN_DIR:-$ZELLOUS/../design}
-SHIP_GIT_NAME=${SHIP_GIT_NAME:-lanmower}
-SHIP_GIT_EMAIL=${SHIP_GIT_EMAIL:-$SHIP_GIT_NAME@users.noreply.github.com}
+SHIP_GIT_NAME=${SHIP_GIT_NAME:-$(git config user.name || true)}
+SHIP_GIT_EMAIL=${SHIP_GIT_EMAIL:-$(git config user.email || true)}
+[ -n "$SHIP_GIT_NAME" ] && [ -n "$SHIP_GIT_EMAIL" ] || { echo "SHIP BLOCKED: set SHIP_GIT_NAME and SHIP_GIT_EMAIL or git config user.name and user.email"; exit 1; }
 SHIP_ADD_ZELLOUS=${SHIP_ADD_ZELLOUS:-}
 SHIP_ADD_DESIGN=${SHIP_ADD_DESIGN:-}
 G="git -c user.name=$SHIP_GIT_NAME -c user.email=$SHIP_GIT_EMAIL"

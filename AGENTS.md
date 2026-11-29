@@ -16,7 +16,7 @@ Static GH-Pages app under `docs/`. Protocol logic is **`wireweave`**, loaded fro
 | zellous-side actions and state feeding the SDK | `docs/js/adapter/*.js` and `docs/js/nostr-adapter.js` (adapter contract), `docs/js/ui/ui-actions.js`, `docs/js/state.js`, `docs/css/base.css`, `modals.css`, `overlays.css` |
 | Protocol behaviour (Nostr events, voice signalling) | the `AnEntrypoint/wireweave` repo: push to `main`, then bump the pinned SHA in zellous at both sites (see the pin section). A wireweave push alone changes nothing in zellous. |
 | Expose or rename a window global | `docs/js/bridge/*.js` (each `install*` publishes its globals; `docs/js/wireweave-bridge.js` mirrors them under `window.__zellous`) |
-| Add a vendored dep (not wireweave) | `scripts/fetch-vendor.js`, then an importmap entry in the inline injector in `docs/nostr-chat/index.html`, then `node scripts/ship/vendor-manifest.mjs write` |
+| Add a vendored dep (not wireweave) | copy the package's built file into `docs/vendor` by hand (from its npm tarball, noting the version in `docs/vendor/README.txt` or the file name), then an importmap entry in the inline injector in `docs/nostr-chat/index.html`, then `node scripts/ship/vendor-manifest.mjs write` |
 | Touch state | `docs/js/state.js` (single source of truth for signals) |
 | Improve an SDK component | the `AnEntrypoint/design` repo: `src/components/*.js` and the cssPart (`community.css`, `editor-primitives.css`, `app-shell.css`, `community-app.css`); re-export from `src/components.js`; run `node scripts/build.mjs`; commit the rebuilt `dist/247420.{js,css}` and push to `main`. zellous loads the bundle at a pinned SHA, so the change reaches it only when `sh scripts/ship/ship.sh` bumps the pin (see Kit consumption). |
 | Marketing landing | `docs/index.html` (live) and/or `site/` + `flatspace.config.mjs` (CI-built `dist/`) |
@@ -68,6 +68,8 @@ No hard-coded validations and no test files. Verify behaviour by running the rea
 - The legacy hidden auth modal in `docs/nostr-chat/index.html` still has a `.modal-btn.danger` "Logout" button (`#nostrLogoutBtn`), so selectors for the `ui.confirm` dialog must be scoped to `[role=alertdialog]`.
 - Chat history loads with `limit: 50` and no `since`; the live subscription starts at `since: now`. A message published with a back-dated `created_at` is visible only after a reload, so account for that when probing anything time-based.
 - Not witnessed by any agent; needs a human on real hardware: iOS Safari safe-area and zoom, the on-screen keyboard, landscape on a notched iPhone, fling-scroll, long-press and swipe on message actions, and the left-edge drawer swipe. Say so in any report about mobile behaviour.
+
+Operator procedures (a stopped ship, a bad pin, a stuck deploy, relay or jsdelivr outages, disk cleanup) are in `docs/RUNBOOK.md`.
 
 Deploy runs on every push to `main` (`.github/workflows/gh-pages.yml`). It is the only workflow; there is no CI validation job.
 
@@ -123,9 +125,9 @@ Tooling, not tests: `sh scripts/ship/ship.sh "<message>"` is the only way to pus
   - `server-rail-icon` (last screen, so the icon does not leak) gives the zellous server an https icon served by a context route and lists the logo element under `zellous-server-logo` in `PURPOSE`. Add a screen as one entry in `parity-screens.mjs` (ref session patch, zellous steps). Not measurable: hardware, animation, hover timing, real peers in voice.
 - `roundtrip.mjs`: server round trip on the local relay through the real UI, one named step per line, `ROUNDTRIP_FAIL step=<name>` and exit 1 on the first failure: create (`window.state.servers` and the rail list the new server), open Server Settings (name field, topic fields), rename (state, rail and header update), channel topic (`window.state.channels`), delete for everyone (state and rail drop it, `checkDeleted` sees the tombstone).
   - Red check, ledger 261: `WIREWEAVE_DIR` at an export of wireweave 4b73168 (`Servers.create` never emitted `updated`) fails at `create`; HEAD passes in about 2.4 s. It is not run against the deployed page: an https page cannot reach the local ws relay and the public relays are never written to.
-- `vendor-manifest.mjs` and `vendor.sha256`: sha256 of every file under `docs/vendor`. `node scripts/ship/vendor-manifest.mjs` recomputes and compares (exit 1 naming a hash mismatch, a file missing from `docs/vendor` or a file not in the manifest); `write` regenerates it, and `scripts/fetch-vendor.js` does so after fetching. `ship.sh` runs the check. xstate is pinned in `package.json` to the vendored 5.30.0.
+- `vendor-manifest.mjs` and `vendor.sha256`: sha256 of every file under `docs/vendor`. `node scripts/ship/vendor-manifest.mjs` recomputes and compares (exit 1 naming a hash mismatch, a file missing from `docs/vendor` or a file not in the manifest); `write` regenerates it. `ship.sh` runs the check. xstate is pinned in `package.json` to the vendored 5.30.0.
 - `package.json` devDependencies are exact versions (playwright, eslint, ws and the three `@nostr-relay` packages) with `package-lock.json` committed; `npm ci` reproduces them and every ship script resolves playwright from `node_modules`. `relay-rig.mjs` loads the third-party relay from `RELAY_IMPL_DIR` or, by default, the repo's own `node_modules`.
-- `ship.sh`: runs under bash with `set -euo pipefail` (a `sh` start re-execs bash). The git identity is `SHIP_GIT_NAME` (default lanmower) and `SHIP_GIT_EMAIL`. Before any gate it refuses untracked files in zellous or design that are not named in `SHIP_ADD_ZELLOUS` or `SHIP_ADD_DESIGN` (space-separated paths), and stages only tracked changes plus those named paths.
+- `ship.sh`: runs under bash with `set -euo pipefail` (a `sh` start re-execs bash). The git identity is `SHIP_GIT_NAME` and `SHIP_GIT_EMAIL`, defaulting to `git config user.name` and `user.email`; the ship stops when neither is set. Before any gate it refuses untracked files in zellous or design that are not named in `SHIP_ADD_ZELLOUS` or `SHIP_ADD_DESIGN` (space-separated paths), and stages only tracked changes plus those named paths.
   - A rejected push stops the ship with git's own message and the pushed SHA must equal `origin/main`.
   - Order: pin-check (`pin-check.mjs`, the same check the CI job runs), lint, kinds, isolation, redraw, roundtrip, sweep, vendor manifest, push design (the script first checks the design checkout exists and the wireweave pin is a full SHA, prints `DESIGN_PUSHED <sha>` with a rollback command, and every curl, git ls-remote and gh call has a timeout), wait for jsdelivr to serve the design and wireweave SHAs, `pin.mjs` (pins and integrity), push zellous, poll the deployed page for the new SHA (one workflow re-dispatch), then `live.mjs` boots the deployed page and requires `appReady`, a module list, a non-empty importmap integrity map, an integrity attribute and loaded rules on the design stylesheet, and no page error.
 - Red check, witnessed in entry 215: a module containing `notDefinedAnywhere` makes `lint.sh` exit 1 naming the file and line; removing it returns `LINT_OK`.
@@ -275,7 +277,6 @@ docs/
 site/                                flatspace inputs (theme + content)
 flatspace.config.mjs                 build config (CI only)
 dist/                                CI build artifact
-scripts/fetch-vendor.js              vendored-dep fetcher
 scripts/dev-server.mjs               static dev server; dev:local repoints deps at sibling checkouts
 ```
 
