@@ -11,6 +11,9 @@ registerModule({
     const query = ctx.signal('query', '');
     const busy = ctx.signal('busy', false);
     let watched = null;
+    const rooms = ww.modules.protocolFor('voice-rooms').createVoiceRooms({ relayPool: ww.pool, auth: ww.auth });
+    let countsSeen = '';
+    rooms.onChange((type) => { if (type === 'counts') version.value = version.value + 1; });
 
     disc.onChange(() => { version.value = version.value + 1; });
     hooks.on('surface:open:discover', () => disc.browse());
@@ -24,6 +27,11 @@ registerModule({
     };
     follow();
     setInterval(follow, 500);
+    setInterval(() => {
+      rooms.watchCounts(disc.listed().map((l) => l.serverId));
+      const sig = JSON.stringify(disc.listed().map((l) => rooms.voiceCount(l.serverId)));
+      if (sig !== countsSeen) { countsSeen = sig; version.value = version.value + 1; }
+    }, 1500);
 
     const serverOf = (sid) => (v('servers', []) || []).find((x) => x && x.id === sid) || null;
     const fieldsFor = (sid, view) => {
@@ -64,7 +72,7 @@ registerModule({
           discoverQuery: query.value,
           discoverListings: disc.listed().map((l) => ({
             id: l.serverId, name: l.name, description: l.description, icon: l.icon, category: l.category, tags: l.tags, language: l.language,
-            by: person(l.by), at: l.at, joined: joined.has(l.serverId),
+            by: person(l.by), at: l.at, joined: joined.has(l.serverId), voiceCount: rooms.voiceCount(l.serverId),
           })),
         };
         if (!cur) return { ...base, discovery: null };

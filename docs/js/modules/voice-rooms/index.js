@@ -30,7 +30,7 @@ registerModule({
       const next = {};
       for (const c of voiceChannels()) {
         const list = rooms.occupants(serverId, c.name);
-        if (list.length) next[c.id] = list.map((o) => ({ id: o.pubkey, name: occupantName(o), muted: o.muted }));
+        if (list.length) next[c.id] = list.map((o) => ({ id: o.pubkey, name: occupantName(o), muted: o.muted, speaking: o.speaking }));
       }
       if (JSON.stringify(next) !== JSON.stringify(occupants.value)) occupants.value = next;
       const name = connectedName();
