@@ -59,7 +59,10 @@ export function installVoice(ww) {
       serverId: state.currentServerId || '',
       displayName: (a.pubkey ? chat.resolveProfile(a.pubkey) : 'Guest'),
       onAudioTrack: ({ peer, stream, peerPubkey }) => {
-        if (!peer.audioEl) {
+        const existing = [...document.querySelectorAll('audio[data-voice-peer]')].filter((el) => el.dataset.voicePeer === peerPubkey);
+        existing.slice(1).forEach((el) => { blockedAudio.delete(el); el.srcObject = null; el.pause(); el.remove(); });
+        if (existing.length) peer.audioEl = existing[0];
+        if (!peer.audioEl || !peer.audioEl.isConnected) {
           const el = new Audio();
           el.autoplay = true;
           el.playsInline = true;
@@ -141,6 +144,7 @@ export function installVoice(ww) {
       if (state.voiceHubLine !== line) state.voiceHubLine = line;
     };
     for (const ev of ['hub-changed', 'hub-lost', 'connected', 'participants']) voice.addEventListener(ev, publishHub);
+    voice.addEventListener('hub-changed', () => pruneVoiceMedia(new Set([...voice.remoteKeys(), ...voice.getParticipants().flatMap((p) => [p.identity, p.key])])));
     voice.addEventListener('media-warning', (e) => { const message = e.detail.message; if (message.startsWith(LISTEN_ONLY_PREFIX)) state.voiceListenOnly = true; window.ui?.showToast?.(message, 4500, 'error'); });
     voice.addEventListener('disconnected', () => { state.voiceHubLine = ''; lastStructure = ''; speakingPending = ''; if (speakingTimer) { clearTimeout(speakingTimer); speakingTimer = null; } state.voiceListenOnly = false; state.voiceChannelName = ''; state.voiceParticipants = []; state.voiceSpeaking = ''; state.voiceDeafened = false; state.micMuted = false; pruneVoiceMedia(null); });
     voice.addEventListener('mic', (e) => { state.micMuted = !!e.detail.muted; });

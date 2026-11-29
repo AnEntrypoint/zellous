@@ -1,4 +1,5 @@
 import { registerModule } from '../registry.js';
+import { reportFailure } from '../../failure.js';
 
 const SETTINGS_KEY = 'zellous-vt-settings';
 const RNNOISE_URL = new URL('../../../vendor/rnnoise/dist/generated/rnnoise-sync.js', import.meta.url).href;
@@ -33,6 +34,7 @@ registerModule({
     if (overrideServers.length) ctx.ww.media.servers = overrideServers;
     let bound = null;
     let channel = null;
+    let pttBefore = null;
     const listeners = [];
     let ticker = null;
 
@@ -43,12 +45,23 @@ registerModule({
 
     const factory = () => ({ sampleRate }) => vad.createVoiceDetector({ loader: vad.createRnnoiseLoader(() => import(RNNOISE_URL)), sampleRate, profile: joinedProfile });
 
+    const restoreSession = () => {
+      const session = ctx.voice && ctx.voice.session();
+      if (!session || pttBefore === null) return;
+      session.createClipVad = null;
+      session.setPttMode(pttBefore);
+      pttBefore = null;
+    };
+
     const leave = async () => {
       listeners.splice(0).forEach((off) => off());
       clearInterval(ticker);
       ticker = null;
       if (bound) { bound.unbind(); bound = null; }
-      if (ctx.voice && ctx.state.voiceConnected) ctx.voice.disconnect();
+      if (ctx.voice && ctx.state.voiceConnected) {
+        try { await ctx.voice.disconnect(); } catch (e) { reportFailure('Could not leave the voice thread', e); }
+      }
+      restoreSession();
       channel = null;
       patch({ joined: false, joining: false, speaking: [], level: 0, voiced: false });
       refresh();
@@ -61,11 +74,12 @@ registerModule({
       patch({ joining: true });
       joinedProfile = profile.value;
       const session = ctx.voice.session();
+      pttBefore = session.pttMode;
       session.createClipVad = factory();
       session.setPttMode(false);
       try {
         await ctx.voice.connect(current.name);
-      } catch (e) { patch({ joining: false }); throw e; }
+      } catch (e) { restoreSession(); patch({ joining: false }); throw e; }
       channel = current;
       bound = proto.createVoiceThread({ voice: session, media: ctx.ww.media, channelId: current.id, keepClips: settings.value.keep, vadLoader: vad.createRnnoiseLoader(() => import(RNNOISE_URL), RNNOISE_URL), vadProfile: joinedProfile, onDropped: () => patch({ filtered: status.value.filtered + 1 }), onWarning: (message) => ctx.toast(message) });
       const on = (target, type, fn) => { target.addEventListener(type, fn); listeners.push(() => target.removeEventListener(type, fn)); };

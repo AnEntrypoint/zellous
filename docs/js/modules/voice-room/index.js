@@ -74,7 +74,7 @@ registerModule({
 
     document.addEventListener(MODE_EVENT, () => { if (connected) apply(); });
     window.addEventListener('keydown', (e) => { if (!connected || e.code !== HOLD_KEY || e.repeat || typing(e.target)) return; e.preventDefault(); holdStart(); });
-    window.addEventListener('keyup', (e) => { if (e.code !== HOLD_KEY || typing(e.target)) return; holdEnd(); });
+    window.addEventListener('keyup', (e) => { if (e.code !== HOLD_KEY) return; holdEnd(); });
     window.addEventListener('blur', holdEnd);
     document.addEventListener('visibilitychange', () => { if (document.hidden) holdEnd(); });
 
