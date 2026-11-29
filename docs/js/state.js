@@ -1,6 +1,18 @@
 import { signal } from '@preact/signals';
 
 const getRoomFromURL = () => new URLSearchParams(window.location.search).get('room') || 'lobby';
+const LEGACY_VOICE_KEYS = { rnnoise: 'rnnoiseEnabled', autoGain: 'autoGainEnabled', forceRelay: 'forceTurnEnabled' };
+const migrateLegacyVoiceKeys = () => {
+  try {
+    for (const [legacy, current] of Object.entries(LEGACY_VOICE_KEYS)) {
+      const value = localStorage.getItem(legacy);
+      if (value === null) continue;
+      if (localStorage.getItem(current) === null) localStorage.setItem(current, value);
+      localStorage.removeItem(legacy);
+    }
+  } catch (e) { console.warn('Could not migrate stored voice settings: ' + e.message); }
+};
+if (typeof localStorage !== 'undefined') migrateLegacyVoiceKeys();
 const config = { chunkSize: 4096, sampleRate: 48000 };
 
 const state = {
@@ -13,7 +25,7 @@ const state = {
   playbackState: signal(new Map()),
   pausedAudioBuffer: signal(null),
   pausedBuffers: signal(null),
-  masterVolume: signal(0.7),
+  masterVolume: signal(typeof localStorage !== 'undefined' ? Number(localStorage.getItem('masterVolume') || 0.7) : 0.7),
   voiceSpeaking: signal(''),
   renderTick: signal(0),
   messages: signal([]),
@@ -26,7 +38,6 @@ const state = {
   userId: signal(null),
   authVersion: signal(0),
   roomId: signal(getRoomFromURL()),
-  audioQueue: signal([]),
   activeSegments: signal(new Map()),
   currentSegmentId: signal(null),
   replayingSegmentId: signal(null),
@@ -149,9 +160,9 @@ const state = {
   devEventFilter: signal(''),
   pref_devmode: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-devmode') === '1' : false),
 
-  rnnoiseEnabled: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('rnnoise') !== '0' : true),
-  autoGainEnabled: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('autoGain') !== '0' : true),
-  forceTurnEnabled: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('forceRelay') === '1' : false),
+  rnnoiseEnabled: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('rnnoiseEnabled') !== '0' : true),
+  autoGainEnabled: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('autoGainEnabled') !== '0' : true),
+  forceTurnEnabled: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('forceTurnEnabled') === '1' : false),
   dataChannelEnabled: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('dataChannel') === '1' : false),
   micProcessedLevel: signal(0),
   pttHeld: signal(false),
@@ -163,10 +174,6 @@ const state = {
   cameraEnabled: signal(false),
 
   toastQueue: signal([]),
-
-  audioQueueItems: signal([]),
-  audioQueueCurrentId: signal(null),
-  audioQueuePaused: signal(false),
 
   voiceSettingsOpen: signal(false),
   voiceBitrate: signal(typeof localStorage !== 'undefined' ? Number(localStorage.getItem('voiceBitrate') || 64) : 64),

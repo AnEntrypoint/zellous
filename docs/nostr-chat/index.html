@@ -26,7 +26,7 @@ document.currentScript.before(Object.assign(document.createElement('script'), {
       'nostr-tools/nip46': '../vendor/nostr-tools/2.25.2.nip46.bundle.mjs',
       'qrcode-generator': '../vendor/nostr-tools/qrcode-generator-1.4.4.mjs',
       xstate: '../vendor/xstate.mjs',
-      wireweave: 'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@0c9387536695cf4740925badc321280ea0b3026d/src/index.js',
+      wireweave: 'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@bc1755613b87b7741b6bc44e2b0769bee434b027/src/index.js',
       'anentrypoint-design': 'https://cdn.jsdelivr.net/gh/AnEntrypoint/design@9cb52abe0b2ffdb3232ab47a3308c12c02ce1ace/dist/247420.js'
     }
   })
@@ -287,7 +287,6 @@ window.nostrFsm = null;
     effect(() => {
       window.stateSignals.isSpeaking.value;
       window.stateSignals.messages.value;
-      window.stateSignals.audioQueue.value;
       window.stateSignals.chatMessages.value;
       window.stateSignals.fileList.value;
       window.stateSignals.isAuthenticated.value;
@@ -327,6 +326,7 @@ window.nostrFsm = null;
     });
     window.addEventListener('online', () => { window.nostrNet?.reconnectAll?.(); });
     window.appReady = true;
+    document.dispatchEvent(new CustomEvent('zellous:app-ready'));
     window.__boot?.progress(100, 'ready');
     requestAnimationFrame(() => {try{sessionStorage.removeItem('zellous-boot-retry');}catch(x){}window.__boot?.done();});
     if (window.__boot?._watchdog) clearTimeout(window.__boot._watchdog);

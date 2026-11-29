@@ -1,22 +1,26 @@
-const LEVEL_METER_CEILING = 0.35;
-const SPEAKING_MIN_MS = 250;
+import { LEVEL_METER_CEILING, SPEAKING_MIN_MS, BLOOP_UP_HZ, BLOOP_RAMP_S, BLOOP_ATTACK_S, BLOOP_LENGTH_S, BLOOP_PEAK_GAIN, BLOOP_FLOOR_GAIN, BITRATE_TIERS_KBPS, BITRATE_TOP_TIER, AUDIO_GESTURE_EVENTS } from '../voice-constants.js';
+import { reportFailure } from '../failure.js';
+
+const LISTEN_ONLY_PREFIX = 'joined listen-only';
 
 let bloopCtx = null;
 const playBloop = (up) => {
   if (typeof AudioContext === 'undefined') return;
   bloopCtx = bloopCtx || new AudioContext();
+  if (bloopCtx.state === 'suspended') bloopCtx.resume().catch((e) => reportFailure('Voice join sound could not start', e));
   const t = bloopCtx.currentTime;
+  const [from, to] = up ? BLOOP_UP_HZ : [...BLOOP_UP_HZ].reverse();
   const osc = bloopCtx.createOscillator();
   const gain = bloopCtx.createGain();
   osc.type = 'sine';
-  osc.frequency.setValueAtTime(up ? 520 : 780, t);
-  osc.frequency.exponentialRampToValueAtTime(up ? 780 : 520, t + 0.2);
-  gain.gain.setValueAtTime(0.0001, t);
-  gain.gain.exponentialRampToValueAtTime(0.2, t + 0.02);
-  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+  osc.frequency.setValueAtTime(from, t);
+  osc.frequency.exponentialRampToValueAtTime(to, t + BLOOP_RAMP_S);
+  gain.gain.setValueAtTime(BLOOP_FLOOR_GAIN, t);
+  gain.gain.exponentialRampToValueAtTime(BLOOP_PEAK_GAIN, t + BLOOP_ATTACK_S);
+  gain.gain.exponentialRampToValueAtTime(BLOOP_FLOOR_GAIN, t + BLOOP_LENGTH_S);
   osc.connect(gain).connect(bloopCtx.destination);
   osc.start(t);
-  osc.stop(t + 0.26);
+  osc.stop(t + BLOOP_LENGTH_S + 0.01);
 };
 
 export function installVoice(ww) {
@@ -29,7 +33,7 @@ export function installVoice(ww) {
     document.querySelectorAll('audio[data-voice-peer]').forEach((el) => {
       el.muted = !!state.voiceDeafened;
       el.volume = vol;
-      if (state.outputDeviceId && el.setSinkId) el.setSinkId(state.outputDeviceId).catch(() => {});
+      if (state.outputDeviceId && el.setSinkId) el.setSinkId(state.outputDeviceId).catch((e) => reportFailure('Could not switch the speaker', e));
     });
   };
   const setVoiceVideo = (key, stream) => {
@@ -38,6 +42,17 @@ export function installVoice(ww) {
     state.voiceVideos = next;
     setTimeout(() => document.querySelectorAll('[data-video-peer]').forEach((el) => { const s = next[el.dataset.videoPeer]; if (s && el.srcObject !== s) el.srcObject = s; }), 0);
   };
+  const blockedAudio = new Set();
+  const releaseBlockedAudio = () => {
+    AUDIO_GESTURE_EVENTS.forEach((type) => document.removeEventListener(type, releaseBlockedAudio));
+    const waiting = [...blockedAudio];
+    blockedAudio.clear();
+    waiting.forEach((el) => el.play().catch((e) => reportFailure('Voice audio could not start', e)));
+  };
+  const playOrWaitForGesture = (el) => el.play().catch(() => {
+    if (!blockedAudio.size) AUDIO_GESTURE_EVENTS.forEach((type) => document.addEventListener(type, releaseBlockedAudio));
+    blockedAudio.add(el);
+  });
   const ensureVoice = () => {
     if (voice) { voice.serverId = state.currentServerId || ''; return voice; }
     voice = ww.ensureVoice({
@@ -54,24 +69,19 @@ export function installVoice(ww) {
           el.dataset.voicePeer = peerPubkey;
           document.body.appendChild(el);
           peer.audioEl = el;
-          if (state.outputDeviceId && el.setSinkId) el.setSinkId(state.outputDeviceId).catch(() => {});
+          if (state.outputDeviceId && el.setSinkId) el.setSinkId(state.outputDeviceId).catch((e) => reportFailure('Could not switch the speaker', e));
         }
         peer.audioEl.srcObject = stream;
-        const tryPlay = () => peer.audioEl.play().catch(() => {
-          const resume = () => { peer.audioEl?.play().catch(() => {}); document.removeEventListener('click', resume); document.removeEventListener('keydown', resume); document.removeEventListener('touchstart', resume); };
-          document.addEventListener('click', resume, { once: true });
-          document.addEventListener('keydown', resume, { once: true });
-          document.addEventListener('touchstart', resume, { once: true });
-        });
-        tryPlay();
+        playOrWaitForGesture(peer.audioEl);
       },
       onVideoTrack: ({ peerPubkey, stream }) => { setVoiceVideo('nostr-' + peerPubkey.slice(0, 12), stream); },
     });
     const pruneVoiceMedia = (liveIds) => {
       document.querySelectorAll('[data-voice-peer]').forEach((el) => {
         if (!liveIds || !liveIds.has(el.dataset.voicePeer)) {
-          try { el.srcObject = null; } catch {}
-          if (el.tagName === 'AUDIO') { try { el.pause(); } catch {} }
+          blockedAudio.delete(el);
+          el.srcObject = null;
+          if (el.tagName === 'AUDIO') el.pause();
           el.remove();
         }
       });
@@ -103,14 +113,13 @@ export function installVoice(ww) {
       if (wait <= 0) { if (speakingTimer) { clearTimeout(speakingTimer); speakingTimer = null; } flushSpeaking(); }
       else if (!speakingTimer) speakingTimer = setTimeout(flushSpeaking, wait);
     };
-    voice.addEventListener('state', (e) => { state.voiceConnectionState = e.detail.value === 'connected' ? 'connected' : e.detail.value === 'idle' ? 'disconnected' : e.detail.value; state.voiceConnected = e.detail.value === 'connected'; });
     voice.addEventListener('participants', (e) => {
       const list = e.detail.list || [];
       const prevIds = new Set((state.voiceParticipants || []).map((p) => p.identity));
       publishSpeaking(list);
       if (!applyParticipants(list)) return;
       const nowIds = list.map((p) => p.identity);
-      if (state.pref_vcsounds && state.pref_vcsounds.value && prevIds.size > 0) {
+      if (state.pref_vcsounds && prevIds.size > 0) {
         if (nowIds.some((id) => !prevIds.has(id))) playBloop(true);
         else if ([...prevIds].some((id) => !nowIds.includes(id))) playBloop(false);
       }
@@ -133,9 +142,8 @@ export function installVoice(ww) {
       if (state.voiceHubLine !== line) state.voiceHubLine = line;
     };
     for (const ev of ['hub-changed', 'hub-lost', 'connected', 'participants']) voice.addEventListener(ev, publishHub);
-    voice.addEventListener('disconnected', () => { state.voiceHubLine = ''; });
-    voice.addEventListener('media-warning', (e) => { state.voiceListenOnly = true; window.ui?.showToast?.('Joined listen-only: no microphone available', 4500, 'error'); });
-    voice.addEventListener('disconnected', () => { lastStructure = ''; speakingPending = ''; if (speakingTimer) { clearTimeout(speakingTimer); speakingTimer = null; } state.voiceListenOnly = false; state.voiceChannelName = ''; state.voiceParticipants = []; state.voiceSpeaking = ''; state.voiceDeafened = false; state.micMuted = false; pruneVoiceMedia(null); });
+    voice.addEventListener('media-warning', (e) => { const message = e.detail.message; if (message.startsWith(LISTEN_ONLY_PREFIX)) state.voiceListenOnly = true; window.ui?.showToast?.(message, 4500, 'error'); });
+    voice.addEventListener('disconnected', () => { state.voiceHubLine = ''; lastStructure = ''; speakingPending = ''; if (speakingTimer) { clearTimeout(speakingTimer); speakingTimer = null; } state.voiceListenOnly = false; state.voiceChannelName = ''; state.voiceParticipants = []; state.voiceSpeaking = ''; state.voiceDeafened = false; state.micMuted = false; pruneVoiceMedia(null); });
     voice.addEventListener('mic', (e) => { state.micMuted = !!e.detail.muted; });
     return voice;
   };
@@ -163,7 +171,7 @@ export function installVoice(ww) {
     setForceRelay(on) { ensureVoice().setForceRelay(on); },
     setMicSensitivity(rms) { ensureVoice().setMicSensitivity(rms); },
     setAudioBitrate(kbps) {
-      const tier = kbps <= 16 ? 'low' : kbps <= 32 ? 'medium' : kbps <= 48 ? 'high' : 'max';
+      const tier = (BITRATE_TIERS_KBPS.find(([ceiling]) => kbps <= ceiling) || [0, BITRATE_TOP_TIER])[1];
       ensureVoice().setAudioQuality(tier);
     },
     async disconnect() { if (voice) await voice.disconnect(); },
@@ -175,7 +183,6 @@ export function installVoice(ww) {
     releaseTransmit() { const v = ensureVoice(); v.releaseTransmit(); state.micMuted = !!v.muted; },
     anyRemoteSpeaking() { return voice ? voice.anyRemoteSpeaking() : false; },
     toggleDeafen() { ensureVoice().toggleDeafen(); state.voiceDeafened = voice.deafened; applyOutputSettings(); },
-    async toggleCamera() {},
     updateParticipants() { if (voice) refreshParticipants(); },
     isDataChannelReady: () => { if (!voice) return false; for (const [, p] of voice.peers) if (p.dc?.readyState === 'open') return true; return false; },
     updateVoiceGrid() { voiceAPI.updateParticipants(); },

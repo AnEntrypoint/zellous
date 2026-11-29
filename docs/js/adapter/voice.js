@@ -1,5 +1,13 @@
 import { trait } from '../modules/registry.js';
-const LEVEL_METER_CEILING = 0.35;
+import { LEVEL_METER_CEILING } from '../voice-constants.js';
+import { reportFailure } from '../failure.js';
+
+const PATCH_SIGNALS = { inputId: 'inputDeviceId', outputId: 'outputDeviceId', vadThreshold: 'vadThreshold', rnnoise: 'rnnoiseEnabled', autoGain: 'autoGainEnabled', forceTurn: 'forceTurnEnabled', bitrate: 'voiceBitrate', volume: 'masterVolume' };
+const PERSISTED_PATCH_KEYS = ['vadThreshold', 'rnnoise', 'autoGain', 'forceTurn', 'bitrate', 'volume'];
+const CONSTRAINT_PATCH_KEYS = ['inputId', 'rnnoise', 'autoGain'];
+const persistSetting = (name, value) => {
+  try { localStorage.setItem(name, typeof value === 'boolean' ? (value ? '1' : '0') : String(value)); } catch (e) { reportFailure('Could not save voice setting ' + name, e); }
+};
 
 export function buildVoice({ v, S, call }) {
   let voiceSettingsSnapshot = null;
@@ -16,31 +24,18 @@ export function buildVoice({ v, S, call }) {
   });
   const applyVoicePatch = (patch) => {
     if ('mode' in patch && S.vadEnabled) S.vadEnabled.value = patch.mode === 'vad';
-    if ('inputId' in patch && S.inputDeviceId) S.inputDeviceId.value = patch.inputId;
-    if ('outputId' in patch && S.outputDeviceId) S.outputDeviceId.value = patch.outputId;
-    if ('vadThreshold' in patch && S.vadThreshold) {
-      S.vadThreshold.value = patch.vadThreshold;
-      try { localStorage.setItem('vadThreshold', String(patch.vadThreshold)); } catch (_) {}
-      if (window.lk && window.lk.setMicSensitivity) window.lk.setMicSensitivity(Math.max(0, Math.min(1, patch.vadThreshold)) * LEVEL_METER_CEILING);
+    for (const [key, signalName] of Object.entries(PATCH_SIGNALS)) {
+      if (!(key in patch) || !S[signalName]) continue;
+      S[signalName].value = patch[key];
+      if (PERSISTED_PATCH_KEYS.includes(key)) persistSetting(signalName, patch[key]);
     }
-    if ('rnnoise' in patch) { if (S.rnnoiseEnabled) S.rnnoiseEnabled.value = patch.rnnoise; try { localStorage.setItem('rnnoise', patch.rnnoise ? '1' : '0'); } catch (_) {} }
-    if ('autoGain' in patch) { if (S.autoGainEnabled) S.autoGainEnabled.value = patch.autoGain; try { localStorage.setItem('autoGain', patch.autoGain ? '1' : '0'); } catch (_) {} }
-    if ('forceTurn' in patch) {
-      if (S.forceTurnEnabled) S.forceTurnEnabled.value = patch.forceTurn;
-      try { localStorage.setItem('forceRelay', patch.forceTurn ? '1' : '0'); } catch (_) {}
-      if (window.lk && window.lk.setForceRelay) window.lk.setForceRelay(!!patch.forceTurn);
-    }
-    if ('bitrate' in patch && S.voiceBitrate) {
-      S.voiceBitrate.value = patch.bitrate;
-      try { localStorage.setItem('voiceBitrate', String(patch.bitrate)); } catch (_) {}
-      if (window.lk && window.lk.setAudioBitrate) window.lk.setAudioBitrate(patch.bitrate);
-    }
-    if ('volume' in patch && S.masterVolume) {
-      S.masterVolume.value = patch.volume;
-      try { localStorage.setItem('masterVolume', String(patch.volume)); } catch (_) {}
-    }
-    if (('outputId' in patch || 'volume' in patch) && window.lk && window.lk.applyOutputSettings) window.lk.applyOutputSettings();
-    if (window.lk && window.lk.setAudioConstraints) window.lk.setAudioConstraints({ deviceId: v('inputDeviceId', null), noiseSuppression: v('rnnoiseEnabled', true), autoGainControl: v('autoGainEnabled', true) });
+    const lk = window.lk;
+    if (!lk) return;
+    if ('vadThreshold' in patch && lk.setMicSensitivity) lk.setMicSensitivity(Math.max(0, Math.min(1, patch.vadThreshold)) * LEVEL_METER_CEILING);
+    if ('forceTurn' in patch && lk.setForceRelay) lk.setForceRelay(!!patch.forceTurn);
+    if ('bitrate' in patch && lk.setAudioBitrate) lk.setAudioBitrate(patch.bitrate);
+    if (('outputId' in patch || 'volume' in patch) && lk.applyOutputSettings) lk.applyOutputSettings();
+    if (CONSTRAINT_PATCH_KEYS.some((key) => key in patch) && lk.setAudioConstraints) lk.setAudioConstraints({ deviceId: v('inputDeviceId', null), noiseSuppression: v('rnnoiseEnabled', true), autoGainControl: v('autoGainEnabled', true) });
   };
 
   return {
@@ -68,9 +63,6 @@ export function buildVoice({ v, S, call }) {
       forceTurnEnabled: v('forceTurnEnabled', false),
       voiceBitrate: v('voiceBitrate', 64),
       masterVolume: v('masterVolume', 0.7),
-      audioQueueItems: v('audioQueueItems', []),
-      audioQueueCurrentId: v('audioQueueCurrentId', null),
-      audioQueuePaused: v('audioQueuePaused', false),
     }); },
     actions: {
       toggleCamera: () => call(() => { const api = window.nostrVoice; if (!api) return; api.setCamera(!(v('voiceParticipants', []) || []).some(p => p.isLocal && p.hasVideo)); }),

@@ -1,3 +1,5 @@
+import { reportFailure } from '../failure.js';
+
 export function installNetwork(ww) {
   const net = ww.pool;
   window.nostrNet = {
@@ -21,11 +23,9 @@ export function installNetwork(ww) {
     state.relayGrace = false;
   };
   startRelayGrace();
-  const armGraceOnReady = () => {
-    if (window.appReady) { startRelayGrace(); return; }
-    setTimeout(armGraceOnReady, 50);
-  };
-  armGraceOnReady();
+  if (window.appReady) startRelayGrace();
+  else document.addEventListener('zellous:app-ready', startRelayGrace, { once: true });
+  net.addEventListener('relay-message-error', (e) => reportFailure('Relay message from ' + e.detail.url + ' could not be handled', e.detail.message));
   net.addEventListener('relay-status', (e) => {
     const { url, status } = e.detail;
     const m = new Map(state.nostrRelayStatus || []);

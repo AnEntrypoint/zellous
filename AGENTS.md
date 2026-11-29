@@ -23,7 +23,7 @@ Static GH-Pages app under `docs/`. Protocol logic is **`wireweave`**, loaded fro
 
 The inline importmap injector in `docs/nostr-chat/index.html` maps the bare specifier `wireweave` to
 
-`https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@0c9387536695cf4740925badc321280ea0b3026d/src/index.js`
+`https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@bc1755613b87b7741b6bc44e2b0769bee434b027/src/index.js`
 
 `docs/js/bridge/boot-status.js` does `await import('wireweave')` (its `loadProtocol()`, called from `docs/js/wireweave-bridge.js`), and the bridge calls `mod.createWireweave({...})`. `package.json` carries no `wireweave` entry.
 
@@ -139,6 +139,12 @@ Registered modules, design (from `src/modules/index.js`):
 
 ## Non-obvious technical caveats
 
+**Failures are reported, not swallowed.** `docs/js/failure.js` `reportFailure(what, error)` logs through `console.warn` with the reason; `adapter/call.js` uses it before the toast, and the bridge uses it for `setSinkId`, autoplay and bloop failures. wireweave logs voice signalling failures through `_dbg` (`offer-fail`, `rollback-fail`, `answer-apply-fail`, `renegotiate-fail`) and the relay pool emits `relay-message-error` for a message it could not handle (`bridge/network.js` reports it). The remaining `catch {}` in wireweave `voice.js` guard teardown calls (`close`, `stop`, `disconnect`) on objects that may already be closed, where the failure has no consequence to report.
+
+**Voice settings have one name each.** The snapshot and signal names are `rnnoiseEnabled`, `autoGainEnabled`, `forceTurnEnabled`, `voiceBitrate`, `masterVolume`, `vadThreshold`, and they are also the `localStorage` keys. The SDK's patch keys (`rnnoise`, `autoGain`, `forceTurn`, `bitrate`, `volume`) map through `PATCH_SIGNALS` in `docs/js/adapter/voice.js`. `docs/js/state.js` copies the old keys `rnnoise`, `autoGain` and `forceRelay` to the new ones once and removes them. A patch calls `setAudioConstraints` only when it carries `inputId`, `rnnoise` or `autoGain`.
+
+**App readiness is an event.** `docs/nostr-chat/index.html` dispatches `zellous:app-ready` on `document` right after `window.appReady = true`; `bridge/network.js` re-arms the relay grace from it instead of polling. The online flag of room members expires on one timer set to the next member's expiry (`bridge/chat.js`), not on a periodic render.
+
 **Uploads go through Blossom for every file type.** `chat.sendImage()` routes any file through `window.nostrMedia.sendMedia()` (wireweave `src/media.js`): a direct browser `PUT` to a public Blossom server with NIP-98-style kind:24242 auth. The returned URL is embedded in a kind:42 message. Blossom has no type restriction; the 20MB cap is enforced in `media.js` and surfaced as a toast. `ui-actions.js`'s `handleFileSelect` and `files.js`'s paste and drag-drop handlers all use this path.
 
 **gm's `browser` verb: if it CDP-times-out silently, read the launch log first.** The launch code is `AnEntrypoint/agentplug`'s `crates/agentplug-host/src/browser.rs` (not in this checkout), compiled into `~/.gm-tools/agentplug-runner`. `launch_chrome()` captures Chrome's output to `browser-chrome-profile-<session>/chrome-launch.log` and retries once with `--no-sandbox` on a sandbox denial. To reproduce from source, clone `AnEntrypoint/gm` (its `agentplug` submodule is the real source), `cargo build --release -p agentplug-runner`, and dispatch `browser` directly.
@@ -183,7 +189,7 @@ When wiring any adapter boolean the SDK's own render logic branches on (e.g. `mo
 - `docs/js/bridge/servers.js`: `ZELLOUS_PUBLIC_SERVER_ID` is the fixed room every visitor joins. Its zero pubkey has no private key, so the room has no owner or admin. Do not replace it with a generated key: chat and voice scope by SHA-256(serverId + channel).
 - `docs/js/bridge/voice.js`: `applyOutputSettings()` must re-run over existing peer `<audio>` elements, because `onAudioTrack` sets volume and sink only at creation.
 - `docs/js/bridge/voice.js`: `pruneVoiceMedia()` is the only per-peer cleanup. wireweave emits no per-peer-left event, so it diffs `[data-voice-peer]` elements on each `participants` event; `disconnected` sweeps all.
-- `docs/js/bridge/voice.js`, `docs/js/adapter/voice.js`: `LEVEL_METER_CEILING` (0.35) is defined in both files and must stay equal. `vadThreshold` (0-1) is scaled by it before `setMicSensitivity`.
+- `docs/js/voice-constants.js`: `LEVEL_METER_CEILING` (0.35) is defined once and imported by `docs/js/bridge/voice.js` and `docs/js/adapter/voice.js`; `vadThreshold` (0-1) is scaled by it before `setMicSensitivity`. The speaking write interval, the join and leave bloop shape and the bitrate tiers live there too.
 - `docs/js/bridge/auth.js`: both generate entry points go through `generateKeyWithConfirm`, which owns the discard confirmation and the backup prompt.
 - `docs/js/moderation.js`: personal mute is offered regardless of `canManage`. Admin actions are hidden for `memberId === state.nostrPubkey`, since a self-ban or self-demote has no recovery path here.
 - `docs/js/threads.js`: `openThread` is shared with ForumView. In a forum channel the id is a post id and routes to `selectForumPost`, never `switchChannel`.

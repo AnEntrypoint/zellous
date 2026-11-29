@@ -52,10 +52,6 @@ export function installChat(ww) {
     state.chatMessages = list.length > CHAT_MESSAGES_CAP ? list.slice(list.length - CHAT_MESSAGES_CAP) : list;
     _updateChatMembers(list); if (window.ui) ui.render.all();
   });
-  const chatMembersIntervalId = setInterval(() => {
-    if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
-    _updateChatMembers(state.chatMessages || []); if (window.ui) ui.render.all();
-  }, 60000);
   chat.addEventListener('typing', () => { state.typingVersion = (state.typingVersion || 0) + 1; });
   chat.addEventListener('profile', () => { state.profilesVersion = (state.profilesVersion || 0) + 1; _updateChatMembers(state.chatMessages || []); if (window.ui) ui.render.all(); });
   chat.addEventListener('rate-limited', (e) => {
@@ -81,6 +77,8 @@ export function installChat(ww) {
     if (window.ui?.showToast) ui.showToast(msg, 3000, 'error');
   });
   const ONLINE_WINDOW_MS = 5 * 60 * 1000;
+  const MEMBERS_EXPIRY_SLACK_MS = 1000;
+  let membersExpiryTimer = null;
   function _updateChatMembers(msgs) {
     const lastSeen = new Map();
     (msgs || []).forEach(m => {
@@ -93,6 +91,9 @@ export function installChat(ww) {
     const members = Array.from(lastSeen.entries()).map(([id, ts]) => ({
       id, username: chat.resolveProfile(id), online: (now - ts) <= ONLINE_WINDOW_MS
     }));
+    clearTimeout(membersExpiryTimer);
+    const nextExpiryMs = Math.min(...members.filter((m) => m.online && m.id !== a.pubkey).map((m) => lastSeen.get(m.id) + ONLINE_WINDOW_MS - now));
+    if (Number.isFinite(nextExpiryMs)) membersExpiryTimer = setTimeout(() => { _updateChatMembers(state.chatMessages || []); if (window.ui) ui.render.all(); }, nextExpiryMs + MEMBERS_EXPIRY_SLACK_MS);
     const prev = state.roomMembers || [];
     const sameMembers = prev.length === members.length && members.every((m, i) => prev[i].id === m.id && prev[i].username === m.username && prev[i].online === m.online);
     if (sameMembers) return;

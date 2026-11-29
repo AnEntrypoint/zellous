@@ -1,0 +1,11 @@
+export const LEVEL_METER_CEILING = 0.35;
+export const SPEAKING_MIN_MS = 250;
+export const BLOOP_UP_HZ = [520, 780];
+export const BLOOP_RAMP_S = 0.2;
+export const BLOOP_ATTACK_S = 0.02;
+export const BLOOP_LENGTH_S = 0.25;
+export const BLOOP_PEAK_GAIN = 0.2;
+export const BLOOP_FLOOR_GAIN = 0.0001;
+export const BITRATE_TIERS_KBPS = [[16, 'low'], [32, 'medium'], [48, 'high']];
+export const BITRATE_TOP_TIER = 'max';
+export const AUDIO_GESTURE_EVENTS = ['click', 'keydown', 'touchstart'];
