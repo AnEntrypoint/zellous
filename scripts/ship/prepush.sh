@@ -8,7 +8,7 @@ while read local_ref local_sha remote_ref remote_sha; do
   new=$(ledger_at "$local_sha")
   if [ "$remote_sha" != "$ZERO" ]; then
     oldn=$(ledger_at "$remote_sha" | wc -l)
-    newn=$(printf '%s\n' "$new" | wc -l)
+    newn=$(ledger_at "$local_sha" | wc -l)
     if [ "$newn" -lt "$oldn" ]; then
       echo "pre-push: $F and $ARCHIVE together shrink from $oldn to $newn lines; refusing" >&2
       fail=1
