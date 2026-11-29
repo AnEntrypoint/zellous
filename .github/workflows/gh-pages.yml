@@ -14,9 +14,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-  actions: write
 
 concurrency:
   group: pages
@@ -55,6 +52,11 @@ jobs:
   build-and-deploy:
     needs: check
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+      actions: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}

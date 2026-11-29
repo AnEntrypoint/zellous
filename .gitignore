@@ -21,3 +21,9 @@ node_modules/
 .gm/crawl-cdp-profile/
 .playwriter/
 runs/
+.gm/.gm-continue-count
+.gm/.instructions-shipped-manifest.json
+.gm/config-source-cache-default
+.gm/long-gap-retry-state
+.gm/mutables.yml
+.gm/scan-deps-stamp.json
