@@ -148,6 +148,32 @@ channelManager.showNewDmModal = function() {
   });
 };
 
+channelManager.showUnlockModal = function() {
+  if (document.getElementById('unlockKeyModal')) return;
+  var modal = document.createElement('div');
+  modal.id = 'unlockKeyModal'; modal.className = 'modal-overlay open';
+  modal.innerHTML = '<div class="modal-box modal-box-440"><div class="modal-title">Unlock your key</div>' +
+    '<p class="modal-note modal-note-dim">Your secret key is stored encrypted on this device. Enter your passphrase to post, join voice and sync as you. You can read without unlocking.</p>' +
+    '<div class="modal-field"><input type="password" class="modal-input" id="ukPass" autocomplete="current-password" placeholder="Passphrase"></div>' +
+    '<p class="modal-note" id="ukError" role="alert" hidden></p>' +
+    '<div class="modal-actions"><button type="button" class="modal-btn secondary" id="ukClose">Not now</button><button type="button" class="modal-btn" id="ukGo">Unlock</button></div></div>';
+  document.body.appendChild(modal);
+  ui.dialog.attach(modal, { focus: '#ukPass' });
+  var input = modal.querySelector('#ukPass'), err = modal.querySelector('#ukError'), go = modal.querySelector('#ukGo');
+  var submit = function() {
+    go.disabled = true; go.textContent = 'Unlocking…'; err.hidden = true;
+    window.auth.unlock(input.value).then(function() {
+      modal.remove();
+      window.ui && window.ui.showToast && window.ui.showToast('Key unlocked', 2000);
+    }, function(e) {
+      go.disabled = false; go.textContent = 'Unlock'; err.textContent = (e && e.message) || 'Could not unlock'; err.hidden = false; input.select();
+    });
+  };
+  go.addEventListener('click', submit);
+  input.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+  modal.querySelector('#ukClose').addEventListener('click', function() { modal.remove(); });
+};
+
 channelManager.showKeyBackupModal = function() {
   document.getElementById('keyBackupModal')?.remove();
   var nsec = window.auth && window.auth.nsecEncode && window.auth.nsecEncode();

@@ -33,6 +33,7 @@ window.__wireweaveReady = (async () => {
     extension: window.nostr,
     prefsIO: accountBridge.makePrefsIO(),
     nip46: window.NostrNip46,
+    nip49: window.NostrNip49,
     relays: state.nostrRelays || ['wss://relay.damus.io', 'wss://relay.primal.net', 'wss://nos.lol', 'wss://relay.snort.social']
   });
 

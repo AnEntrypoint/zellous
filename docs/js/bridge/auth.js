@@ -18,6 +18,10 @@ export function installAuth(ww) {
     return true;
   };
 
+  const openUnlock = () => { if (window.channelManager && window.channelManager.showUnlockModal) window.channelManager.showUnlockModal(); };
+  a.addEventListener('locked', () => { if (window.appReady) openUnlock(); });
+  document.addEventListener('zellous:app-ready', () => { if (a.isLocked()) openUnlock(); }, { once: true });
+
   window.auth = {
     get user() {
       const pk = a.pubkey; if (!pk) return null;
@@ -38,7 +42,18 @@ export function installAuth(ww) {
     generateKey() { const r = a.generateKey(); state.nostrPrivkey = r.privkey; state.nostrPubkey = r.pubkey; state.authVersion = (state.authVersion || 0) + 1; return r; },
     importKey(input) { try { const r = a.importKey(input); state.nostrPrivkey = r.privkey; state.nostrPubkey = r.pubkey; state.authVersion = (state.authVersion || 0) + 1; return true; } catch { return false; } },
     async loginWithExtension() { const pk = await a.loginWithExtension(); state.nostrPubkey = pk; state.nostrPrivkey = null; state.authVersion = (state.authVersion || 0) + 1; return pk; },
-    sign: (t) => a.sign(t),
+    async sign(t) {
+      try { return await a.sign(t); } catch (e) {
+        if (e && e.code === 'KEY_LOCKED' && window.channelManager && window.channelManager.showUnlockModal) window.channelManager.showUnlockModal();
+        throw e;
+      }
+    },
+    isLocked: () => a.isLocked(),
+    hasPassphrase: () => a.hasPassphrase(),
+    async protect(passphrase) { await a.protect(passphrase); state.authVersion = (state.authVersion || 0) + 1; },
+    async unprotect(passphrase) { await a.unprotect(passphrase); state.nostrPrivkey = a.privkey; state.authVersion = (state.authVersion || 0) + 1; },
+    lock() { a.lock(); state.nostrPrivkey = null; state.authVersion = (state.authVersion || 0) + 1; },
+    async unlock(passphrase) { await a.unlock(passphrase); state.nostrPrivkey = a.privkey; state.authVersion = (state.authVersion || 0) + 1; },
     async setDisplayName(name) {
       if (!a.pubkey) throw new Error('Not logged in');
       if (!name?.trim()) throw new Error('Invalid display name');

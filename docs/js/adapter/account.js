@@ -41,7 +41,7 @@ export function buildAccount({ v, S, call }) {
   const nsecOf = () => (window.auth && window.auth.nsecEncode && window.auth.nsecEncode()) || null;
 
   const snapshot = () => {
-    v('accountVersion', 0); v('profilesVersion', 0); v('mutesVersion', 0); v('presenceVersion', 0);
+    v('accountVersion', 0); v('authVersion', 0); v('profilesVersion', 0); v('mutesVersion', 0); v('presenceVersion', 0);
     const c = core();
     const pk = me();
     if (!c || !pk) return { account: { signedIn: false }, avatars: {}, profileMeta: {} };
@@ -56,6 +56,8 @@ export function buildAccount({ v, S, call }) {
       account: {
         signedIn: true, pubkey: pk, npub: c.auth.npubEncode(pk),
         hasPrivkey: !!(window.auth && window.auth.nsecEncode && window.auth.nsecEncode()),
+        keyProtected: !!(window.auth && window.auth.hasPassphrase && window.auth.hasPassphrase()),
+        keyLocked: !!(window.auth && window.auth.isLocked && window.auth.isLocked()),
         extensionAvailable: !!window.nostr, signsWithExtension: !(window.auth && window.auth.nsecEncode && window.auth.nsecEncode()),
         pub: { name: pub.name || '', username: pub.username || '', about: pub.about || '', pronouns: pub.pronouns || '', location: pub.location || '', website: pub.website || '', picture: pub.picture || '', accent: pub.accent || '', links: pub.links || [], banner: pub.zbanner || { mode: 'auto' }, nip05: pub.nip05 || '' },
         nip05: c.priv.nip05,
@@ -115,6 +117,9 @@ export function buildAccount({ v, S, call }) {
       accountPushSync: () => call(() => run('sync', () => core().pushSync(), (r) => r.ok ? 'Synced to your relays' : 'Saved locally; no relay confirmed yet')),
       accountPullSync: () => call(() => run('sync', () => core().pullSync(), (r) => r.found ? 'Pulled settings from your relays' : 'No synced settings found for this key yet')),
       accountNsec: () => nsecOf(),
+      accountProtectKey: (pass, again) => call(() => run('key', async () => { if (pass !== again) throw new Error('The two passphrases are different'); await window.auth.protect(pass); return true; }, 'Key protected with your passphrase')),
+      accountUnprotectKey: (pass) => call(() => run('key', async () => { await window.auth.unprotect(pass); return true; }, 'Passphrase removed, the key is stored unencrypted again')),
+      accountLockKey: () => call(() => run('key', async () => { window.auth.lock(); if (window.channelManager && window.channelManager.showUnlockModal) window.channelManager.showUnlockModal(); return true; }, 'Key locked')),
       accountImportKey: (input) => call(() => run('key', async () => { if (!window.auth.importKey(input)) throw new Error('That is not a valid nsec or 64-character hex key'); window.auth._afterLogin(); reload(); return true; }, 'Key imported. Reloading')),
       accountRotateKey: () => call(() => run('key', async () => { const r = await core().rotateKey(); rotated = { oldNsec: r.oldNsec, oldNpub: r.oldNpub, newNpub: r.newNpub }; window.state.authVersion = (window.state.authVersion || 0) + 1; return r; }, 'Rotated. Save your old key below, then reload')),
       accountDismissRotation: () => call(() => { rotated = null; reload(); }),
