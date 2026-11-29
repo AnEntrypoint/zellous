@@ -8,7 +8,8 @@ const errs = []; page.on('pageerror', (e) => errs.push(e.message));
 await page.goto('https://anentrypoint.github.io/zellous/nostr-chat/?cb=' + Date.now());
 let ready = false;
 try { await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 }); ready = true; } catch {}
-const info = ready ? await page.evaluate(() => ({ modules: window.zModules.moduleList().length, composer: !!document.querySelector('.ds-g3-comp textarea') || !!document.querySelector('.ds-g3-header') })) : null;
+if (ready) await page.waitForSelector('.ds-g3-comp textarea', { timeout: 20000 }).catch(() => {});
+const info = ready ? await page.evaluate(() => ({ modules: window.zModules.moduleList().length, composer: !!document.querySelector('.ds-g3-comp textarea') })) : null;
 await browser.close();
 console.log('LIVE', JSON.stringify({ ready, info, errs: errs.slice(0, 3) }));
-process.exit(ready && info && info.modules > 0 && !errs.length ? 0 : 1);
+process.exit(ready && info && info.modules > 0 && info.composer && !errs.length ? 0 : 1);
