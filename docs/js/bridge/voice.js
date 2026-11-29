@@ -119,6 +119,21 @@ export function installVoice(ww) {
       for (const key of Object.keys(state.voiceVideos || {})) if (key !== 'local' && !sharing.has(key)) setVoiceVideo(key, null);
     });
     voice.addEventListener('connected', (e) => { state.voiceChannelName = e.detail.channelName; const list = voice.getParticipants(); applyParticipants(list); publishSpeaking(list); window.ui?.showToast?.('Voice connected', 2000); });
+    const hubName = (pk) => pk === voice.auth.pubkey ? 'You' : (voice.participants.get('nostr-' + pk.slice(0, 12)) || {}).identity || pk.slice(0, 8);
+    const publishHub = () => {
+      const sfu = voice.sfu;
+      const hub = sfu && sfu.hub;
+      if (!hub) { state.voiceHubLine = state.voiceConnected ? 'No hub yet: you are alone or the room is still agreeing.' : ''; return; }
+      const seen = sfu.seen.get(hub);
+      const stable = hub === voice.auth.pubkey ? voice.stableRelay : !!(seen && seen.stable);
+      const lost = [...sfu.seen].find(([pk, s]) => s.stable && pk !== hub);
+      const line = hubName(hub) + (hub === voice.auth.pubkey ? ' are' : ' is') + ' the hub'
+        + (stable ? ' (stable relay).' : ' (agreed by the room).')
+        + (!stable && lost ? ' Fallback: the stable relay ' + hubName(lost[0]) + ' is unavailable and is retried after a cool-down.' : '');
+      if (state.voiceHubLine !== line) state.voiceHubLine = line;
+    };
+    for (const ev of ['hub-changed', 'hub-lost', 'connected', 'participants']) voice.addEventListener(ev, publishHub);
+    voice.addEventListener('disconnected', () => { state.voiceHubLine = ''; });
     voice.addEventListener('media-warning', (e) => { state.voiceListenOnly = true; window.ui?.showToast?.('Joined listen-only: no microphone available', 4500, 'error'); });
     voice.addEventListener('disconnected', () => { lastStructure = ''; speakingPending = ''; if (speakingTimer) { clearTimeout(speakingTimer); speakingTimer = null; } state.voiceListenOnly = false; state.voiceChannelName = ''; state.voiceParticipants = []; state.voiceSpeaking = ''; state.voiceDeafened = false; state.micMuted = false; pruneVoiceMedia(null); });
     voice.addEventListener('mic', (e) => { state.micMuted = !!e.detail.muted; });

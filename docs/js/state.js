@@ -204,6 +204,7 @@ const state = {
   unreadVersion: signal(0),
   profilesVersion: signal(0),
   voiceListenOnly: signal(false),
+  voiceHubLine: signal(''),
   unreadCount: signal(0),
 };
 

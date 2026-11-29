@@ -51,6 +51,7 @@ export function buildVoice({ v, S, call }) {
       cameraOn: v('voiceParticipants', []).some(p => p.isLocal && p.hasVideo),
       voiceParticipants: v('voiceParticipants', []).map(p => ({ ...p, videoKey: p.hasVideo && (v('voiceVideos', {}) || {})[p.key] ? p.key : null, speaking: speakingKeys.includes(p.key), muted: !!p.isMuted, color: (window.__zellous.helpers.getAvatarColor && window.__zellous.helpers.getAvatarColor(p.isLocal ? (window.state.userId || window.state.nostrPubkey) : p.identity)) || 'var(--accent)' })),
       voiceListenOnly: v('voiceListenOnly', false),
+      voiceHubLine: v('voiceHubLine', ''),
       micMuted: v('micMuted', false),
       voiceDeafened: v('voiceDeafened', false),
       voiceSettingsOpen: v('voiceSettingsOpen', false),
