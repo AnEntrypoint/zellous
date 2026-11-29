@@ -295,7 +295,8 @@ let browser;
 const finish = async (code) => { try { await browser?.close(); } catch {} try { rig.dev.kill(); } catch {} try { rig.relay.close?.(); } catch {} process.exit(code); };
 try {
   browser = await chromium.launch(launchOptions);
-  const todo = SURFACES.filter((s) => !only || only.test(s.id));
+  const shard = /^(\d+)\/(\d+)$/.exec(process.env.SWEEP_SHARD || '');
+  const todo = SURFACES.filter((s) => !only || only.test(s.id)).filter((_, i) => !shard || i % Number(shard[2]) === Number(shard[1]) - 1);
   const jobs = [];
   for (const vpName of viewportsWanted) {
     const mobile = vpName === 'mobile';

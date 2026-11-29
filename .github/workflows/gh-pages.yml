@@ -9,7 +9,7 @@ on:
         description: 'Attempt number, 2 is the self re-dispatch'
         default: '1'
       simulate:
-        description: 'none, retry (first deploy sees no artifact) or redispatch (both in-run deploys see none)'
+        description: 'none, retry (first deploy sees no artifact), redispatch (both in-run deploys see none) or red (the check job fails, to rehearse the red-main alert)'
         default: 'none'
 
 permissions:
@@ -34,6 +34,8 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: node scripts/ship/pin-check.mjs
       - run: node scripts/ship/vendor-manifest.mjs
+      - if: inputs.simulate == 'red'
+        run: echo "simulated red main" && exit 1
       - id: pins
         run: |
           echo "design=$(grep -o 'design@[0-9a-f]\{40\}' docs/nostr-chat/index.html | sed -n 1p | cut -d@ -f2)" >> "$GITHUB_OUTPUT"
@@ -65,10 +67,22 @@ jobs:
             run: node scripts/ship/isolation.mjs
           - name: redraw
             run: node scripts/ship/redraw.mjs
-          - name: sweep desktop
-            run: SWEEP_VP=desktop node scripts/ship/sweep.mjs
-          - name: sweep mobile
-            run: SWEEP_VP=mobile node scripts/ship/sweep.mjs
+          - name: sweep desktop 1/4
+            run: SWEEP_VP=desktop SWEEP_SHARD=1/4 node scripts/ship/sweep.mjs
+          - name: sweep desktop 2/4
+            run: SWEEP_VP=desktop SWEEP_SHARD=2/4 node scripts/ship/sweep.mjs
+          - name: sweep desktop 3/4
+            run: SWEEP_VP=desktop SWEEP_SHARD=3/4 node scripts/ship/sweep.mjs
+          - name: sweep desktop 4/4
+            run: SWEEP_VP=desktop SWEEP_SHARD=4/4 node scripts/ship/sweep.mjs
+          - name: sweep mobile 1/4
+            run: SWEEP_VP=mobile SWEEP_SHARD=1/4 node scripts/ship/sweep.mjs
+          - name: sweep mobile 2/4
+            run: SWEEP_VP=mobile SWEEP_SHARD=2/4 node scripts/ship/sweep.mjs
+          - name: sweep mobile 3/4
+            run: SWEEP_VP=mobile SWEEP_SHARD=3/4 node scripts/ship/sweep.mjs
+          - name: sweep mobile 4/4
+            run: SWEEP_VP=mobile SWEEP_SHARD=4/4 node scripts/ship/sweep.mjs
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -165,3 +179,36 @@ jobs:
             echo "re-dispatched with attempt=2"
           fi
           exit 1
+  main-status:
+    if: always() && github.ref == 'refs/heads/main'
+    needs: [check, witness, build-and-deploy]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_ID: ${{ github.run_id }}
+          SHA: ${{ github.sha }}
+        run: |
+          case " $RESULTS " in
+            *" failure "*) STATE=red ;;
+            *" cancelled "*|*" skipped "*) STATE=none ;;
+            *) STATE=green ;;
+          esac
+          [ "$STATE" = none ] && { echo "run cancelled or skipped, no alert change"; exit 0; }
+          gh label create red-main --color B60205 --description "the latest run on main failed" 2>/dev/null || true
+          ISSUE=$(gh issue list --label red-main --state open --json number --jq '.[0].number // empty')
+          if [ "$STATE" = red ]; then
+            FAILED=$(gh run view "$RUN_ID" --json jobs --jq '[.jobs[]|select(.conclusion=="failure")|.name]|join(", ")')
+            BODY="Commit ${SHA:0:7} on main failed: $FAILED. Run: $RUN_URL. Pages still serves the last good deploy (deploy needs check and every witness leg). Read the job logs, fix forward or revert."
+            if [ -n "$ISSUE" ]; then gh issue comment "$ISSUE" --body "$BODY"; else gh issue create --label red-main --title "main is red at ${SHA:0:7}" --body "$BODY"; fi
+          elif [ -n "$ISSUE" ]; then
+            gh issue comment "$ISSUE" --body "main is green again at ${SHA:0:7}: $RUN_URL"
+            gh issue close "$ISSUE"
+          fi
