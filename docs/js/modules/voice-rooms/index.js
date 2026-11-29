@@ -19,12 +19,18 @@ registerModule({
     const voiceChannels = () => (state.channels || []).filter((c) => ctx.trait(c.type, 'voice'));
     const connectedName = () => (state.voiceConnected && state.voiceChannelName) || null;
 
+    const NPUB_PLACEHOLDER = /^npub1\w+\.\.\.\w+$/;
+    const occupantName = (o) => {
+      const resolved = ctx.nameOf(o.pubkey, o.name);
+      return NPUB_PLACEHOLDER.test(resolved) && o.name && !NPUB_PLACEHOLDER.test(o.name) ? o.name : resolved;
+    };
+
     const refresh = () => {
       const serverId = state.currentServerId;
       const next = {};
       for (const c of voiceChannels()) {
         const list = rooms.occupants(serverId, c.name);
-        if (list.length) next[c.id] = list.map((o) => ({ id: o.pubkey, name: ctx.nameOf(o.pubkey, o.name), muted: o.muted }));
+        if (list.length) next[c.id] = list.map((o) => ({ id: o.pubkey, name: occupantName(o), muted: o.muted }));
       }
       if (JSON.stringify(next) !== JSON.stringify(occupants.value)) occupants.value = next;
       const name = connectedName();
