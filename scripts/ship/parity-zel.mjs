@@ -105,6 +105,7 @@ export async function bootZel(browser, rig, viewport, mobile) {
   await seedMessages(rig.relayPort, '0'.repeat(64) + ':public');
   await page.evaluate(() => { const c = window.state.channels.find((x) => x.name === 'general'); window.ui.actions.switchChannel(c); });
   await page.waitForSelector('.ds-g3-msg', { timeout: 15000 });
+  await page.waitForFunction(() => window.state.isConnected === true, null, { timeout: 20000, polling: 100 });
   await pause(MESSAGE_LAYOUT_SETTLE_MS);
   return { page, sid };
 }
