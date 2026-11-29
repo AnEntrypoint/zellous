@@ -22,8 +22,14 @@ stage_named() {
   git -C "$dir" add -u
   [ -z "$allowed" ] || git -C "$dir" add -- $allowed
 }
+[ -d "$DESIGN/.git" ] || { echo "SHIP BLOCKED: design checkout not found at $DESIGN (set DESIGN_DIR)"; exit 1; }
+WW_PIN=$(grep -o 'wireweave@[0-9a-f]\{40\}' "$ZELLOUS/docs/nostr-chat/index.html" | sed -n 1p | cut -d@ -f2)
+[ -n "$WW_PIN" ] || { echo "SHIP BLOCKED: no 40 character wireweave pin in docs/nostr-chat/index.html"; exit 1; }
+CURL="curl -s --max-time 20"
+TO="timeout 60"
 refuse_unexpected_untracked "$ZELLOUS" "$SHIP_ADD_ZELLOUS"
 refuse_unexpected_untracked "$DESIGN" "$SHIP_ADD_DESIGN"
+(cd "$ZELLOUS" && node "$HERE/pin-check.mjs") || { echo "SHIP BLOCKED: wireweave or design pin differs between files"; exit 1; }
 bash "$HERE/lint.sh" || { echo "SHIP BLOCKED: undefined names"; exit 1; }
 (cd "$ZELLOUS" && node "$HERE/kinds.mjs") || { echo "SHIP BLOCKED: a message kind failed to render locally"; exit 1; }
 (cd "$ZELLOUS" && node "$HERE/isolation.mjs") || { echo "SHIP BLOCKED: server isolation failed"; exit 1; }
@@ -35,9 +41,12 @@ cd "$DESIGN"
 if [ -n "$(git status --short)" ]; then stage_named "$DESIGN" "$SHIP_ADD_DESIGN"; $G commit -q -m "$MSG"; fi
 git push origin HEAD:main
 FULL=$(git rev-parse HEAD)
+PREV_DESIGN=$(git rev-parse HEAD~1 2>/dev/null || echo unknown)
+echo "DESIGN_PUSHED $FULL (previous $PREV_DESIGN); if a later step fails zellous still pins the old design, to roll back: git -C $DESIGN revert $FULL && git -C $DESIGN push origin HEAD:main"
+trap 'echo "SHIP FAILED after design $FULL was pushed; zellous is not yet pinned to it (rollback: git -C $DESIGN revert $FULL)"' ERR
 cd "$ZELLOUS"
-WW=$(grep -o 'wireweave@[0-9a-f]\{40\}' docs/nostr-chat/index.html | sed -n 1p | cut -d@ -f2)
-wait200() { for i in $(seq 1 40); do c=$(curl -s -o /dev/null -w '%{http_code}' "$1" || true); [ "$c" = 200 ] && return 0; sleep 6; done; echo "COLD $1 $c"; return 1; }
+WW=$WW_PIN
+wait200() { for i in $(seq 1 40); do c=$($CURL -o /dev/null -w '%{http_code}' "$1" || true); [ "$c" = 200 ] && return 0; sleep 6; done; echo "COLD $1 $c"; return 1; }
 wait200 https://cdn.jsdelivr.net/gh/AnEntrypoint/design@$FULL/dist/247420.js
 wait200 https://cdn.jsdelivr.net/gh/AnEntrypoint/design@$FULL/dist/247420.css
 wait200 https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@$WW/src/index.js
@@ -47,16 +56,16 @@ stage_named "$ZELLOUS" "$SHIP_ADD_ZELLOUS"
 if ! git diff --cached --quiet; then $G commit -q -m "$MSG"; fi
 git push origin main
 PUSHED=$(git rev-parse HEAD)
-[ "$(git ls-remote origin main | cut -f1)" = "$PUSHED" ] || { echo "SHIP BLOCKED: origin main is not $PUSHED after the push"; exit 1; }
+[ "$($TO git ls-remote origin main | cut -f1)" = "$PUSHED" ] || { echo "SHIP BLOCKED: origin main is not $PUSHED after the push"; exit 1; }
 echo "PUSHED $PUSHED"
 WANT_WW=$(grep -o 'wireweave@[0-9a-f]\{40\}' docs/nostr-chat/index.html | sed -n 1p | cut -d@ -f2)
-run_succeeded() { N=$(gh run list --workflow gh-pages.yml --commit "$PUSHED" --json conclusion --jq '[.[] | select(.conclusion == "success")] | length' 2>/dev/null); [ "${N:-0}" -ge 1 ]; }
-deployed() { run_succeeded || return 1; P=$(curl -s "https://anentrypoint.github.io/zellous/nostr-chat/?cb=$(date +%s%N)"); [ "$(echo "$P" | grep -o 'design@[0-9a-f]\{40\}' | sed -n 1p | cut -d@ -f2)" = "$FULL" ] && [ "$(echo "$P" | grep -o 'wireweave@[0-9a-f]\{40\}' | sed -n 1p | cut -d@ -f2)" = "$WANT_WW" ]; }
-redispatch() { gh workflow run gh-pages.yml --ref main -f attempt=2 >/dev/null 2>&1 && echo "re-dispatched attempt=2"; }
+run_succeeded() { N=$($TO gh run list --workflow gh-pages.yml --commit "$PUSHED" --json conclusion --jq '[.[] | select(.conclusion == "success")] | length' 2>/dev/null); [ "${N:-0}" -ge 1 ]; }
+deployed() { run_succeeded || return 1; P=$($CURL "https://anentrypoint.github.io/zellous/nostr-chat/?cb=$(date +%s%N)"); [ "$(echo "$P" | grep -o 'design@[0-9a-f]\{40\}' | sed -n 1p | cut -d@ -f2)" = "$FULL" ] && [ "$(echo "$P" | grep -o 'wireweave@[0-9a-f]\{40\}' | sed -n 1p | cut -d@ -f2)" = "$WANT_WW" ]; }
+redispatch() { $TO gh workflow run gh-pages.yml --ref main -f attempt=2 >/dev/null 2>&1 && echo "re-dispatched attempt=2"; }
 RUN_FAILED=0
-poll() { for i in $(seq 1 $1); do deployed && echo "DEPLOYED $i (pages run for $PUSHED succeeded)" && return 0; if [ $((i % 4)) = 0 ] && [ "$RUN_FAILED" = 0 ]; then C=$(gh run list --limit 3 --json headSha,conclusion --jq "[.[] | select(.headSha == \"$PUSHED\" and .conclusion == \"failure\")] | length" 2>/dev/null); if [ "${C:-0}" -ge 1 ]; then echo "run for $PUSHED failed"; RUN_FAILED=1; redispatch; fi; fi; sleep 8; done; return 1; }
+poll() { for i in $(seq 1 $1); do deployed && echo "DEPLOYED $i (pages run for $PUSHED succeeded)" && return 0; if [ $((i % 4)) = 0 ] && [ "$RUN_FAILED" = 0 ]; then C=$($TO gh run list --limit 3 --json headSha,conclusion --jq "[.[] | select(.headSha == \"$PUSHED\" and .conclusion == \"failure\")] | length" 2>/dev/null); if [ "${C:-0}" -ge 1 ]; then echo "run for $PUSHED failed"; RUN_FAILED=1; redispatch; fi; fi; sleep 8; done; return 1; }
 if ! poll 60; then
-  echo "NOT DEPLOYED after 60 polls: $(gh run list --limit 1 --json status,conclusion,databaseId --jq '.[0] | "\(.status)/\(.conclusion)/\(.databaseId)"')"
+  echo "NOT DEPLOYED after 60 polls: $($TO gh run list --limit 1 --json status,conclusion,databaseId --jq '.[0] | "\(.status)/\(.conclusion)/\(.databaseId)"')"
   [ "$RUN_FAILED" = 0 ] && redispatch
   poll 60 || { echo "DEPLOY FAILED"; exit 1; }
 fi

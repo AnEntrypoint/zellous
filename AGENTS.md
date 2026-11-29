@@ -1,11 +1,11 @@
 # AGENTS.md — Operating Guide for Coding Agents
 
-For the architecture reference read `CLAUDE.md` first; this file adds operational discipline only.
+`CLAUDE.md` only imports this file, so this file is the architecture and operations reference: the Repo shape and Quick path map sections give the layout, `README.md` the product description and `docs/notes/agents-history.md` the dated history.
 
 ## Repo shape
 
 Static GH-Pages app under `docs/`. Protocol logic is **`wireweave`**, loaded from the `AnEntrypoint/wireweave` GitHub repo through jsdelivr's `/gh/` CDN and the injected importmap, **pinned to a commit SHA** (`docs/nostr-chat/index.html`).
-- No vendored copy of wireweave or of the design kit, no submodule, no runtime npm or unpkg dependency; `package.json` lists only exact-pinned devDependencies for the ship tooling (playwright, eslint, ws and the three `@nostr-relay` packages). Window globals are published by `docs/js/bridge/*.js`, run in order by `docs/js/wireweave-bridge.js`.
+- No vendored copy of wireweave or of the design kit, no submodule, no runtime npm or unpkg dependency; `package.json` lists exact-pinned `dependencies` (preact, `@preact/signals`, `@preact/signals-core`, htm, xstate, the versions vendored under `docs/vendor`; `npm ci` does not feed the app, `scripts/ship/vendor-manifest.mjs` guards the vendored copies) and exact-pinned devDependencies for the ship tooling (playwright, eslint, ws and the three `@nostr-relay` packages). Window globals are published by `docs/js/bridge/*.js`, run in order by `docs/js/wireweave-bridge.js`.
 - No backend and no build for the app; `flatspace.config.mjs` and `site/` only build the marketing landing into `dist/`.
 
 ## What to edit
@@ -60,7 +60,7 @@ If you find yourself editing anything under `docs/vendor/`, stop: it is a third-
 
 ## Verification (live runs only)
 
-No hard-coded validations and no test files. Verify behaviour by running the real system and reading the observed output. Do not add scripts or CI jobs that encode pass/fail checks.
+No hard-coded validations and no test files. Verify behaviour by running the real system and reading the observed output. Do not add test suites or assertion files. The ship gate under `scripts/ship/` and the `check` job of `.github/workflows/gh-pages.yml` (pin consistency, vendor manifest, undefined-name lint at the pinned design and wireweave SHAs, which deploy waits for) are the one sanctioned exception: tooling that runs the real system or checks pins and hashes, never a unit test of logic.
 
 - One-off live browser checks use the gm `crawl` verb with `engine=cdp`; repeatable witnesses are the scripts under `scripts/ship/` (see Ship gate). The body is plain text: first line `engine=cdp`, then `url=<absolute URL>`, `wait=<ms>` (about 6000 for the app to boot), and `eval=<js>` (the value is returned). Example: `engine=cdp\nurl=https://anentrypoint.github.io/zellous/nostr-chat/\nwait=6000\neval=JSON.stringify({appReady: window.appReady})`.
 - Parse-check a file with `node --check <file>`.
@@ -127,7 +127,7 @@ Tooling, not tests: `sh scripts/ship/ship.sh "<message>"` is the only way to pus
 - `package.json` devDependencies are exact versions (playwright, eslint, ws and the three `@nostr-relay` packages) with `package-lock.json` committed; `npm ci` reproduces them and every ship script resolves playwright from `node_modules`. `relay-rig.mjs` loads the third-party relay from `RELAY_IMPL_DIR` or, by default, the repo's own `node_modules`.
 - `ship.sh`: runs under bash with `set -euo pipefail` (a `sh` start re-execs bash). The git identity is `SHIP_GIT_NAME` (default lanmower) and `SHIP_GIT_EMAIL`. Before any gate it refuses untracked files in zellous or design that are not named in `SHIP_ADD_ZELLOUS` or `SHIP_ADD_DESIGN` (space-separated paths), and stages only tracked changes plus those named paths.
   - A rejected push stops the ship with git's own message and the pushed SHA must equal `origin/main`.
-  - Order: lint, vendor manifest, kinds, isolation, redraw, roundtrip, sweep, push design, wait for jsdelivr to serve the design and wireweave SHAs, `pin.mjs` (pins and integrity), push zellous, poll the deployed page for the new SHA (one workflow re-dispatch), then `live.mjs` boots the deployed page and requires `appReady`, a module list, a non-empty importmap integrity map, an integrity attribute and loaded rules on the design stylesheet, and no page error.
+  - Order: pin-check (`pin-check.mjs`, the same check the CI job runs), lint, kinds, isolation, redraw, roundtrip, sweep, vendor manifest, push design (the script first checks the design checkout exists and the wireweave pin is a full SHA, prints `DESIGN_PUSHED <sha>` with a rollback command, and every curl, git ls-remote and gh call has a timeout), wait for jsdelivr to serve the design and wireweave SHAs, `pin.mjs` (pins and integrity), push zellous, poll the deployed page for the new SHA (one workflow re-dispatch), then `live.mjs` boots the deployed page and requires `appReady`, a module list, a non-empty importmap integrity map, an integrity attribute and loaded rules on the design stylesheet, and no page error.
 - Red check, witnessed in entry 215: a module containing `notDefinedAnywhere` makes `lint.sh` exit 1 naming the file and line; removing it returns `LINT_OK`.
 
 ## Modules (registry and contract)
