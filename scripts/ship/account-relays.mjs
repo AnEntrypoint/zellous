@@ -14,7 +14,7 @@ const SLOW_MS = 1500;
 const REJECTED_KIND_ABSENCE_WINDOW_MS = 9000;
 const CHURN_DWELL_PER_SERVER_MS = 2500;
 const ports = { a: BASE, b: BASE + 1, bFront: BASE + 2, c: BASE + 3, cFront: BASE + 4, d: BASE + 5, empty: BASE + 6,  };
-const HOSTS = { 'relay.primal.net': ports.a, 'nos.lol': ports.bFront, 'relay.damus.io': ports.cFront };
+const HOSTS = { 'relay.primal.net': ports.a, 'relay.snort.social': ports.bFront, 'relay.nostr.net': ports.cFront };
 const SECRET_TEXT = 'private-witness-status';
 
 const failed = [];
@@ -71,7 +71,7 @@ try {
   const s2 = await snapshot(two.page);
   check('restore on a second browser from the same key: profile, private settings, relay list', restored >= 0, restored + ' ms; name=' + s2.pub.name + ' dm=' + s2.priv.privacy.dm + ' receipts=' + s2.priv.privacy.receipts + ' relays=' + s2.relays.length + ' pk match=' + (s2.pk === pk));
 
-  const onlyB = await boot(browser, { key, hosts: { 'nos.lol': ports.bFront }, rest: 9 })
+  const onlyB = await boot(browser, { key, hosts: { 'relay.snort.social': ports.bFront }, rest: 9 })
   await evalPoll(onlyB.page, () => { window.nostrAccount.core.pool.autoRotate = false; });
   await pause(REJECTED_KIND_ABSENCE_WINDOW_MS);
   const s3 = await snapshot(onlyB.page);
@@ -80,14 +80,14 @@ try {
   check('only the kind-rejecting relay reachable: pushSync reports failure', tOnlyB.ok === false, JSON.stringify(tOnlyB));
 
   impls.d.close();
-  const onlyC = await boot(browser, { key, hosts: { 'relay.damus.io': ports.cFront }, rest: 9 });
+  const onlyC = await boot(browser, { key, hosts: { 'relay.nostr.net': ports.cFront }, rest: 9 });
   await evalPoll(onlyC.page, () => { window.nostrAccount.core.pool.autoRotate = false; });
   const restoredC = await untilTrue(async () => (await snapshot(onlyC.page)).priv.customStatus.text === SECRET_TEXT, 15000);
   check('only the slow relay reachable (the rest refuse connections): private settings restored from it', restoredC >= 0, restoredC + ' ms after boot');
   const tOnlyC = await evalPoll(onlyC.page, async () => { const t0 = performance.now(); const r = await window.nostrAccount.core.pushSync(); return { ms: Math.round(performance.now() - t0), ok: r.ok }; });
   check('only the slow relay reachable: pushSync succeeds only after its delay, inside the 8 s ack window', tOnlyC.ok === true && tOnlyC.ms >= SLOW_MS - 200 && tOnlyC.ms < 8000, JSON.stringify(tOnlyC));
 
-  const bothFaulty = await boot(browser, { key, hosts: { 'nos.lol': ports.bFront, 'relay.damus.io': ports.cFront }, rest: 9 });
+  const bothFaulty = await boot(browser, { key, hosts: { 'relay.snort.social': ports.bFront, 'relay.nostr.net': ports.cFront }, rest: 9 });
   await evalPoll(bothFaulty.page, () => { window.nostrAccount.core.pool.autoRotate = false; });
   await untilTrue(async () => (await snapshot(bothFaulty.page)).open >= 2, 10000);
   const tFaulty = await evalPoll(bothFaulty.page, async () => { const t0 = performance.now(); const r = await window.nostrAccount.core.pushSync(); return { ms: Math.round(performance.now() - t0), ok: r.ok }; });
