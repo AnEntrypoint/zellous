@@ -50,10 +50,25 @@ jobs:
           path: _wireweave
       - run: DESIGN_DIR="$PWD/_design" WIREWEAVE_DIR="$PWD/_wireweave" bash scripts/ship/lint.sh
   witness:
+    name: witness ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: kinds and roundtrip
+            run: node scripts/ship/kinds.mjs && node scripts/ship/roundtrip.mjs
+          - name: isolation
+            run: node scripts/ship/isolation.mjs
+          - name: redraw
+            run: node scripts/ship/redraw.mjs
+          - name: sweep desktop
+            run: SWEEP_VP=desktop node scripts/ship/sweep.mjs
+          - name: sweep mobile
+            run: SWEEP_VP=mobile node scripts/ship/sweep.mjs
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -83,15 +98,7 @@ jobs:
         working-directory: wireweave
       - run: npx playwright install --with-deps chromium
         working-directory: zellous
-      - run: node scripts/ship/kinds.mjs
-        working-directory: zellous
-      - run: node scripts/ship/isolation.mjs
-        working-directory: zellous
-      - run: node scripts/ship/redraw.mjs
-        working-directory: zellous
-      - run: node scripts/ship/roundtrip.mjs
-        working-directory: zellous
-      - run: node scripts/ship/sweep.mjs
+      - run: ${{ matrix.run }}
         working-directory: zellous
   build-and-deploy:
     needs: [check, witness]
