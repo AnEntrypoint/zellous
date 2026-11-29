@@ -65,7 +65,7 @@ registerModule({
 
     return {
       snapshot: () => {
-        version.value; edits.value; busy.value;
+        version.value; edits.value; busy.value; v('profilesVersion', 0);
         const joined = new Set((v('servers', []) || []).map((x) => x && x.id));
         const cur = current();
         const base = {
