@@ -49,8 +49,52 @@ jobs:
           ref: ${{ steps.pins.outputs.wireweave }}
           path: _wireweave
       - run: DESIGN_DIR="$PWD/_design" WIREWEAVE_DIR="$PWD/_wireweave" bash scripts/ship/lint.sh
+  witness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          path: zellous
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - id: pins
+        working-directory: zellous
+        run: |
+          echo "design=$(grep -o 'design@[0-9a-f]\{40\}' docs/nostr-chat/index.html | sed -n 1p | cut -d@ -f2)" >> "$GITHUB_OUTPUT"
+          echo "wireweave=$(grep -o 'wireweave@[0-9a-f]\{40\}' docs/nostr-chat/index.html | sed -n 1p | cut -d@ -f2)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: AnEntrypoint/design
+          ref: ${{ steps.pins.outputs.design }}
+          path: design
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: AnEntrypoint/wireweave
+          ref: ${{ steps.pins.outputs.wireweave }}
+          path: wireweave
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: zellous
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: wireweave
+      - run: npx playwright install --with-deps chromium
+        working-directory: zellous
+      - run: node scripts/ship/kinds.mjs
+        working-directory: zellous
+      - run: node scripts/ship/isolation.mjs
+        working-directory: zellous
+      - run: node scripts/ship/redraw.mjs
+        working-directory: zellous
+      - run: node scripts/ship/roundtrip.mjs
+        working-directory: zellous
+      - run: node scripts/ship/sweep.mjs
+        working-directory: zellous
   build-and-deploy:
-    needs: check
+    needs: [check, witness]
     runs-on: ubuntu-latest
     permissions:
       contents: read
