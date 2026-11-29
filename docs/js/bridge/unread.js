@@ -1,4 +1,4 @@
-import { mentionsName, mentionsEveryone, alertHit } from '../notify.js';
+import { mentionsName, mentionsEveryone, alertHit } from '../features/notify.js';
 
 export function installUnread(ww) {
   const unread = ww.unread;

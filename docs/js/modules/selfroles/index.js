@@ -1,6 +1,6 @@
 import { registerModule } from '../registry.js';
-import { rulesFor } from '../../rules.js';
-import { GAME_ROLES } from '../../selfroles.js';
+import { rulesFor } from '../../features/rules.js';
+import { GAME_ROLES } from '../../features/selfroles.js';
 
 registerModule({
   id: 'selfroles', kind: 'service',

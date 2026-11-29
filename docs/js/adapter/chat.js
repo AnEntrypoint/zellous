@@ -1,10 +1,10 @@
 import { trait } from '../modules/registry.js';
 import { composerLock, LOCK_DM, resolveAuthor } from './frame.js';
-import { pollsFor } from '../polls.js';
-import { runCommand } from '../commands.js';
-import { unfurlText } from '../unfurl.js';
-import { toggleSaved } from '../saved.js';
-import { addReminder } from '../reminders.js';
+import { pollsFor } from '../features/polls.js';
+import { runCommand } from '../features/commands.js';
+import { unfurlText } from '../features/unfurl.js';
+import { toggleSaved } from '../features/saved.js';
+import { addReminder } from '../features/reminders.js';
 
 const nameOf = (pk) => (window.chat && window.chat.resolveProfile(pk)) || String(pk || '').slice(0, 8);
 

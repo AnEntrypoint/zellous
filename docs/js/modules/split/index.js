@@ -1,5 +1,5 @@
 import { registerModule } from '../registry.js';
-import { subscribeSplitMessages } from '../../split-feed.js';
+import { subscribeSplitMessages } from '../../features/split-feed.js';
 
 registerModule({
   id: 'split', kind: 'service',

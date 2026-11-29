@@ -54,7 +54,9 @@ window.ui = null;
 window.nostrFsm = null;
 </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/AnEntrypoint/design@9cb52abe0b2ffdb3232ab47a3308c12c02ce1ace/dist/247420.css">
-  <link rel="stylesheet" href="../css/zellous.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/modals.css">
+  <link rel="stylesheet" href="../css/overlays.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <style>
@@ -232,20 +234,25 @@ window.nostrFsm = null;
 
     const scripts = [
       'js/wireweave-bridge.js',
-      'js/palette.js',
-      'js/icons.js',
-      'js/ui.js',
-      'js/ui-actions.js',
-      'js/ui-voice.js',
-      'js/files.js',
-      'js/nostr-channels-ui.js',
-      'js/channel-modals.js',
-      'js/account-modals.js',
-      'js/threads.js',
-      'js/nostr-servers-ui.js',
-      'js/moderation.js',      'js/webcam.js',
-      'js/ui-shell.js',
-      'js/nostr-adapter.js',      'js/sdk-command-palette.js'
+      'js/ui/palette.js',
+      'js/ui/icons.js',
+      'js/ui/ui.js',
+      'js/ui/ui-actions.js',
+      'js/ui/ui-voice.js',
+      'js/ui/files.js',
+      'js/legacy/nostr-channels-ui.js',
+      'js/legacy/channel-modals.js',
+      'js/legacy/account-modals.js',
+      'js/legacy/threads.js',
+      'js/legacy/servers-menu.js',
+      'js/legacy/servers-pages.js',
+      'js/legacy/servers-edit.js',
+      'js/legacy/servers-join.js',
+      'js/legacy/moderation.js',
+      'js/ui/webcam.js',
+      'js/ui/ui-shell.js',
+      'js/nostr-adapter.js',
+      'js/sdk-command-palette.js'
     ];
 
     function loadOne(src, onDone) {

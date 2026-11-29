@@ -1,5 +1,5 @@
 import { trait } from '../modules/registry.js';
-import { levelFor, statsFor } from '../xp.js';
+import { levelFor, statsFor } from '../features/xp.js';
 
 export function buildMembers({ v, call }) {
   return {

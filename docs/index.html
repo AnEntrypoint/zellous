@@ -12,19 +12,16 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- Non-blocking webfonts: print stylesheet swaps to all on load. Falls back to system stack instantly. -->
 <link rel="stylesheet" media="print" onload="this.media='all'"
       href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700&family=Archivo+Black&family=Archivo:wght@400;500;600;700;800;900&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/AnEntrypoint/design@main/dist/247420.css">
 
 <style>
-/* Page-local tokens — accessibility-tuned hover hues for inverted card surfaces */
 :root {
-  --mint-on-ink: #92CEAC;     /* 9.18:1 on ink */
-  --green-on-paper: #247420;  /* 4.83:1 on paper */
+  --mint-on-ink: #92CEAC;
+  --green-on-paper: #247420;
 }
-/* Page-local — landing uses no sidebar */
 body {
   background: var(--panel-0);
   color: var(--panel-text);
@@ -56,7 +53,6 @@ body {
 
 .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin: 8px 0 0 0; }
 
-/* Stamp button — design system primitive */
 .app-main a.btn-stamp,
 a.btn-stamp,
 .btn-stamp {
@@ -90,7 +86,6 @@ a.btn-ghost,
 }
 .btn-ghost:hover { background: var(--panel-text); color: var(--panel-0); }
 
-/* Index-card row pattern — used for rooms + features */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0; margin: 0; }
 .app-main a.card,
 a.card,
@@ -108,14 +103,11 @@ a.card,
 .card:hover { background: var(--panel-text); color: var(--panel-0); }
 .card:hover .card-meta { color: var(--panel-0); opacity: 0.75; }
 .card-code { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--panel-accent); font-weight: 600; }
-/* On hover the card flips to inverted ink/paper. card-code must read on the
-   inverted bg, NOT on the original surface — tint to the contrast-safe accent. */
 [data-theme="light"] .card:hover .card-code { color: var(--mint-on-ink); }
 [data-theme="ink"]   .card:hover .card-code { color: var(--green-on-paper); }
 .card-title { font-family: var(--ff-display); font-size: 22px; letter-spacing: -0.01em; line-height: 1.1; }
 .card-meta { font-size: 11px; color: var(--panel-text-3); line-height: 1.5; }
 
-/* Section header — h3 mono caps with leading slashes */
 h3.section-head {
   font-family: var(--ff-ui);
   font-size: 13px;
@@ -141,7 +133,6 @@ h3.section-head {
 .tech-details summary:hover { color: var(--panel-text); }
 .tech-details[open] summary { margin-bottom: 12px; }
 
-/* Manifesto block — serif italic */
 .manifesto {
   background: var(--panel-1);
   padding: 32px;
@@ -166,7 +157,6 @@ h3.section-head {
   letter-spacing: -0.01em;
 }
 
-/* Tech list — mono rows with token highlights */
 .tech {
   display: grid;
   grid-template-columns: 200px 1fr;
@@ -187,7 +177,6 @@ h3.section-head {
 .tech .v { color: var(--panel-text); }
 .tech .v code { background: transparent; padding: 0; color: var(--panel-accent); font-weight: 500; }
 
-/* Footer status bar */
 .app-status {
   position: sticky; bottom: 0;
   background: var(--panel-2);
@@ -205,7 +194,6 @@ h3.section-head {
 .app-status a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .app-status .spread { flex: 1; }
 
-/* Theme toggle pill */
 .theme-toggle {
   margin-left: auto;
   background: transparent;
@@ -218,7 +206,6 @@ h3.section-head {
 }
 .theme-toggle:hover { background: var(--panel-hover); color: var(--panel-text); }
 
-/* Topbar layout */
 .app-topbar { background: var(--panel-1); }
 .app-topbar .brand { font-family: var(--ff-ui); font-weight: 600; }
 .app-topbar nav { display: flex; gap: 4px; margin-left: auto; align-items: center; }
@@ -232,7 +219,6 @@ h3.section-head {
 }
 .app-topbar nav a:hover { background: var(--panel-hover); color: var(--panel-text); }
 
-/* Dateline (above hero) */
 .dateline {
   font-family: var(--ff-ui);
   font-size: 13px;
@@ -271,7 +257,6 @@ h3.section-head {
   .tech > div:nth-child(2n) { background: var(--panel-2); }
 }
 </style>
-<!-- cache-bust: 2026-05-02T00:30Z -->
 </head>
 <body>
 
@@ -396,7 +381,6 @@ h3.section-head {
   var KEY = 'zellous-theme';
   var btn = document.getElementById('themeToggle');
   function apply(t){
-    // Normalize legacy "dark" → "ink"
     if(t === 'dark') t = 'ink';
     document.documentElement.setAttribute('data-theme', t);
     if(btn) btn.textContent = t === 'ink' ? 'ink' : 'light';

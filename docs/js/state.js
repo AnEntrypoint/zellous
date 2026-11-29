@@ -1,75 +1,12 @@
 import { signal } from '@preact/signals';
+import './state/legacy-keys.js';
+import { mediaSignals } from './state/media.js';
+import { prefSignals } from './state/prefs.js';
 
-const getRoomFromURL = () => new URLSearchParams(window.location.search).get('room') || 'lobby';
-const LEGACY_VOICE_KEYS = { rnnoise: 'rnnoiseEnabled', autoGain: 'autoGainEnabled', forceRelay: 'forceTurnEnabled' };
-const migrateLegacyVoiceKeys = () => {
-  try {
-    for (const [legacy, current] of Object.entries(LEGACY_VOICE_KEYS)) {
-      const value = localStorage.getItem(legacy);
-      if (value === null) continue;
-      if (localStorage.getItem(current) === null) localStorage.setItem(current, value);
-      localStorage.removeItem(legacy);
-    }
-  } catch (e) { console.warn('Could not migrate stored voice settings: ' + e.message); }
-};
-if (typeof localStorage !== 'undefined') migrateLegacyVoiceKeys();
 const config = { chunkSize: 4096, sampleRate: 48000 };
 
 const state = {
-  isSpeaking: signal(false),
-  audioContext: signal(null),
-  mediaStream: signal(null),
-  scriptProcessor: signal(null),
-  audioBuffers: signal(new Map()),
-  audioSources: signal(new Map()),
-  playbackState: signal(new Map()),
-  pausedAudioBuffer: signal(null),
-  pausedBuffers: signal(null),
-  masterVolume: signal(typeof localStorage !== 'undefined' ? Number(localStorage.getItem('masterVolume') || 0.7) : 0.7),
-  voiceSpeaking: signal(''),
-  renderTick: signal(0),
-  messages: signal([]),
-  audioHistory: signal(new Map()),
-  recordingAudio: signal(new Map()),
-  audioEncoder: signal(null),
-  audioDecoders: signal(new Map()),
-  scheduledPlaybackTime: signal(new Map()),
-  ws: signal(null),
-  userId: signal(null),
-  authVersion: signal(0),
-  roomId: signal(getRoomFromURL()),
-  activeSegments: signal(new Map()),
-  currentSegmentId: signal(null),
-  replayingSegmentId: signal(null),
-  replayGainNode: signal(null),
-  replayTimeout: signal(null),
-  skipLiveAudio: signal(false),
-  currentLiveSpeaker: signal(null),
-  isDeafened: signal(false),
-  nextSegmentId: signal(1),
-  ownAudioChunks: signal([]),
-  recentlyEndedSpeakers: signal(new Set()),
-
-  vadEnabled: signal(false),
-  vadThreshold: signal(typeof localStorage !== 'undefined' ? Number(localStorage.getItem('vadThreshold') || 0.15) : 0.15),
-  vadSilenceDelay: signal(1500),
-  vadSilenceTimer: signal(null),
-  vadAnalyser: signal(null),
-
-  webcamEnabled: signal(false),
-  webcamStream: signal(null),
-  webcamRecorder: signal(null),
-  webcamResolution: signal('320x240'),
-  webcamFps: signal(15),
-  ownVideoChunks: signal([]),
-  incomingVideoChunks: signal(null),
-  liveVideoChunks: signal(null),
-  liveVideoInterval: signal(null),
-
-  inputDeviceId: signal(null),
-  outputDeviceId: signal(null),
-  inputDevices: signal([]),
-  outputDevices: signal([]),
+  ...mediaSignals,
 
   chatMessages: signal([]),
   channelPins: signal([]),
@@ -138,32 +75,7 @@ const state = {
   splitMessages: signal([]),
   settingsAnchor: signal({ x: 0, y: 0 }),
 
-  themePref: signal(typeof localStorage === 'undefined' ? 'ink' : localStorage.getItem('zellous-theme') === 'light' ? 'light' : (localStorage.getItem('zellous-g3-theme') || 'ink')),
-  notificationsEnabled: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-notifications') !== '0' : true),
-  roleColorsEnabled: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-role-colors') !== '0' : true),
-  messagePreviewEnabled: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-message-preview') !== '0' : true),
-  soundEnabled: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-sound') !== '0' : true),
-  pref_compact: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-compact') === '1' : false),
-  pref_h24: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-h24') === '1' : false),
-  pref_motion: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-motion') === '1' : false),
-  pref_ulinks: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-ulinks') === '1' : false),
-  pref_embeds: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-embeds') !== '0' : true),
-  pref_jumbo: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-jumbo') !== '0' : true),
-  pref_spoilers: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-spoilers') === '1' : false),
-  pref_vcsounds: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-vcsounds') !== '0' : true),
-  pref_sbsounds: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-sbsounds') !== '0' : true),
-  pref_mentionsonly: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-mentionsonly') === '1' : false),
-  pref_devtraffic: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-devtraffic') === '1' : false),
-  devTick: signal(0),
-  pref_devevents: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-devevents') === '1' : false),
-  pref_devinspect: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-devinspect') === '1' : false),
-  devEventFilter: signal(''),
-  pref_devmode: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-devmode') === '1' : false),
-
-  rnnoiseEnabled: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('rnnoiseEnabled') !== '0' : true),
-  autoGainEnabled: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('autoGainEnabled') !== '0' : true),
-  forceTurnEnabled: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('forceTurnEnabled') === '1' : false),
-  dataChannelEnabled: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('dataChannel') === '1' : false),
+  ...prefSignals,
   micProcessedLevel: signal(0),
   pttHeld: signal(false),
   pttUiMode: signal('idle'),

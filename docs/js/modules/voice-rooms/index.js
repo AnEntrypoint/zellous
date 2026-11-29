@@ -1,6 +1,6 @@
 import { registerModule } from '../registry.js';
-import { SOUNDS, playSoundboard } from '../../soundboard.js';
-import { createRadio } from '../../radio.js';
+import { SOUNDS, playSoundboard } from '../../features/soundboard.js';
+import { createRadio } from '../../features/radio.js';
 
 const TOAST_MS = 3500;
 

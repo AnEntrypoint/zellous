@@ -1,4 +1,4 @@
-import { GAME_ROLES } from '../selfroles.js';
+import { GAME_ROLES } from '../features/selfroles.js';
 
 export function installSelfRoles(ww) {
   const selfRoles = ww.selfRoles;

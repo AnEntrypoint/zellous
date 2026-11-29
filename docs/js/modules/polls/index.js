@@ -1,5 +1,5 @@
 import { registerModule } from '../registry.js';
-import { pollsFor } from '../../polls.js';
+import { pollsFor } from '../../features/polls.js';
 
 registerModule({
   id: 'polls', kind: 'service',

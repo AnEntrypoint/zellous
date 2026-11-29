@@ -1,4 +1,4 @@
-import { playPing, shouldPing } from '../notify.js';
+import { playPing, shouldPing } from '../features/notify.js';
 
 export function installChat(ww) {
   const a = ww.auth;

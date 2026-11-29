@@ -11,7 +11,7 @@ Static GH-Pages app under `docs/`. Protocol logic is **`wireweave`**, loaded fro
 | Goal | Edit here |
 |---|---|
 | UI render / layout for the whole app | the `anentrypoint-design` repo's `mountCommunityApp` (see GUI ownership); only `docs/js/sdk-command-palette.js` survives as a subtree mount |
-| zellous-side actions and state feeding the SDK | `docs/js/adapter/*.js` and `docs/js/nostr-adapter.js` (adapter contract), `docs/js/ui-actions.js`, `docs/js/state.js`, `docs/css/zellous.css` |
+| zellous-side actions and state feeding the SDK | `docs/js/adapter/*.js` and `docs/js/nostr-adapter.js` (adapter contract), `docs/js/ui/ui-actions.js`, `docs/js/state.js`, `docs/css/base.css`, `modals.css`, `overlays.css` |
 | Protocol behaviour (Nostr events, voice signalling) | the `AnEntrypoint/wireweave` repo: push to `main`, then bump the pinned SHA in zellous at both sites (see the pin section). A wireweave push alone changes nothing in zellous. |
 | Expose or rename a window global | `docs/js/bridge/*.js` (each `install*` publishes its globals; `docs/js/wireweave-bridge.js` mirrors them under `window.__zellous`) |
 | Add a vendored dep (not wireweave) | `scripts/fetch-vendor.js`, then an importmap entry in the inline injector in `docs/nostr-chat/index.html` |
@@ -51,7 +51,7 @@ The chat and community GUI lives in `anentrypoint-design`. Its `src/community-ap
 
 To add a surface: compose it in `mountCommunityApp` reading from the adapter, add the adapter field, and map it in the matching `docs/js/adapter/*.js` builder. The DM home is `docs/js/adapter/dm.js` (`dmConversations`); display-name editing goes through `setDisplayName` in `docs/js/bridge/auth.js`.
 
-**Final cleanup deferred** (high blast radius; wait until every surface is migrated): deleting `docs/css/zellous.css`, and switching from subtree mounts to a top-level `mount(#app)`. Until then `zellous.css` co-exists with the SDK's `community.css`; the SDK's `cm-*` classes do not collide with zellous's names.
+**Final cleanup deferred** (high blast radius; wait until every surface is migrated): deleting `docs/css/base.css`, `modals.css`, `overlays.css`, and switching from subtree mounts to a top-level `mount(#app)`. Until then these stylesheets co-exist with the SDK's `community.css`; the SDK's `cm-*` classes do not collide with zellous's names.
 
 If you find yourself editing anything under `docs/vendor/`, stop: it is a third-party drop. Protocol behaviour changes belong in the `wireweave` sibling repo (`../wireweave`), consumed over CDN at the pinned SHA, not vendored.
 
@@ -163,17 +163,17 @@ Registered modules, design (from `src/modules/index.js`):
 
 When wiring any adapter boolean the SDK's own render logic branches on (e.g. `mobileMenuOpen`, `memberListOpen`), verify the exact field name against the live `247420.js` bundle (`curl` + grep) rather than assuming a same-named zellous action drives the right signal — it's easy to have an action that only touches dead legacy DOM while the real signal stays unwired.
 
-**Legacy overlays and inputs need a position rule.** `#videoPlayback` (toggled by `webcam.js`), `#settingsPopover` (toggled by `ui-actions.toggleSettings`) and `#fileInput.hidden-input` are still wired to legacy controllers. `zellous.css` gives them `position:fixed; display:none` (overlays, z-index 2600) and a visually-hidden 1px clip. Any always-present overlay or trigger added to `index.html` needs a `position` and hidden-by-default rule, or it sits in normal flow and inflates `document.body.scrollHeight`. Because `html,body { overflow:hidden }` is set, that inflation shows no scrollbar; verify with `document.body.scrollHeight <= window.innerHeight` in a browser witness.
+**Legacy overlays and inputs need a position rule.** `#videoPlayback` (toggled by `ui/webcam.js`), `#settingsPopover` (toggled by `ui-actions.toggleSettings`) and `#fileInput.hidden-input` are still wired to legacy controllers. `overlays.css` gives them `position:fixed; display:none` (overlays, z-index 2600) and a visually-hidden 1px clip. Any always-present overlay or trigger added to `index.html` needs a `position` and hidden-by-default rule, or it sits in normal flow and inflates `document.body.scrollHeight`. Because `html,body { overflow:hidden }` is set, that inflation shows no scrollbar; verify with `document.body.scrollHeight <= window.innerHeight` in a browser witness.
 
-**Legacy context menus need `.open`.** `docs/js/nostr-channels-ui.js`'s `_mkMenu(id, x, y, html, onAction)` must set `className = 'context-menu open'`; `zellous.css` shows `.context-menu` only with `.open`. Check any new legacy overlay against its CSS default-hidden state the same way.
+**Legacy context menus need `.open`.** `docs/js/legacy/nostr-channels-ui.js`'s `_mkMenu(id, x, y, html, onAction)` must set `className = 'context-menu open'`; `modals.css` shows `.context-menu` only with `.open`. Check any new legacy overlay against its CSS default-hidden state the same way.
 
 **Rail group create buttons.** `railPill` in the design repo's `src/community-app.js` renders flat rooms/voice/servers groups. A group's create button shows only when `adapter.get().canManage` and `adapter.actions.createChannel` exist; zellous wires `createChannel` to `channelManager.showCreateModal`. Drag and Alt+Arrow reorder run through the rail's `reorderChannel` adapter action (`docs/js/adapter/rail.js`).
 
 **Off-canvas surfaces take `inert`, not `aria-hidden`.** The rail and the member list take `inert` while closed. webjsx assigns `el[key] = null` as an expando for keys not `in el`, so a nulled `aria-hidden` attribute stays in the DOM.
 
-**The 640px drawer breakpoint is tracked in JS.** `docs/js/ui-shell.js` uses `matchMedia`, because crossing the breakpoint changes no signal and so triggers no re-render on its own.
+**The 640px drawer breakpoint is tracked in JS.** `docs/js/ui/ui-shell.js` uses `matchMedia`, because crossing the breakpoint changes no signal and so triggers no re-render on its own.
 
-**Untrusted Nostr text is escaped before `innerHTML`.** Server names and colours (kind:34550 tags) and channel type labels are attacker-controlled. Route them through `escHtml()` in `nostr-servers-ui.js` and `nostr-channels-ui.js`. Pages HTML goes through the SDK's DOMPurify-backed `sanitizeHtml()`; chat message text is inserted as text nodes.
+**Untrusted Nostr text is escaped before `innerHTML`.** Server names and colours (kind:34550 tags) and channel type labels are attacker-controlled. Route them through `escHtml()` in `legacy/servers-*.js` and `legacy/nostr-channels-ui.js`. Pages HTML goes through the SDK's DOMPurify-backed `sanitizeHtml()`; chat message text is inserted as text nodes.
 
 **Overlay focus waits a task.** Move focus into a newly opened overlay with `setTimeout(fn, 0)`, not `queueMicrotask`: a microtask runs inside the triggering click, before the browser's focus-on-click settles, so focus can stay on the trigger and break Escape-to-close and the Tab trap. The design repo's overlays already follow this; keep new overlays on the same pattern.
 
@@ -191,18 +191,18 @@ When wiring any adapter boolean the SDK's own render logic branches on (e.g. `mo
 - `docs/js/bridge/voice.js`: `pruneVoiceMedia()` is the only per-peer cleanup. wireweave emits no per-peer-left event, so it diffs `[data-voice-peer]` elements on each `participants` event; `disconnected` sweeps all.
 - `docs/js/voice-constants.js`: `LEVEL_METER_CEILING` (0.35) is defined once and imported by `docs/js/bridge/voice.js` and `docs/js/adapter/voice.js`; `vadThreshold` (0-1) is scaled by it before `setMicSensitivity`. The speaking write interval, the join and leave bloop shape and the bitrate tiers live there too.
 - `docs/js/bridge/auth.js`: both generate entry points go through `generateKeyWithConfirm`, which owns the discard confirmation and the backup prompt.
-- `docs/js/moderation.js`: personal mute is offered regardless of `canManage`. Admin actions are hidden for `memberId === state.nostrPubkey`, since a self-ban or self-demote has no recovery path here.
-- `docs/js/threads.js`: `openThread` is shared with ForumView. In a forum channel the id is a post id and routes to `selectForumPost`, never `switchChannel`.
+- `docs/js/legacy/moderation.js`: personal mute is offered regardless of `canManage`. Admin actions are hidden for `memberId === state.nostrPubkey`, since a self-ban or self-demote has no recovery path here.
+- `docs/js/legacy/threads.js`: `openThread` is shared with ForumView. In a forum channel the id is a post id and routes to `selectForumPost`, never `switchChannel`.
 - `docs/nostr-chat/index.html`, `docs/js/bridge/auth.js`: the first-run gate `if (!auth.init()) auth.generateKey()` mints a key without asking. wireweave `src/auth.js` stores it as plain hex under `zn_sk` in the injected storage.
-- `docs/js/ui-actions.js`: drag handling calls `preventDefault` only when `dataTransfer.types` includes `Files`, so text and link drags keep browser behaviour.
+- `docs/js/ui/ui-actions.js`: drag handling calls `preventDefault` only when `dataTransfer.types` includes `Files`, so text and link drags keep browser behaviour.
 - `docs/js/adapter/rail.js`: `goHome` must reset `currentServerId`, channels and chat, not only `homeMode`, which just drives the SDK highlight.
 - `docs/js/adapter/rail.js`: `reorderChannel` republishes the destination category's full sibling list. wireweave `src/channels.js` `reorder(catId, ids)` assigns `position` and `categoryId` from it.
 - `docs/js/adapter/voice.js`: the `volume` patch key comes from the SDK's `VoiceSettingsModal` (`design/src/components/voice/settings-modal.js`). Drop it and the master slider does nothing.
 - `docs/js/adapter/theme.js`, `docs/js/state.js`: call `sdk.applyTheme` (zellous `light` maps to `paper`) so the SDK's own `247420:theme` self-apply cannot win the last write. The `zellous-theme` key is shared with the marketing landing (`docs/index.html`).
 - `docs/js/adapter/chat.js`: wireweave `src/media.js` `sendMedia` has no announcement-admin check. The `composerLock` guard in `attachFiles` is the only gate on attachments.
-- `docs/js/nostr-channels-ui.js`: every hand-rolled modal calls `_a11yModal` (Tab trap, Escape, focus restore). Toggled persistent modals use `_a11yPersistentModal`, as `docs/js/bridge/auth.js` does.
-- `docs/js/nostr-channels-ui.js`: rename and delete are shown to owners only, which depends on wireweave `src/channels.js` keeping its `owner only` rejection.
-- `docs/js/nostr-channels-ui.js`: the key-backup modal reveals the nsec only after an explicit click. Never render it on open.
+- `docs/js/legacy/nostr-channels-ui.js`: every hand-rolled modal calls `_a11yModal` (Tab trap, Escape, focus restore). Toggled persistent modals use `_a11yPersistentModal`, as `docs/js/bridge/auth.js` does.
+- `docs/js/legacy/nostr-channels-ui.js`: rename and delete are shown to owners only, which depends on wireweave `src/channels.js` keeping its `owner only` rejection.
+- `docs/js/legacy/nostr-channels-ui.js`: the key-backup modal reveals the nsec only after an explicit click. Never render it on open.
 - `docs/nostr-chat/index.html`: do not call `sdk.installStyles()`. It would stack a second kit CSS copy over the linked `247420.css` (`site/theme.mjs` calls it at build time, a different context).
 - `docs/nostr-chat/index.html`: `s.async = false` keeps order within a phase; the loader awaits `window.__wireweaveReady` first, because other modules monkey-patch the bridge managers at evaluation time.
 - `docs/nostr-chat/index.html`: `window.lk = null` (line 35) and the sibling placeholders break the no-new-`window.X` rule. They stay because removing them changes behaviour.
@@ -220,13 +220,15 @@ docs/
     adapter/                         ←  one builder per SDK surface (rail, chat, dm, members, voice, ...)
     modules/                         ←  zellous modules, one directory each, listed in modules/index.js
     bridge/                          ←  install* modules that publish window globals (boot-status, chat, voice, ...)
-    ui*.js                           ←  render
-    *.js                             ←  feature scripts (files, webcam, moderation, threads, …)
+    ui/                              ←  classic scripts: render, actions, shell, voice, webcam, files, palette, icons
+    legacy/                          ←  classic scripts: hand-rolled modals and managers (channels, servers, threads, moderation)
+    features/                        ←  ESM feature helpers imported by adapter, bridge and modules (polls, pins, xp, soundboard, ...)
+    state/                           ←  ESM signal groups imported by state.js (media, prefs, legacy-keys)
   vendor/
     {preact,xstate,nostr-tools,…}    third-party
                                      (wireweave is NOT here -- pinned jsdelivr /gh/ URL in docs/nostr-chat/index.html)
   css/
-    zellous.css                      token-only stylesheet
+    base.css modals.css overlays.css   token-only stylesheets, linked in that order
   msgpackr.min.js                    binary codec
 site/                                flatspace inputs (theme + content)
 flatspace.config.mjs                 build config (CI only)
@@ -254,7 +256,7 @@ Two `design` CI gates apply before pushing an SDK change. The RTL lint (`scripts
 
 **Dev servers must send MIME types.** Browsers refuse ES modules served without `text/javascript`. `scripts/dev-server.mjs` sets them.
 
-**Design tokens only.** `zellous.css` uses design tokens (`--bg`, `--fg`, `--accent`, `--green`, ...) from the bundled `247420.css` and defers layout to the SDK. Don't hardcode colours or add layout overrides for SDK classes. Overrides that match SDK selectors lose on specificity (an ink-theme token block beats a plain `:root` rule), so check computed values in a browser witness.
+**Design tokens only.** `docs/css/*.css` use design tokens (`--bg`, `--fg`, `--accent`, `--green`, ...) from the bundled `247420.css` and defers layout to the SDK. Don't hardcode colours or add layout overrides for SDK classes. Overrides that match SDK selectors lose on specificity (an ink-theme token block beats a plain `:root` rule), so check computed values in a browser witness.
 
 ## Working discipline
 

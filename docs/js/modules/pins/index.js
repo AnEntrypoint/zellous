@@ -1,6 +1,6 @@
 import { registerModule } from '../registry.js';
-import { pinsFor } from '../../pins.js';
-import { announcementsFor } from '../../announcements.js';
+import { pinsFor } from '../../features/pins.js';
+import { announcementsFor } from '../../features/announcements.js';
 
 registerModule({
   id: 'pins', kind: 'service',

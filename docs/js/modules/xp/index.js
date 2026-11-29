@@ -1,5 +1,5 @@
 import { registerModule } from '../registry.js';
-import { leaderboardFor, levelFor } from '../../xp.js';
+import { leaderboardFor, levelFor } from '../../features/xp.js';
 
 registerModule({
   id: 'xp', kind: 'service',

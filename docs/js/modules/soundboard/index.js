@@ -1,5 +1,5 @@
 import { registerModule } from '../registry.js';
-import { SOUNDS } from '../../soundboard.js';
+import { SOUNDS } from '../../features/soundboard.js';
 
 registerModule({
   id: 'soundboard', kind: 'service',

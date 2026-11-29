@@ -1,6 +1,6 @@
 import { registerModule } from '../registry.js';
 import { effect } from '@preact/signals';
-import { subscribeChannelEvents, subscribeServerEvents } from '../../events-feed.js';
+import { subscribeChannelEvents, subscribeServerEvents } from '../../features/events-feed.js';
 
 const RECENT_WINDOW_MS = 3 * 3600e3;
 

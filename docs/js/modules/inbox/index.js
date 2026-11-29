@@ -1,6 +1,6 @@
 import { registerModule } from '../registry.js';
-import { remindersFor } from '../../reminders.js';
-import { savedList } from '../../saved.js';
+import { remindersFor } from '../../features/reminders.js';
+import { savedList } from '../../features/saved.js';
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const MENTION_LIMIT = 50;

@@ -1,4 +1,4 @@
-import { trait } from './modules/registry.js';
+import { trait } from '../modules/registry.js';
 
 export const rulesFor = (channels) => (channels || [])
   .filter((c) => c && trait(c.type, 'pageData'))
