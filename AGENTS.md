@@ -25,7 +25,7 @@ Static GH-Pages app under `docs/`. Protocol logic is **`wireweave`**, loaded fro
 
 The inline importmap injector in `docs/nostr-chat/index.html` maps the bare specifier `wireweave` to
 
-`https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@2096f21199e47bcbd3baee2de40d12f8aa583a62/src/index.js`
+`https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@5cd114d30c4263d6345d7613ebb779590e640e76/src/index.js`
 
 `docs/js/bridge/boot-status.js` does `await import('wireweave')` (its `loadProtocol()`, called from `docs/js/wireweave-bridge.js`), and the bridge calls `mod.createWireweave({...})`. `package.json` carries no `wireweave` entry.
 
@@ -138,6 +138,7 @@ Registered modules, design (from `src/modules/index.js`):
 
 - **No backend.** Don't introduce a Node server, an Express route, a database, or anything that needs a process running. Voice and chat go through public Nostr relays. Storage is `localStorage` plus relay-side events.
 - **Modules dispose what they start.** Register `ctx.onDispose(fn)` for every effect, timer and listener; `registry.disposeModules` runs them on `pagehide`. Voice modules subscribe to signals and wireweave events and do not poll.
+- **A subscription is not done at the first EOSE.** The pool calls `onEose` once per relay. A caller that finishes there gives up on data held by another relay; use `pool.eoseFromAll(done, timeoutMs)` (done when every connected relay has answered or after the timeout). The chat history load, forum lists and feedback lists finish early on purpose because later events still update them.
 - **No new `window.X`.** Add a manager via wireweave, expose it through `docs/js/bridge/*.js`, mirror under `window.__zellous`; shared helpers go on `window.__zellous.helpers`, the overlay api on `window.__zellous.overlays`. Don't sprinkle `window.foo = ...` in random modules.
 - **No comments unless a future reader genuinely needs the *why*.** Don't narrate what the code already says.
 - **No fallback / demo / mock modes.** If a probe needs real Nostr, run real Nostr.
