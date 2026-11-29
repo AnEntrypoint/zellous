@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
-import { startDevServer } from './rig.mjs';
+import { startDevServer, remapWebSockets } from './rig.mjs';
 import net from 'node:net';
 import { NOW_MS, NOW_SEC, PEOPLE, MESSAGES, CHANNELS, SERVER_NAME, secretOf } from './parity-fixture.mjs';
 import { discord } from './parity-ref.mjs';
@@ -72,15 +72,12 @@ export async function seedMessages(relayPort, sid) {
 export async function bootZel(browser, rig, viewport, mobile) {
   const ctx = await browser.newContext({ viewport, hasTouch: mobile, isMobile: mobile, deviceScaleFactor: 1, locale: 'en-US', timezoneId: 'UTC' });
   await ctx.route('https://parity-icon.invalid/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') }));
-  await ctx.addInitScript(([port, sk, pk]) => {
+  await ctx.addInitScript(([sk, pk]) => {
     localStorage.setItem('zn_sk', sk);
     localStorage.setItem('zn_pk', pk);
     localStorage.setItem('zellous-setup', JSON.stringify({ toastShown: true, dismissed: true }));
-    const W = window.WebSocket;
-    window.WebSocket = function (u, p) { return new W('ws://127.0.0.1:' + port, p); };
-    window.WebSocket.prototype = W.prototype;
-    Object.assign(window.WebSocket, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 });
-  }, [rig.relayPort, secretOf('me'), NT.getPublicKey(hexToBytes(secretOf('me')))]);
+  }, [secretOf('me'), NT.getPublicKey(hexToBytes(secretOf('me')))]);
+  await ctx.addInitScript(remapWebSockets, rig.relayPort);
   const page = await ctx.newPage();
   await page.clock.setFixedTime(NOW_MS);
   page.errs = [];
