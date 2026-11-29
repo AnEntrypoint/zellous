@@ -91,3 +91,8 @@ Deploy runs on every push to `main` (`.github/workflows/gh-pages.yml`). It is th
 - A "surely fine" mechanical deletion (a script tag and its module) still needs the live boot witness, not just a parse-check.
 
 Dated audit narratives, fixed-bug notes and the learning-audit log are in `docs/notes/agents-history.md`.
+
+## Running the opt-in witnesses that need another Node or a sibling checkout
+
+- `account-relays.mjs` aborts on Node 24 (better-sqlite3 11.10.0 asserts in its Statement destructor at teardown, ledger 289). Use Node 22 in user space: `unset NPM_CONFIG_PREFIX; . $NVM_DIR/nvm.sh; nvm install 22` (remove with `nvm uninstall 22`), build the relay packages for it in a separate directory (`mkdir relay-impl; cp package.json package-lock.json relay-impl; cd relay-impl; PATH=<node22 bin>:$PATH npm ci --omit=optional`) and run `PATH=<node22 bin>:$PATH RELAY_IMPL_DIR=<relay-impl> CHROME_EXE=... node scripts/ship/account-relays.mjs`; it prints `ACCOUNT_RELAYS_OK`. The repo's own `node_modules` stays built for Node 24.
+- `parity.mjs` needs game-3's `scripts/ui.js` in `GAME3_DIR` (or `../game-3`). game-3 is the Spawn-hosted reference interface, not a repository of this organisation (see ledger 289); without a copy of its `scripts/ui.js` the witness cannot run.
