@@ -22,7 +22,7 @@
     "@preact/signals-core": "1.14.4",
     "htm": "3.1.1",
     "preact": "10.28.4",
-    "xstate": "5.30.0"
+    "xstate": "5.33.4"
   },
   "repository": {
     "type": "git",
@@ -34,7 +34,7 @@
     "@nostr-relay/validator": "0.0.41",
     "eslint": "9.39.5",
     "flatspace": "1.0.23",
-    "playwright": "1.62.1",
+    "playwright": "1.65.1",
     "ws": "8.23.1"
   }
 }
