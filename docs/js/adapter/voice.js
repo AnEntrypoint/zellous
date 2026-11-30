@@ -20,7 +20,7 @@ export function buildVoice({ v, S, call }) {
     autoGain: v('autoGainEnabled', true),
     forceTurn: v('forceTurnEnabled', false),
     bitrate: v('voiceBitrate', 64),
-    volume: v('masterVolume', 0.7),
+    volume: v('masterVolume', 1),
   });
   const applyVoicePatch = (patch) => {
     if ('mode' in patch && S.vadEnabled) S.vadEnabled.value = patch.mode === 'vad';
@@ -62,7 +62,7 @@ export function buildVoice({ v, S, call }) {
       autoGainEnabled: v('autoGainEnabled', true),
       forceTurnEnabled: v('forceTurnEnabled', false),
       voiceBitrate: v('voiceBitrate', 64),
-      masterVolume: v('masterVolume', 0.7),
+      masterVolume: v('masterVolume', 1),
     }); },
     actions: {
       toggleCamera: () => call(() => { const api = window.nostrVoice; if (!api) return; api.setCamera(!(v('voiceParticipants', []) || []).some(p => p.isLocal && p.hasVideo)); }),

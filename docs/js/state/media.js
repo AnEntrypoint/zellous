@@ -13,7 +13,7 @@ export const mediaSignals = {
   playbackState: signal(new Map()),
   pausedAudioBuffer: signal(null),
   pausedBuffers: signal(null),
-  masterVolume: signal(typeof localStorage !== 'undefined' ? Number(localStorage.getItem('masterVolume') || 0.7) : 0.7),
+  masterVolume: signal(typeof localStorage !== 'undefined' ? Number(localStorage.getItem('masterVolume') || 1) : 1),
   voiceSpeaking: signal(''),
   renderTick: signal(0),
   messages: signal([]),
