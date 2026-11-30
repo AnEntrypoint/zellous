@@ -69,6 +69,8 @@ export function installVoice(ww) {
           el.muted = !!state.voiceDeafened;
           el.volume = typeof state.masterVolume === 'number' ? state.masterVolume : 1.0;
           el.dataset.voicePeer = peerPubkey;
+          el.dataset.underruns = '0';
+          el.addEventListener('waiting', () => { el.dataset.underruns = String(Number(el.dataset.underruns) + 1); });
           document.body.appendChild(el);
           peer.audioEl = el;
           if (state.outputDeviceId && el.setSinkId) el.setSinkId(state.outputDeviceId).catch((e) => reportFailure('Could not switch the speaker', e));

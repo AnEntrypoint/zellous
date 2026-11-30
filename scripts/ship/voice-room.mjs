@@ -58,6 +58,9 @@ const scenarios = {
       const hubBack = await settle(peers, 'hub-rejoined');
       printMatrix(hubBack.rows);
       report(hubBack.ok, 'room3: old hub rejoined, all three hear each other (' + hubBack.ms + ' ms)');
+      const underruns = [];
+      for (const p of live(peers)) underruns.push(await p.page.evaluate(() => [...document.querySelectorAll('audio[data-voice-peer]')].map((el) => Number(el.dataset.underruns || 0)).reduce((x, y) => x + y, 0)));
+      console.log('      underruns per peer ' + JSON.stringify(underruns) + ' total ' + underruns.reduce((x, y) => x + y, 0));
     } finally { await closeAll(peers); }
   },
 
