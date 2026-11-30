@@ -675,3 +675,5 @@ Done 2: "An unauthorised play and an unauthorised edit are refused on both sende
 
 
 325. Owner rule recorded in AGENTS.md: no tone or synthetic audio into the live bridged room without an explicit go-ahead in the conversation (guardLive, ledger 324). Status at 12:15Z: no sender or witness process running (ps below empty means none).
+
+326. Display-name fields documented in wireweave docs-profile-names.md (ac723fd): kind 0 name/display_name/username, nick event zellous-nick:<serverId> {nick,avatar}, precedence nick > name > npubShort, publish timing, reader rules. name-e2e.mjs re-run on the deployed page after 5847bc6 (fresh identity, real relays, no voice, no audio): 0 events before a save; setPublic reached 4 of 4 relays in 1486 ms; legacy setDisplayName now keeps username (newest kind 0 {"name":"Legacy Lou","display_name":"Legacy Lou","username":"wanda_w"}); auth.user.displayName shows the account name; nick event published for a made-up server id name-e2e-<time> (the per-server step no longer touches the public server).

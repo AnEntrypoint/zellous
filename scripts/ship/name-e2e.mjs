@@ -39,7 +39,7 @@ const k2 = await kinds();
 const latest = k2.filter((e) => e.kind === 0).sort((x, y) => y.at - x.at)[0];
 const keeps = !!latest && /Legacy Lou/.test(latest.content) && /wanda_w/.test(latest.content);
 console.log('NAME_E2E legacy setDisplayName newest kind0: ' + (latest && latest.content) + ' ' + (keeps ? 'NAME_E2E_OK keeps username' : 'NAME_E2E_FAIL drops other fields'));
-const sid = await page.evaluate(() => window.state.currentServerId || '');
+const sid = 'name-e2e-' + Date.now().toString(36);
 if (sid) {
   await page.evaluate(async (s) => { await window.__zellous.wireweave.account.setServerProfile(s, { nick: 'Server Sam' }); }, sid);
   await wait(2500);
