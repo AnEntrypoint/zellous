@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
-import { launchOptions, startDevServer } from './rig.mjs';
+import { launchOptions, startDevServer, guardLive } from './rig.mjs';
 import { evalPoll } from './eval-poll.mjs';
 
 const require = createRequire(new URL('../../package.json', import.meta.url));
@@ -15,6 +15,7 @@ const failures = [];
 const step = (name, ok, detail) => { console.log('CLIP_E2E ' + (ok ? 'ok   ' : 'FAIL ') + name + (detail ? ' ' + detail : '')); if (!ok) failures.push(name); };
 const info = (name, detail) => console.log('CLIP_E2E info ' + name + ' ' + detail);
 for (const n of ['E2E_SERVER_ID', 'E2E_CHANNEL', 'OWNER_KEY_FILE', 'E2E_HEALTH_URL']) if (!env[n]) { console.log('CLIP_E2E_NOT_RUN: set E2E_SERVER_ID, E2E_CHANNEL (the room the bridge serves), OWNER_KEY_FILE (a key that is allowed to upload, JSON with hex or 64 hex characters, never printed) and E2E_HEALTH_URL (the bridge health base url). The room must be reachable with the default relays. Optional: E2E_REFUSED=0 to skip the refused-play phase, CHROME_EXE.'); process.exit(0); }
+guardLive(env.E2E_SERVER_ID, 'CLIP_E2E', { external: true });
 const serverId = env.E2E_SERVER_ID; const channel = env.E2E_CHANNEL; const HEALTH = env.E2E_HEALTH_URL.replace(/\/$/, '');
 const raw = fs.readFileSync(env.OWNER_KEY_FILE, 'utf8').trim();
 const keyHex = raw.startsWith('{') ? String(JSON.parse(raw).hex || '').trim() : raw;

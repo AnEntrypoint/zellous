@@ -2,6 +2,17 @@ import { spawn } from 'node:child_process';
 
 export const root = new URL('../..', import.meta.url).pathname;
 
+const LIVE_SERVER = /^988af764|discord-\d{6,}/;
+export const guardLive = (serverId, who, { external = false } = {}) => {
+  const id = String(serverId || '');
+  const listed = (process.env.LIVE_SERVER_IDS || '').split(',').filter(Boolean).some((p) => id.startsWith(p));
+  const live = LIVE_SERVER.test(id) || listed;
+  if (!live && !external) return;
+  if (process.env.LIVE_VOICE_OK === '1') { console.log(who + ' LIVE_VOICE_OK=1: target ' + id + (live ? ' is the live bridged server, its audio reaches Discord' : ' was supplied by the caller, not created by this script')); return; }
+  console.log(who + '_REFUSED: ' + (live ? 'server ' + id + ' is the live bridged server (its voice room is heard in Discord)' : 'server ' + id + ' was supplied by the caller and cannot be proven throwaway') + '. Witnesses use a throwaway server on the local EphemeralRelay by default. Set LIVE_VOICE_OK=1 only after telling the owner.');
+  process.exit(2);
+};
+
 export const launchOptions = { headless: true, args: ['--no-sandbox'], ...(process.env.CHROME_EXE ? { executablePath: process.env.CHROME_EXE } : {}) };
 
 export const startDevServer = (port, { detached = false, args = [], env = {} } = {}) =>

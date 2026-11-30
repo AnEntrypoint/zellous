@@ -2,7 +2,7 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { startDevServer } from './rig.mjs';
+import { startDevServer, guardLive } from './rig.mjs';
 import { spawn, spawnSync } from 'node:child_process';
 
 export const require = createRequire(new URL('../../package.json', import.meta.url));
@@ -245,6 +245,7 @@ export const makeServerWithVoice = async (first) => {
 };
 
 export const joinServer = async (peer, sid) => {
+  guardLive(sid, 'VOICE_ROOM');
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       await peer.page.waitForFunction(() => window.appReady === true, null, { timeout: 40000 });

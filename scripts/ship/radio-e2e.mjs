@@ -2,7 +2,7 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { launchOptions, startDevServer } from './rig.mjs';
+import { launchOptions, startDevServer, guardLive } from './rig.mjs';
 import { evalPoll } from './eval-poll.mjs';
 
 const require = createRequire(new URL('../../package.json', import.meta.url));
@@ -75,6 +75,7 @@ if (SELF_TEST) {
   selfTestNote = true;
 } else {
   need('E2E_RELAY'); need('E2E_SERVER_ID'); need('E2E_STREAM_URL'); need('OWNER_KEY_FILE');
+  guardLive(serverId, 'RADIO_E2E', { external: true });
   channel = channel || '';
 }
 if (!BASE) dev = startDevServer(DEV_PORT);
