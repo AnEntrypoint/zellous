@@ -9,7 +9,7 @@ import url from 'node:url';
 const ROOT = path.resolve(process.argv[2] ?? 'docs');
 const PORT = Number(process.env.PORT ?? process.argv[3] ?? 5175);
 
-const CDN_WIREWEAVE = 'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@ba22069b9aa66a26fe5f5071940aca5504c41926/';
+const CDN_WIREWEAVE = 'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@37112639263ec095c37e95caf31111b97db8bdf6/';
 
 const SIBLINGS = path.dirname(path.dirname(path.resolve('.')));
 const MOUNTS = [

@@ -82,7 +82,10 @@ registerModule({
         soundboardRename: (key, name) => call(() => sb.rename(sid(), key.split(':').slice(1).join(':'), name), 'Rename clip'),
         soundboardMove: (key, delta) => call(() => sb.move(sid(), key.split(':').slice(1).join(':'), delta), 'Reorder clips'),
         soundboardReorder: (keys) => call(() => sb.reorder(sid(), keys.map((k) => k.split(':').slice(1).join(':'))), 'Reorder clips'),
-        soundboardRemove: (key) => call(() => sb.remove(sid(), key.split(':').slice(1).join(':')), 'Remove clip'),
+        soundboardRemove: (key) => call(async () => {
+          const result = await sb.remove(sid(), key.split(':').slice(1).join(':'));
+          if (result.blob === 'failed') ctx.toast('Clip removed. The file stays on its storage host: ' + result.reason, 6000);
+        }, 'Remove clip'),
         soundboardAllow: (key, allow) => call(() => sb.setAllow(sid(), key.split(':').slice(1).join(':'), allow), 'Change who may play'),
         soundboardHide: (key, hide) => call(() => sb.setHidden(sid(), key, hide), 'Hide clip'),
         soundboardPreview: (key) => call(async () => {

@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 export const startBlossom = (port) => {
   const blobs = new Map();
   const log = [];
+  const state = { refuseDeletes: false };
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET,PUT,DELETE,OPTIONS' };
   const server = http.createServer((req, res) => {
     if (req.method === 'OPTIONS') { res.writeHead(204, cors); res.end(); return; }
@@ -25,10 +26,20 @@ export const startBlossom = (port) => {
       return;
     }
     const sha = req.url.slice(1);
+    if (req.method === 'DELETE') {
+      let auth = null;
+      try { auth = JSON.parse(Buffer.from(String(req.headers.authorization || '').replace(/^Nostr /, ''), 'base64').toString()); } catch {}
+      const ok = auth && auth.kind === 24242 && (auth.tags.find((t) => t[0] === 't') || [])[1] === 'delete' && (auth.tags.find((t) => t[0] === 'x') || [])[1] === sha;
+      if (state.refuseDeletes) { res.writeHead(403, cors); res.end('deletes are refused'); log.push({ refusedDelete: sha }); return; }
+      if (!ok) { res.writeHead(401, cors); res.end('bad auth'); return; }
+      blobs.delete(sha); log.push({ deleted: sha });
+      res.writeHead(200, cors); res.end('');
+      return;
+    }
     const blob = blobs.get(sha);
     if (req.method === 'GET' && blob) { res.writeHead(200, { ...cors, 'content-type': blob.type }); res.end(blob.body); return; }
     res.writeHead(404, cors); res.end('not found');
   });
   server.listen(port, '127.0.0.1');
-  return { server, blobs, log, close: () => server.close() };
+  return { server, blobs, log, state, close: () => server.close() };
 };

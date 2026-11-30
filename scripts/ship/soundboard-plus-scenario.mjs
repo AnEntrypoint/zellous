@@ -197,8 +197,8 @@ export const soundboardPlusScenario = async () => {
     report(junk !== null, 'sbplus: a file that is not a board export is refused with an error state');
     const loadingSeen = await A.page.evaluate(() => window.__zellous.wireweave.soundboard.status('0'.repeat(64) + ':never'));
     report(loadingSeen === 'loading', 'sbplus: a server whose board has not answered reports status "loading" (' + loadingSeen + ')');
-    const hint = await A.page.evaluate(() => document.body.innerText.includes('file stays on the storage server'));
-    report(hint, 'sbplus: the pane carries the Blossom cleanup note');
+    const hint = await A.page.evaluate(() => document.body.innerText.includes('asks the storage host'));
+    report(hint, 'sbplus: the pane explains that removal asks the storage host to delete the file');
   } finally {
     if (blossom) blossom.close();
     await closeAll(peers);
