@@ -69,6 +69,8 @@ export const radioUiScenario = async () => {
     report(!!final && final.url === 'http://127.0.0.1:9/stream.mp3' && final.name === 'Test FM' && final.v === 1, 'radioui: B sees a radio event with {v:1,on:true,url,name:"Test FM",volume:0.4} (' + JSON.stringify(final) + ')');
     const tagInfo = await B.page.evaluate((a) => { const e = window.__radioEvents.find((x) => x.pubkey === a); return e ? { d: e.tags.find((t) => t[0] === 'd')[1], s: (e.tags.find((t) => t[0] === 's') || [])[1] || null, pubkey: e.pubkey } : null; }, A.pubkey);
     report(!!tagInfo && /^zellous-radio:zellous[0-9a-f]{16}$/.test(tagInfo.d) && !!tagInfo.s && tagInfo.pubkey === A.pubkey, 'radioui: the event is kind 30078 signed by A with d=' + (tagInfo && tagInfo.d.slice(0, 22)) + '... and an s tag (' + (tagInfo && tagInfo.s && tagInfo.s.slice(0, 12)) + '...)');
+    const cardRoom = await A.page.evaluate(() => (document.querySelector('.ds-g3-rad-card[data-channel="voice-one"]') || {}).dataset && document.querySelector('.ds-g3-rad-card[data-channel="voice-one"]').dataset.roomId);
+    report(!!tagInfo && cardRoom === tagInfo.d.replace('zellous-radio:', ''), 'radioui: the card shows the room id ' + cardRoom + ' and it is the id in the event d tag the bridge reads');
     const bBanner = await waitFor(async () => /Test FM is playing in voice-one/.test((await banner(B)) || ''));
     const aBanner = await banner(A);
     report(bBanner !== null, 'radioui: B\'s voice view shows "' + (await banner(B)) + '"');
