@@ -603,3 +603,9 @@ Ship gate before push: parity.mjs PARITY_OK (84 screens, mean pixel 0.28 percent
 - Deployed (pins design f524dc6, wireweave ba22069, ship result a3c553f RESULT OK, real relays and Blossom): `sbsilence` 7 of 7 ok and `sbplus` 28 of 28 ok after the 350 ms lead and longer silence window.
 - Hardware-held, not claimable from this host: a real-phone-class touch pass of the soundboard and radio panes and the voice row (finger-size targets, on-screen keyboard over the name fields, drag reorder by touch, iOS and Android audio start after a tap). Only 390 and 360 px emulated viewports with 48 px targets were measured (ledger 310). Needs a person with a phone.
 - Stage 4 end to end waits on the bridge peer reporting its radio reader against the live server; its own notes (docs/SOUNDBOARD_RADIO.md) say the reader, ffmpeg decoder and witnesses exist and that nothing is witnessed live (no operator-installed decoder on the live host, no admin has set a radio).
+
+
+## 313 — radio end-to-end driver ready (2026-11-30)
+
+- `scripts/ship/radio-e2e.mjs`: headless admin (key read from OWNER_KEY_FILE, never printed) joins the probe server through the probe relay, drives the Radio pane (url, name, volume 100, on; volume 40 while on; off; on again; off), then a fresh member who does not see the Radio pane, is refused by the client and publishes a forged radio event that the admin client ignores. Each step prints `RADIO_E2E at=<utc> step=<name> eventId=<id> created_at=<s>` so the bridge side can match its log lines. Self test against a local relay: 13 steps ok, `RADIO_E2E_OK`; with no inputs it prints `RADIO_E2E_NOT_RUN` and the list of inputs.
+- It proves the zellous half only: audio and the bridge's decoder are the bridge peer's to report.
