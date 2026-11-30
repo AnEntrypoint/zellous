@@ -2,7 +2,7 @@ import { evalPoll, wait, report, bootRoom, closeAll, WITNESS_BASE } from './voic
 import { startBlossom } from './blossom-local.mjs';
 
 const BLOSSOM_PORT = Number(process.env.BLOSSOM_PORT || 7741);
-const wavBytes = (hz, seconds, rate = 48000, amp = 0.3) => {
+export const wavBytes = (hz, seconds, rate = 48000, amp = 0.3) => {
   const n = Math.round(rate * seconds);
   const b = Buffer.alloc(44 + n * 2);
   b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8);
@@ -12,16 +12,16 @@ const wavBytes = (hz, seconds, rate = 48000, amp = 0.3) => {
   return b;
 };
 
-const hear = async (listener, speaker, ms) => {
+export const hear = async (listener, speaker, ms) => {
   const els = await listener.page.evaluate((t) => window.__probe(t), ms).catch(() => []);
   return els.filter((e) => e.key === speaker.pubkey).sort((a, b) => b.rms - a.rms)[0] || { rms: 0, hz: 0 };
 };
-const waitFor = async (fn, limit = 15000) => { const t0 = Date.now(); while (Date.now() - t0 < limit) { if (await fn()) return Date.now() - t0; await wait(250); } return null; };
-const listOf = (peer) => peer.page.evaluate(() => window.__zellous.wireweave.soundboard.list(window.state.currentServerId).filter((c) => !c.builtin).map((c) => ({ key: c.key, name: c.name, allow: c.allow, mine: c.mine, hidden: c.hidden })));
-const rowsOf = (peer) => peer.page.evaluate(() => [...document.querySelectorAll('.ds-g3-sbm-item')].map((r) => ({ name: (r.querySelector('.ds-g3-sbm-name') || r.querySelector('.ds-g3-sbm-label') || {}).value || (r.querySelector('.ds-g3-sbm-label') || {}).textContent || '', allow: (r.querySelector('select') || {}).value || null, text: r.textContent })));
-const voiceRow = (peer) => peer.page.evaluate(() => [...document.querySelectorAll('.ds-g3-sboard span')].map((x) => x.textContent.trim()));
+export const waitFor = async (fn, limit = 15000) => { const t0 = Date.now(); while (Date.now() - t0 < limit) { if (await fn()) return Date.now() - t0; await wait(250); } return null; };
+export const listOf = (peer) => peer.page.evaluate(() => window.__zellous.wireweave.soundboard.list(window.state.currentServerId).filter((c) => !c.builtin).map((c) => ({ key: c.key, name: c.name, allow: c.allow, mine: c.mine, hidden: c.hidden })));
+export const rowsOf = (peer) => peer.page.evaluate(() => [...document.querySelectorAll('.ds-g3-sbm-item')].map((r) => ({ name: (r.querySelector('.ds-g3-sbm-name') || r.querySelector('.ds-g3-sbm-label') || {}).value || (r.querySelector('.ds-g3-sbm-label') || {}).textContent || '', allow: (r.querySelector('select') || {}).value || null, text: r.textContent })));
+export const voiceRow = (peer) => peer.page.evaluate(() => [...document.querySelectorAll('.ds-g3-sboard span')].map((x) => x.textContent.trim()));
 const dismissNotice = (peer) => peer.page.locator('#frSkip').click({ timeout: 1500 }).catch(() => {});
-const openPane = async (peer) => {
+export const openPane = async (peer) => {
   await dismissNotice(peer);
   const narrow = (await peer.page.viewportSize()).width < 760;
   if (narrow) await peer.page.evaluate(() => { window.stateSignals.mobileMenuOpen.value = true; });
@@ -31,8 +31,8 @@ const openPane = async (peer) => {
   else await peer.page.locator('.ds-g3-set-nav p', { hasText: 'Soundboard' }).click();
   await peer.page.waitForSelector('.ds-g3-sbm-up', { timeout: 8000 });
 };
-const closePane = async (peer) => { await peer.page.locator('.ds-g3-set-close').click(); await peer.page.waitForSelector('.ds-g3-set', { state: 'detached', timeout: 5000 }); };
-const upload = async (peer, { name, allow, hz, seconds }) => {
+export const closePane = async (peer) => { await peer.page.locator('.ds-g3-set-close').click(); await peer.page.waitForSelector('.ds-g3-set', { state: 'detached', timeout: 5000 }); };
+export const upload = async (peer, { name, allow, hz, seconds }) => {
   await peer.page.fill('.ds-g3-sbm-up input.ds-g3-fi', name);
   await peer.page.selectOption('.ds-g3-sbm-up select', allow);
   await peer.page.setInputFiles('.ds-g3-fileinput', { name: 'clip-' + hz + '.wav', mimeType: 'audio/wav', buffer: wavBytes(hz, seconds) });

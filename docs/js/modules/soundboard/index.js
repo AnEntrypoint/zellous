@@ -1,7 +1,8 @@
 import { effect } from '@preact/signals';
+import { listenVolume, storeListenVolume } from '../../features/soundboard-listen.js';
 import { registerModule } from '../registry.js';
 
-const serialise = (e, nameOf) => ({ authorName: e.builtin ? '' : nameOf(e.author), key: e.key, id: e.key, e: e.e, name: e.name, author: e.author, builtin: e.builtin, mine: e.mine, hidden: e.hidden, allow: e.allow, durMs: e.durMs, bytes: e.bytes, canPlay: e.canPlay, canHide: e.canHide });
+const serialise = (e, nameOf) => ({ volume: e.volume, authorName: e.builtin ? '' : nameOf(e.author), key: e.key, id: e.key, e: e.e, name: e.name, author: e.author, builtin: e.builtin, mine: e.mine, hidden: e.hidden, allow: e.allow, durMs: e.durMs, bytes: e.bytes, canPlay: e.canPlay, canHide: e.canHide });
 
 registerModule({
   id: 'soundboard', kind: 'service',
@@ -10,11 +11,15 @@ registerModule({
     const sb = ctx.ww.soundboard;
     const board = ctx.signal('board', []);
     const progress = ctx.signal('progress', null);
+    const report = ctx.signal('report', null);
+    const listen = ctx.signal('listen', listenVolume());
+    const loadTick = ctx.signal('loadTick', 0);
     const preview = { src: null };
     let subscribed = null;
 
     const refresh = () => {
       const sid = state.currentServerId;
+      loadTick.value = loadTick.value + 1;
       board.value = sid ? sb.list(sid, { includeHidden: true }).map((e) => serialise(e, ctx.nameOf)) : [];
     };
     const onUpdated = (e) => { if (e.detail.serverId === state.currentServerId) refresh(); };
@@ -46,7 +51,7 @@ registerModule({
     return {
       snapshot: () => ({
         soundboard: board.value.filter((c) => !c.hidden && c.canPlay).map((c) => ({ id: c.key, e: c.e, name: c.name })),
-        soundboardManage: { serverId: state.currentServerId || null, clips: board.value, progress: progress.value, admin: board.value.some((c) => c.canHide), members: memberList() },
+        soundboardManage: { status: state.currentServerId ? sb.status(state.currentServerId) : 'ready', report: report.value, listenVolume: listen.value, hearOthers: ctx.v('pref_sbsounds', true) !== false, serverId: state.currentServerId || null, clips: board.value, progress: progress.value, admin: board.value.some((c) => c.canHide), members: memberList() },
       }),
       actions: {
         soundboardAdd: (file, opts = {}) => call(async () => {
@@ -54,6 +59,26 @@ registerModule({
             await sb.addClip(sid(), file, { ...opts, voice: voiceSession(), onStage: (stage) => { progress.value = { name: opts.name || file.name, stage }; } });
           } finally { progress.value = null; }
         }, 'Upload clip'),
+        soundboardVolume: (key, vol) => call(() => sb.setVolume(sid(), key.split(':').slice(1).join(':'), vol), 'Clip volume'),
+        soundboardListenVolume: (vol) => { listen.value = storeListenVolume(vol); },
+        soundboardExport: () => call(() => {
+          const text = sb.exportBoard(sid());
+          const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+          const a = document.createElement('a');
+          a.href = url; a.download = 'zellous-soundboard.json';
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 2000);
+        }, 'Export soundboard'),
+        soundboardImport: (file) => call(async () => {
+          report.value = null;
+          try {
+            const result = await sb.importBoard(sid(), await file.text(), { voice: voiceSession(), onStage: (stage) => { progress.value = { name: file.name, stage }; } });
+            report.value = { at: Date.now(), ...result };
+          } catch (e) {
+            report.value = { at: Date.now(), added: 0, skipped: [], error: e.message };
+            throw e;
+          } finally { progress.value = null; }
+        }, 'Import soundboard'),
         soundboardRename: (key, name) => call(() => sb.rename(sid(), key.split(':').slice(1).join(':'), name), 'Rename clip'),
         soundboardMove: (key, delta) => call(() => sb.move(sid(), key.split(':').slice(1).join(':'), delta), 'Reorder clips'),
         soundboardReorder: (keys) => call(() => sb.reorder(sid(), keys.map((k) => k.split(':').slice(1).join(':'))), 'Reorder clips'),

@@ -1,8 +1,13 @@
 import { effect } from '@preact/signals';
 import { registerModule } from '../registry.js';
 import { reportFailure } from '../../failure.js';
+import { listenVolume, duckPeer, releaseDucks } from '../../features/soundboard-listen.js';
 
 const TOAST_MS = 3500;
+const HISTORY_MAX = 20;
+const WAIT_TICK_MS = 250;
+const GATE_REFUSALS = { cooldown: 'Wait for the sound cooldown', busy: 'The room is busy: too many sounds in the last 10 seconds' };
+const DIGIT_KEY = /^[1-9]$/;
 const CLIP_REFUSALS = { 'not-connected': 'Join a voice channel to play a sound', muted: 'Unmute to play a sound', 'no-audio': 'This browser has no audio output for clips', 'audio-suspended': 'Click the page once so audio can start, then try again', busy: 'Too many sounds are playing at once' };
 const EXPIRY_TICK_MS = 1500;
 
@@ -19,6 +24,9 @@ registerModule({
     let watched = null;
     let toastTimer = null;
     let playing = false;
+    const soundWait = ctx.signal('soundWait', null);
+    const history = ctx.signal('history', []);
+    let waitTimer = null;
     let occupantsKey = '{}';
     let expiryTimer = null;
     const startExpiryTick = () => { if (!expiryTimer) expiryTimer = setInterval(refresh, EXPIRY_TICK_MS); };
@@ -62,6 +70,25 @@ registerModule({
       if (serverId) rooms.watch(serverId, names).then(refresh).catch((e) => reportFailure('Could not watch voice rooms', e));
     };
 
+    const refreshWait = () => {
+      const name = connectedName();
+      const serverId = state.currentServerId;
+      const gate = name && serverId ? rooms.playGate(serverId, name) : { ok: true };
+      const next = gate.ok ? null : { sec: Math.ceil(gate.waitMs / 1000), reason: gate.reason };
+      const key = next ? next.sec + next.reason : '';
+      const cur = soundWait.value ? soundWait.value.sec + soundWait.value.reason : '';
+      if (key !== cur) soundWait.value = next;
+      if (next && !waitTimer) waitTimer = setInterval(refreshWait, WAIT_TICK_MS);
+      if (!next && waitTimer) { clearInterval(waitTimer); waitTimer = null; }
+    };
+    ctx.onDispose(() => { clearInterval(waitTimer); waitTimer = null; releaseDucks(); });
+
+    const record = (detail, entry, ok, reason) => {
+      const sb = ctx.ww.soundboard;
+      const row = { id: detail.eventId, at: detail.play.at, by: detail.by, byName: ctx.nameOf(detail.by), name: entry ? entry.name : (detail.play.id || 'a clip'), e: entry ? entry.e : '', ok, reason: reason || '', canMute: sb.canMutePlayer(detail.serverId, detail.by), muted: sb.isPlayerMuted(detail.serverId, detail.by) };
+      history.value = [row, ...history.value.filter((h) => h.id !== row.id)].slice(0, HISTORY_MAX);
+    };
+
     const showToast = (entry) => {
       soundPlay.value = entry;
       clearTimeout(toastTimer);
@@ -69,10 +96,16 @@ registerModule({
     };
 
     rooms.onChange((type, detail) => {
-      if (type === 'sound') {
-        if (detail.self || detail.channelName !== connectedName() || detail.serverId !== state.currentServerId) return;
+      if (type === 'sound' || type === 'sound-dropped') {
+        if (detail.channelName !== connectedName() || detail.serverId !== state.currentServerId) return;
         const entry = ctx.ww.soundboard.verifyPlay(detail.serverId, detail.play);
-        if (!entry || v('pref_sbsounds', true) === false) return;
+        if (type === 'sound-dropped') record(detail, entry, false, detail.reason === 'busy' ? 'room busy' : 'too fast');
+        else if (!entry) record(detail, null, false, ctx.ww.soundboard.isPlayerMuted(detail.serverId, detail.by) ? 'muted by a moderator' : 'not allowed');
+        else record(detail, entry, true, '');
+        refreshWait();
+        if (type !== 'sound' || detail.self || !entry) return;
+        const factor = v('pref_sbsounds', true) === false ? 0 : listenVolume();
+        duckPeer(detail.by, factor, entry.durMs + 500);
         showToast({ e: entry.e, name: entry.name, who: ctx.nameOf(detail.by) });
         return;
       }
@@ -80,6 +113,15 @@ registerModule({
     });
 
     ctx.onDispose(effect(() => { void state.currentServerId; void state.channels; watchServer(); refresh(); }));
+    const onKey = (e) => {
+      if (!DIGIT_KEY.test(e.key) || e.ctrlKey || e.metaKey || e.altKey || !connectedName()) return;
+      const t = e.target;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      const row = document.querySelectorAll('.ds-g3-sboard [role="button"]')[Number(e.key) - 1];
+      if (row) { e.preventDefault(); row.click(); }
+    };
+    document.addEventListener('keydown', onKey);
+    ctx.onDispose(() => document.removeEventListener('keydown', onKey));
     ctx.onDispose(stopExpiryTick);
     ctx.ww.roles.addEventListener('updated', refresh);
     ctx.onDispose(() => ctx.ww.roles.removeEventListener('updated', refresh));
@@ -88,23 +130,27 @@ registerModule({
       snapshot: () => {
         const name = connectedName();
         const cfg = radioManage.value && name ? radioManage.value.channels.find((c) => c.channel === name) : null;
-        return { voiceOccupants: occupants.value, voiceRadioOn: radioOn.value, voiceRadioName: (cfg && cfg.name) || '', soundPlay: soundPlay.value, radioManage: radioManage.value };
+        return { voiceOccupants: occupants.value, voiceRadioOn: radioOn.value, voiceRadioName: (cfg && cfg.name) || '', soundPlay: soundPlay.value, radioManage: radioManage.value, soundWait: soundWait.value, soundHistory: history.value };
       },
       actions: {
         playSound: (key) => call(async () => {
           const name = connectedName();
           const serverId = state.currentServerId;
           if (!name || !serverId) throw new Error('Join a voice channel to play a sound');
-          if (playing || rooms.cooldownLeftMs() > 0) return;
+          if (playing) return;
           playing = true;
           try {
+            const gate = rooms.playGate(serverId, name);
+            if (!gate.ok) { refreshWait(); throw new Error(GATE_REFUSALS[gate.reason]); }
             const session = ctx.voice.session();
             const { entry, buffer } = await ctx.ww.soundboard.prepare(serverId, key, session);
-            const played = session.playClip(buffer);
+            const played = session.playClip(buffer, entry.volume);
             if (!played.ok) throw new Error(CLIP_REFUSALS[played.reason] || 'The sound could not be played');
             await rooms.playSound(serverId, name, { id: entry.id, author: entry.author, sha: entry.sha256 });
+            refreshWait();
           } finally { playing = false; }
         }, 'Play sound'),
+        muteSoundsOf: (pubkey, muted) => call(() => ctx.ww.soundboard.setPlayerMuted(state.currentServerId, pubkey, muted), 'Mute sounds'),
         radioSet: (channelName, config) => call(() => {
           if (!state.currentServerId) throw new Error('Open a server first');
           return rooms.setRadio(state.currentServerId, channelName, config);

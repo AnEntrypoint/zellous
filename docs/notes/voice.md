@@ -197,3 +197,5 @@ Code: wireweave `src/voice-thread-audio.js` (`CATCHUP`, `PcmRing`, `PcmBudget`, 
 - Limits enforced at upload (`Soundboard.addClip`): audio type, at most 1 MB, at most 15 s after a decode, 24 clips per member, blob read back and hashed against the recorded sha256; fetchers re-hash before decoding.
 - The six built-in tones are synthesised to WAV bytes (`src/soundboard-builtin.js`) and played through the same path as every clip; no oscillator remains.
 - Witnesses (opt-in, local EphemeralRelay plus `blossom-local.mjs` as the storage server): `node scripts/ship/voice-room.mjs clip` (protocol, gate, refusals, limits) and `sbui` (manager UI). `WITNESS_BASE=<page url>` runs the same scenario against a deployed page with real relays and real Blossom servers on a throwaway server.
+
+- Additions (ledger 308): per-sender cooldown and per-room cap, clip volume, moderator mute list, export and import, history and keyboard keys; `node scripts/ship/voice-room.mjs sbplus` witnesses them. Removing a clip does not delete its Blossom blob.
