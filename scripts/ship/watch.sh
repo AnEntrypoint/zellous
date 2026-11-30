@@ -43,8 +43,11 @@ for i in $(seq 1 270); do
       ID=$(echo "$RUNS" | head -1 | cut -f1)
       log "failed jobs and steps:"
       $TO gh run view "$ID" --json jobs --jq '.jobs[]|select(.conclusion!="success")|"  "+.name+": "+.conclusion+" steps failed: "+([.steps[]|select(.conclusion=="failure")|.name]|join(", "))' >> "$OUT" 2>&1
+      FAILLOG=$($TO gh run view "$ID" --log-failed 2>&1)
+      log "failure lines:"
+      echo "$FAILLOG" | grep -E "FAIL|##\[error\]|LINT FAILED|is not defined|Error|error:" | cut -c1-240 | head -30 >> "$OUT"
       log "log tail:"
-      $TO gh run view "$ID" --log-failed 2>&1 | tail -40 >> "$OUT"
+      echo "$FAILLOG" | tail -15 | cut -c1-240 >> "$OUT"
       finish FAIL
     fi
   fi
