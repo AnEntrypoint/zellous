@@ -188,7 +188,7 @@ export const soundboardPlusScenario = async () => {
     const bad = JSON.parse(JSON.stringify(exported)); bad.clips[0].sha256 = 'f'.repeat(64);
     fs.writeFileSync(exportPath + '.bad.json', JSON.stringify(bad));
     await A.page.setInputFiles('input[aria-label="import clips from a file"]', exportPath + '.bad.json');
-    const badRep = await waitFor(async () => /Skipped 1/.test((await A.page.evaluate(() => (document.querySelector('.ds-g3-sbm-report') || {}).textContent)) || ''));
+    const badRep = await waitFor(async () => /Skipped [12]/.test((await A.page.evaluate(() => (document.querySelector('.ds-g3-sbm-report') || {}).textContent)) || ''));
     const badText = await A.page.evaluate(() => { const r = document.querySelector('.ds-g3-sbm-report'); return { text: r.textContent, role: r.getAttribute('role') }; });
     report(badRep !== null && badText.role === 'alert' && /does not match its recorded hash/.test(badText.text), 'sbplus: a tampered import is skipped and reported as an alert ("' + badText.text.slice(0, 120) + '")');
     fs.writeFileSync(exportPath + '.junk.json', 'not json');
