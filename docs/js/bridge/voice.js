@@ -112,7 +112,7 @@ export function installVoice(ww) {
       speakingWrittenAt = performance.now();
     };
     const publishSpeaking = (list) => {
-      speakingPending = list.filter((p) => p.isSpeaking).map((p) => p.key).sort().join('|');
+      speakingPending = list.filter((p) => p.isSpeaking && !p.isMuted).map((p) => p.key).sort().join('|');
       if (state.voiceSpeaking === speakingPending) return;
       const wait = SPEAKING_MIN_MS - (performance.now() - speakingWrittenAt);
       if (wait <= 0) { if (speakingTimer) { clearTimeout(speakingTimer); speakingTimer = null; } flushSpeaking(); }
