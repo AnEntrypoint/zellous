@@ -1,0 +1,34 @@
+import http from 'node:http';
+import crypto from 'node:crypto';
+
+export const startBlossom = (port) => {
+  const blobs = new Map();
+  const log = [];
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET,PUT,DELETE,OPTIONS' };
+  const server = http.createServer((req, res) => {
+    if (req.method === 'OPTIONS') { res.writeHead(204, cors); res.end(); return; }
+    if (req.method === 'PUT' && req.url === '/upload') {
+      const chunks = [];
+      req.on('data', (c) => chunks.push(c));
+      req.on('end', () => {
+        const body = Buffer.concat(chunks);
+        const sha = crypto.createHash('sha256').update(body).digest('hex');
+        let auth = null;
+        try { auth = JSON.parse(Buffer.from(String(req.headers.authorization || '').replace(/^Nostr /, ''), 'base64').toString()); } catch {}
+        const claimed = auth && (auth.tags.find((t) => t[0] === 'x') || [])[1];
+        if (!auth || auth.kind !== 24242 || claimed !== sha) { res.writeHead(401, cors); res.end('bad auth'); log.push({ rejected: sha }); return; }
+        blobs.set(sha, { body, type: req.headers['content-type'] || 'application/octet-stream' });
+        log.push({ stored: sha, bytes: body.length });
+        res.writeHead(200, { ...cors, 'content-type': 'application/json' });
+        res.end(JSON.stringify({ url: 'http://127.0.0.1:' + port + '/' + sha, sha256: sha, size: body.length }));
+      });
+      return;
+    }
+    const sha = req.url.slice(1);
+    const blob = blobs.get(sha);
+    if (req.method === 'GET' && blob) { res.writeHead(200, { ...cors, 'content-type': blob.type }); res.end(blob.body); return; }
+    res.writeHead(404, cors); res.end('not found');
+  });
+  server.listen(port, '127.0.0.1');
+  return { server, blobs, log, close: () => server.close() };
+};

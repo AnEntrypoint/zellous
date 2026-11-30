@@ -1,6 +1,8 @@
+import { clipScenario } from './voice-clip-scenario.mjs';
 import { evalPoll, REELECT_LIMIT_MS, SPEECH_DIR, wait, failures, report, startRig, stopRig, reapBrowsers, spawnPeer, joinServer, joinVoice, stateOf, diag, signalTree, live, failPeer, busyMainThread, hubEvents, name, hearMatrix, printMatrix, matrixOk, settle, bootRoom, closeAll, hubOf, waitHubAgreement } from './voice-room-rig.mjs';
 
 const scenarios = {
+  clip: clipScenario,
   async room3() {
     console.log('--- room3: plain voice room, three peers');
     const { peers } = await bootRoom(3);
@@ -457,7 +459,7 @@ const scenarios = {
 };
 
 const wanted = process.argv.slice(2);
-if (!wanted.length) { console.log('usage: node scripts/ship/voice-room.mjs room3 video3 failover:<close|crash|offline>:<3|4> scale'); process.exit(1); }
+if (!wanted.length) { console.log('usage: node scripts/ship/voice-room.mjs room3 video3 failover:<close|crash|offline>:<3|4> scale clip'); process.exit(1); }
 await startRig();
 try {
   for (const w of wanted) {

@@ -1,9 +1,72 @@
+import { effect } from '@preact/signals';
 import { registerModule } from '../registry.js';
-import { SOUNDS } from '../../features/soundboard.js';
+
+const serialise = (e) => ({ key: e.key, id: e.key, e: e.e, name: e.name, author: e.author, builtin: e.builtin, mine: e.mine, hidden: e.hidden, allow: e.allow, durMs: e.durMs, bytes: e.bytes, canPlay: e.canPlay, canHide: e.canHide });
 
 registerModule({
   id: 'soundboard', kind: 'service',
-  setup() {
-    return { snapshot: () => ({ soundboard: SOUNDS.map(({ id, e, name }) => ({ id, e, name })) }) };
+  setup(ctx) {
+    const { state, call } = ctx;
+    const sb = ctx.ww.soundboard;
+    const board = ctx.signal('board', []);
+    const progress = ctx.signal('progress', null);
+    const preview = { src: null };
+    let subscribed = null;
+
+    const refresh = () => {
+      const sid = state.currentServerId;
+      board.value = sid ? sb.list(sid, { includeHidden: true }).map(serialise) : [];
+    };
+    const onUpdated = (e) => { if (e.detail.serverId === state.currentServerId) refresh(); };
+    sb.addEventListener('updated', onUpdated);
+    ctx.onDispose(() => sb.removeEventListener('updated', onUpdated));
+    ctx.onDispose(effect(() => {
+      const sid = state.currentServerId;
+      if (sid === subscribed) return;
+      if (subscribed) sb.unsubscribe(subscribed);
+      subscribed = sid || null;
+      if (sid) sb.subscribe(sid);
+      refresh();
+    }));
+    ctx.onDispose(() => { if (subscribed) sb.unsubscribe(subscribed); });
+
+    const sid = () => { if (!state.currentServerId) throw new Error('Open a server first'); return state.currentServerId; };
+    const voiceSession = () => (ctx.voice && ctx.voice.session ? ctx.voice.session() : null);
+    const stopPreview = () => { if (preview.src) { try { preview.src.stop(); } catch {} preview.src = null; } };
+    ctx.onDispose(stopPreview);
+
+    return {
+      snapshot: () => ({
+        soundboard: board.value.filter((c) => !c.hidden && c.canPlay).map((c) => ({ id: c.key, e: c.e, name: c.name })),
+        soundboardManage: { clips: board.value, progress: progress.value, admin: board.value.some((c) => c.canHide) },
+      }),
+      actions: {
+        soundboardAdd: (file, opts = {}) => call(async () => {
+          try {
+            await sb.addClip(sid(), file, { ...opts, voice: voiceSession(), onStage: (stage) => { progress.value = { name: opts.name || file.name, stage }; } });
+          } finally { progress.value = null; }
+        }, 'Upload clip'),
+        soundboardRename: (key, name) => call(() => sb.rename(sid(), key.split(':').slice(1).join(':'), name), 'Rename clip'),
+        soundboardMove: (key, delta) => call(() => sb.move(sid(), key.split(':').slice(1).join(':'), delta), 'Reorder clips'),
+        soundboardReorder: (keys) => call(() => sb.reorder(sid(), keys.map((k) => k.split(':').slice(1).join(':'))), 'Reorder clips'),
+        soundboardRemove: (key) => call(() => sb.remove(sid(), key.split(':').slice(1).join(':')), 'Remove clip'),
+        soundboardAllow: (key, allow) => call(() => sb.setAllow(sid(), key.split(':').slice(1).join(':'), allow), 'Change who may play'),
+        soundboardHide: (key, hide) => call(() => sb.setHidden(sid(), key, hide), 'Hide clip'),
+        soundboardPreview: (key) => call(async () => {
+          const entry = sb.find(sid(), key);
+          if (!entry) throw new Error('that clip is gone');
+          const buffer = await sb.buffer(entry, voiceSession());
+          stopPreview();
+          const actx = sb.audioCtx(voiceSession());
+          if (actx.state === 'suspended') await actx.resume();
+          const src = actx.createBufferSource();
+          src.buffer = buffer;
+          src.connect(actx.destination);
+          src.onended = () => { if (preview.src === src) preview.src = null; };
+          src.start();
+          preview.src = src;
+        }, 'Preview clip'),
+      },
+    };
   },
 });

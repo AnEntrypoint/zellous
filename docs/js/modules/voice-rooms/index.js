@@ -1,23 +1,24 @@
 import { effect } from '@preact/signals';
 import { registerModule } from '../registry.js';
 import { reportFailure } from '../../failure.js';
-import { SOUNDS, playSoundboard } from '../../features/soundboard.js';
 import { createRadio } from '../../features/radio.js';
 
 const TOAST_MS = 3500;
+const CLIP_REFUSALS = { 'not-connected': 'Join a voice channel to play a sound', muted: 'Unmute to play a sound', 'no-audio': 'This browser has no audio output for clips', 'audio-suspended': 'Click the page once so audio can start, then try again', busy: 'Too many sounds are playing at once' };
 const EXPIRY_TICK_MS = 1500;
 
 registerModule({
   id: 'voice-rooms', kind: 'service',
   setup(ctx) {
     const { v, call, state } = ctx;
-    const rooms = ctx.ww.modules.protocolFor('voice-rooms').createVoiceRooms({ relayPool: ctx.ww.pool, auth: ctx.ww.auth });
+    const rooms = ctx.ww.modules.protocolFor('voice-rooms').createVoiceRooms({ relayPool: ctx.ww.pool, auth: ctx.ww.auth, roles: ctx.ww.roles });
     const radio = createRadio();
     const occupants = ctx.signal('occupants', {});
     const radioOn = ctx.signal('radioOn', false);
     const soundPlay = ctx.signal('soundPlay', null);
     let watched = null;
     let toastTimer = null;
+    let playing = false;
     let occupantsKey = '{}';
     let expiryTimer = null;
     const startExpiryTick = () => { if (!expiryTimer) expiryTimer = setInterval(refresh, EXPIRY_TICK_MS); };
@@ -69,10 +70,9 @@ registerModule({
     rooms.onChange((type, detail) => {
       if (type === 'sound') {
         if (detail.self || detail.channelName !== connectedName() || detail.serverId !== state.currentServerId) return;
-        const sound = SOUNDS.find((s) => s.id === detail.soundId);
-        if (!sound) return;
-        showToast({ e: sound.e, name: sound.name, who: ctx.nameOf(detail.by) });
-        playSoundboard(sound.id, () => v('pref_sbsounds', true) !== false);
+        const entry = ctx.ww.soundboard.verifyPlay(detail.serverId, detail.play);
+        if (!entry || v('pref_sbsounds', true) === false) return;
+        showToast({ e: entry.e, name: entry.name, who: ctx.nameOf(detail.by) });
         return;
       }
       refresh();
@@ -84,15 +84,24 @@ registerModule({
     return {
       snapshot: () => ({ voiceOccupants: occupants.value, voiceRadioOn: radioOn.value, soundPlay: soundPlay.value }),
       actions: {
-        playSound: (id) => call(() => {
-          playSoundboard(id, () => v('pref_sbsounds', true) !== false);
+        playSound: (key) => call(async () => {
           const name = connectedName();
-          if (name && state.currentServerId) return rooms.playSound(state.currentServerId, name, id);
-        }),
+          const serverId = state.currentServerId;
+          if (!name || !serverId) throw new Error('Join a voice channel to play a sound');
+          if (playing || rooms.cooldownLeftMs() > 0) return;
+          playing = true;
+          try {
+            const session = ctx.voice.session();
+            const { entry, buffer } = await ctx.ww.soundboard.prepare(serverId, key, session);
+            const played = session.playClip(buffer);
+            if (!played.ok) throw new Error(CLIP_REFUSALS[played.reason] || 'The sound could not be played');
+            await rooms.playSound(serverId, name, { id: entry.id, author: entry.author, sha: entry.sha256 });
+          } finally { playing = false; }
+        }, 'Play sound'),
         toggleRadio: () => call(() => {
           const name = connectedName();
           if (name && state.currentServerId) return rooms.setRadio(state.currentServerId, name, !radioOn.value);
-        }),
+        }, 'Radio'),
       },
     };
   },
