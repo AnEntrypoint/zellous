@@ -583,3 +583,9 @@ Ship gate before push: parity.mjs PARITY_OK (84 screens, mean pixel 0.28 percent
 
 - Pins design 0276a4e, wireweave 9429dde, ship result f30ac78 RESULT OK. On the deployed page with real relays and real Blossom: `sbplus` 28 of 28 ok (25 percent clip ratio 0.25, seventh play in 10 s refused as room busy, element volume 0.7 to 0.21 and 0 and back, mod mute refused on send and receive, keyboard keys, export and import including a tampered file), and `sbui` plus `radioui` again 32 ok with no failure.
 - Not exercised: the Discord side of the new rules. The bridge must apply the same cooldown, room cap and mute list to its own plays and drop a muted or rate-limited sender's clip audio if it wants to enforce them there.
+
+
+## 310 — soundboard mobile targets (2026-11-30)
+
+- Audit on the deployed page at 390 and 360 px (`voice-room.mjs sbmobile`) found no overflow but touch targets under 44 px: the voice sound buttons (37 px), preview and other pane buttons (34 px), clip name, selects and file button (39 to 40 px), the settings section select, the radio inputs and the range sliders (16 px). Fixed in community-app.css for narrow or coarse-pointer screens (min height 3rem); `sbmobile` now passes 10 of 10 locally.
+- Schema doc: wireweave af9c03e (docs only) holds every addition, the exact rate rules and the send and receive behaviour.

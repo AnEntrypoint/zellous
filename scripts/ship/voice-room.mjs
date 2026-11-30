@@ -2,6 +2,7 @@ import { clipScenario } from './voice-clip-scenario.mjs';
 import { soundboardUiScenario } from './soundboard-ui-scenario.mjs';
 import { radioUiScenario } from './radio-ui-scenario.mjs';
 import { soundboardPlusScenario } from './soundboard-plus-scenario.mjs';
+import { soundboardMobileScenario } from './soundboard-mobile-scenario.mjs';
 import { evalPoll, REELECT_LIMIT_MS, SPEECH_DIR, wait, failures, report, startRig, stopRig, reapBrowsers, spawnPeer, joinServer, joinVoice, stateOf, diag, signalTree, live, failPeer, busyMainThread, hubEvents, name, hearMatrix, printMatrix, matrixOk, settle, bootRoom, closeAll, hubOf, waitHubAgreement } from './voice-room-rig.mjs';
 
 const scenarios = {
@@ -9,6 +10,7 @@ const scenarios = {
   sbui: soundboardUiScenario,
   radioui: radioUiScenario,
   sbplus: soundboardPlusScenario,
+  sbmobile: soundboardMobileScenario,
   async room3() {
     console.log('--- room3: plain voice room, three peers');
     const { peers } = await bootRoom(3);
