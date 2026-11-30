@@ -26,7 +26,7 @@ export function installAuth(ww) {
     get user() {
       const pk = a.pubkey; if (!pk) return null;
       const short = a.npubShort(pk);
-      return { id: pk, username: short, displayName: state.nostrProfile?.name || short };
+      return { id: pk, username: short, displayName: (ww.account && ww.account.publicProfile().name) || state.nostrProfile?.name || short };
     },
     init() {
       if (!a.pubkey) return false;
@@ -57,9 +57,8 @@ export function installAuth(ww) {
     async setDisplayName(name) {
       if (!a.pubkey) throw new Error('Not logged in');
       if (!name?.trim()) throw new Error('Invalid display name');
-      const signed = await a.sign({ kind: 0, created_at: Math.floor(Date.now() / 1000), tags: [], content: JSON.stringify({ ...(state.nostrProfile || {}), name: name.trim() }) });
-      net.publish(signed);
-      state.nostrProfile = { ...(state.nostrProfile || {}), name: name.trim() };
+      const next = await ww.account.setPublic({ name: name.trim() });
+      state.nostrProfile = { ...next };
       const nameEl = document.getElementById('userPanelName'); if (nameEl) nameEl.textContent = state.nostrProfile.name;
       const avatarEl = document.getElementById('userPanelAvatar');
       if (avatarEl) { const n = avatarEl.childNodes[0]; if (n?.nodeType === 3) n.textContent = state.nostrProfile.name[0].toUpperCase(); }
@@ -79,7 +78,7 @@ export function installAuth(ww) {
       if (lv) lv.hidden = !loggedIn;
       if (loggedIn) {
         const d = document.getElementById('nostrNpubDisplay'); if (d) d.textContent = a.npubShort();
-        const inp = document.getElementById('displayNameInput'); if (inp) inp.value = state.nostrProfile?.name || '';
+        const inp = document.getElementById('displayNameInput'); if (inp) inp.value = ww.account.publicProfile().name || state.nostrProfile?.name || '';
       }
       ui.dialog.attach(modal, { onClose: () => window.auth.hideModal() });
     },
@@ -97,9 +96,9 @@ export function installAuth(ww) {
       const nameEl = document.getElementById('userPanelName');
       const tagEl = document.getElementById('userPanelTag');
       const avatarEl = document.getElementById('userPanelAvatar');
-      if (nameEl) nameEl.textContent = state.nostrProfile?.name || short;
+      if (nameEl) nameEl.textContent = ww.account.publicProfile().name || state.nostrProfile?.name || short;
       if (tagEl) tagEl.textContent = short;
-      if (avatarEl) { const n = avatarEl.childNodes[0]; if (n?.nodeType === 3) n.textContent = (state.nostrProfile?.name || short)[0].toUpperCase(); }
+      if (avatarEl) { const n = avatarEl.childNodes[0]; if (n?.nodeType === 3) n.textContent = (ww.account.publicProfile().name || state.nostrProfile?.name || short)[0].toUpperCase(); }
       document.getElementById('userStatusDot')?.classList.add('online');
       document.dispatchEvent(new CustomEvent('nostr:login'));
       setTimeout(() => window.auth.hideModal(), 1000);
