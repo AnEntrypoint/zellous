@@ -5,6 +5,7 @@ import { soundboardPlusScenario } from './soundboard-plus-scenario.mjs';
 import { soundboardMobileScenario } from './soundboard-mobile-scenario.mjs';
 import { silenceScenario } from './soundboard-silence-scenario.mjs';
 import { blobScenario } from './soundboard-blob-scenario.mjs';
+import { authScenario } from './soundboard-auth-scenario.mjs';
 import { evalPoll, REELECT_LIMIT_MS, SPEECH_DIR, wait, failures, report, startRig, stopRig, reapBrowsers, spawnPeer, joinServer, joinVoice, stateOf, diag, signalTree, live, failPeer, busyMainThread, hubEvents, name, hearMatrix, printMatrix, matrixOk, settle, bootRoom, closeAll, hubOf, waitHubAgreement } from './voice-room-rig.mjs';
 
 const scenarios = {
@@ -15,6 +16,7 @@ const scenarios = {
   sbmobile: soundboardMobileScenario,
   sbsilence: silenceScenario,
   sbblob: blobScenario,
+  sbauth: authScenario,
   async room3() {
     console.log('--- room3: plain voice room, three peers');
     const { peers } = await bootRoom(3);

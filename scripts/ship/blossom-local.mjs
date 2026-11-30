@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 export const startBlossom = (port) => {
   const blobs = new Map();
   const log = [];
-  const state = { refuseDeletes: false };
+  const state = { refuseDeletes: false, stallGets: false };
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET,PUT,DELETE,OPTIONS' };
   const server = http.createServer((req, res) => {
     if (req.method === 'OPTIONS') { res.writeHead(204, cors); res.end(); return; }
@@ -37,6 +37,7 @@ export const startBlossom = (port) => {
       return;
     }
     const blob = blobs.get(sha);
+    if (req.method === 'GET' && state.stallGets) return;
     if (req.method === 'GET' && blob) { res.writeHead(200, { ...cors, 'content-type': blob.type }); res.end(blob.body); return; }
     res.writeHead(404, cors); res.end('not found');
   });
