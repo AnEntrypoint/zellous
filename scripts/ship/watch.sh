@@ -67,7 +67,14 @@ done
 [ "$OK_PINS" = 1 ] || { log "deployed page pins do not match (design ${D:-none} wireweave ${W:-none})"; finish FAIL; }
 log "LIVE_PINS_MATCH design=$DESIGN wireweave=$WW"
 if [ -z "${CHROME_EXE:-}" ] && [ -x /usr/bin/chromium ]; then export CHROME_EXE=/usr/bin/chromium; fi
+live_ok() { echo "$LIVE" | grep -q '"ready":true' && echo "$LIVE" | grep -q '"errs":\[\]'; }
 LIVE=$(timeout 150 node "$HERE/live.mjs" 2>&1 | tail -3)
 log "$LIVE"
-echo "$LIVE" | grep -q '"ready":true' && echo "$LIVE" | grep -q '"errs":\[\]' || finish FAIL
+if ! live_ok; then
+  log "live check failed right after deploy (Pages edge still serving the old tree); retrying once in 60 s"
+  sleep 60
+  LIVE=$(timeout 150 node "$HERE/live.mjs" 2>&1 | tail -3)
+  log "$LIVE"
+fi
+live_ok || finish FAIL
 finish OK
