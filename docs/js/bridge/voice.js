@@ -1,5 +1,6 @@
 import { LEVEL_METER_CEILING, SPEAKING_MIN_MS, BLOOP_UP_HZ, BLOOP_RAMP_S, BLOOP_ATTACK_S, BLOOP_LENGTH_S, BLOOP_PEAK_GAIN, BLOOP_FLOOR_GAIN, BITRATE_TIERS_KBPS, BITRATE_TOP_TIER, AUDIO_GESTURE_EVENTS } from '../voice-constants.js';
 import { reportFailure } from '../failure.js';
+import { duckedVolume } from '../features/soundboard-listen.js';
 
 const LISTEN_ONLY_PREFIX = 'joined listen-only';
 
@@ -32,7 +33,7 @@ export function installVoice(ww) {
     const vol = typeof state.masterVolume === 'number' ? state.masterVolume : 1.0;
     document.querySelectorAll('audio[data-voice-peer]').forEach((el) => {
       el.muted = !!state.voiceDeafened;
-      el.volume = vol;
+      el.volume = duckedVolume(el.dataset.voicePeer, vol);
       if (state.outputDeviceId && el.setSinkId) el.setSinkId(state.outputDeviceId).catch((e) => reportFailure('Could not switch the speaker', e));
     });
   };
@@ -67,8 +68,8 @@ export function installVoice(ww) {
           el.autoplay = true;
           el.playsInline = true;
           el.muted = !!state.voiceDeafened;
-          el.volume = typeof state.masterVolume === 'number' ? state.masterVolume : 1.0;
           el.dataset.voicePeer = peerPubkey;
+          el.volume = duckedVolume(peerPubkey, typeof state.masterVolume === 'number' ? state.masterVolume : 1.0);
           el.dataset.underruns = '0';
           el.addEventListener('waiting', () => { el.dataset.underruns = String(Number(el.dataset.underruns) + 1); });
           document.body.appendChild(el);

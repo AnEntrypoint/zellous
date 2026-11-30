@@ -1,4 +1,5 @@
 const VOLUME_KEY = 'zellous-pref-sbvolume';
+const REAPPLY_MS = 40;
 const ducks = new Map();
 
 export const listenVolume = () => {
@@ -15,19 +16,30 @@ const masterVolume = () => (typeof window.state.masterVolume === 'number' ? wind
 
 const peerElements = (pubkey) => [...document.querySelectorAll('audio[data-voice-peer]')].filter((el) => el.dataset.voicePeer === pubkey);
 
-export const duckPeer = (pubkey, factor, ms) => {
-  if (factor >= 1) return;
-  const held = ducks.get(pubkey);
-  if (held) clearTimeout(held.timer);
-  for (const el of peerElements(pubkey)) el.volume = Math.max(0, Math.min(1, masterVolume() * factor));
-  const timer = setTimeout(() => {
-    ducks.delete(pubkey);
-    for (const el of peerElements(pubkey)) el.volume = masterVolume();
-  }, ms);
-  ducks.set(pubkey, { timer });
+const apply = (pubkey, factor) => {
+  const target = Math.max(0, Math.min(1, masterVolume() * factor));
+  for (const el of peerElements(pubkey)) if (el.volume !== target) el.volume = target;
 };
 
-export const releaseDucks = () => {
-  for (const [pubkey, { timer }] of ducks) { clearTimeout(timer); for (const el of peerElements(pubkey)) el.volume = masterVolume(); }
-  ducks.clear();
+const end = (pubkey) => {
+  const held = ducks.get(pubkey);
+  if (!held) return;
+  clearInterval(held.timer);
+  ducks.delete(pubkey);
+  for (const el of peerElements(pubkey)) el.volume = masterVolume();
 };
+
+export const duckedVolume = (pubkey, master) => { const held = ducks.get(pubkey); return held ? Math.max(0, Math.min(1, master * held.factor)) : master; };
+
+export const duckPeer = (pubkey, factor, ms) => {
+  if (factor >= 1) return;
+  const until = Date.now() + ms;
+  const held = ducks.get(pubkey);
+  if (held) { held.until = Math.max(held.until, until); held.factor = Math.min(held.factor, factor); apply(pubkey, held.factor); return; }
+  const next = { until, factor, timer: null };
+  next.timer = setInterval(() => { if (Date.now() >= next.until) end(pubkey); else apply(pubkey, next.factor); }, REAPPLY_MS);
+  ducks.set(pubkey, next);
+  apply(pubkey, factor);
+};
+
+export const releaseDucks = () => { for (const pubkey of [...ducks.keys()]) end(pubkey); };

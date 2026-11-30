@@ -5,6 +5,9 @@ import { listenVolume, duckPeer, releaseDucks } from '../../features/soundboard-
 
 const TOAST_MS = 3500;
 const HISTORY_MAX = 20;
+const PLAY_LEAD_MS = 350;
+const UNKNOWN_CLIP_SILENCE_MS = 15000;
+const SILENCE_MARGIN_MS = 1500;
 const WAIT_TICK_MS = 250;
 const GATE_REFUSALS = { cooldown: 'Wait for the sound cooldown', busy: 'The room is busy: too many sounds in the last 10 seconds' };
 const DIGIT_KEY = /^[1-9]$/;
@@ -103,9 +106,13 @@ registerModule({
         else if (!entry) record(detail, null, false, ctx.ww.soundboard.isPlayerMuted(detail.serverId, detail.by) ? 'muted by a moderator' : 'not allowed');
         else record(detail, entry, true, '');
         refreshWait();
+        if (!detail.self && (type === 'sound-dropped' || !entry)) {
+          const known = ctx.ww.soundboard.find(detail.serverId, String(detail.play.author) + ':' + detail.play.id);
+          duckPeer(detail.by, 0, (known ? known.durMs : UNKNOWN_CLIP_SILENCE_MS) + SILENCE_MARGIN_MS);
+        }
         if (type !== 'sound' || detail.self || !entry) return;
         const factor = v('pref_sbsounds', true) === false ? 0 : listenVolume();
-        duckPeer(detail.by, factor, entry.durMs + 500);
+        duckPeer(detail.by, factor, entry.durMs + SILENCE_MARGIN_MS);
         showToast({ e: entry.e, name: entry.name, who: ctx.nameOf(detail.by) });
         return;
       }
@@ -144,9 +151,12 @@ registerModule({
             if (!gate.ok) { refreshWait(); throw new Error(GATE_REFUSALS[gate.reason]); }
             const session = ctx.voice.session();
             const { entry, buffer } = await ctx.ww.soundboard.prepare(serverId, key, session);
+            const ready = session.clipReadiness();
+            if (!ready.ok) throw new Error(CLIP_REFUSALS[ready.reason] || 'The sound could not be played');
+            await rooms.playSound(serverId, name, { id: entry.id, author: entry.author, sha: entry.sha256 });
+            await new Promise((resolve) => setTimeout(resolve, PLAY_LEAD_MS));
             const played = session.playClip(buffer, entry.volume);
             if (!played.ok) throw new Error(CLIP_REFUSALS[played.reason] || 'The sound could not be played');
-            await rooms.playSound(serverId, name, { id: entry.id, author: entry.author, sha: entry.sha256 });
             refreshWait();
           } finally { playing = false; }
         }, 'Play sound'),
