@@ -14,6 +14,9 @@ const { WebSocketServer } = await import(wireweaveDir + '/node_modules/ws/wrappe
 const { EphemeralRelay } = await import(wireweaveDir + '/src/ephemeral-relay.js');
 
 const WINDOW_MS = Number(process.env.REDRAW_WINDOW_MS || 8000);
+const PART = process.env.REDRAW_PART || '';
+const RUN_UI = !PART || PART === 'ui';
+const RUN_VOICE = !PART || PART === 'voice';
 const CLICKS = Number(process.env.REDRAW_CLICKS || 200);
 const IDLE_BUDGET = Number(process.env.REDRAW_IDLE_BUDGET || 1);
 const LIVE_BUDGET = Number(process.env.REDRAW_LIVE_BUDGET || 8);
@@ -224,6 +227,7 @@ async function main() {
     const names = await A.evaluate(() => (window.state.channels || []).map((c) => c.name + ':' + c.type));
     console.log('channels ' + names.join(' '));
 
+    if (RUN_UI) {
     await openChannel(A, 'general');
     await pause(IDLE_SETTLE_MS);
     report('idle', await measure(A, WINDOW_MS), IDLE_BUDGET);
@@ -247,7 +251,9 @@ async function main() {
     clearInterval(talker3);
     await A.keyboard.press('Escape');
     await pause(SURFACE_SETTLE_MS);
+    }
 
+    if (RUN_VOICE) {
     for (const P of [A, B]) await P.evaluate(() => { const ch = window.state.channels.find((c) => c.name === 'vroom'); localStorage.setItem('zn_voice_mode_' + ch.id, 'realtime'); });
     await openChannel(A, 'vroom');
     await openChannel(B, 'vroom');
@@ -276,6 +282,7 @@ async function main() {
     const click2 = await clickTest(A, Math.min(CLICKS, 100));
     console.log('click test (voice thread live): landed ' + click2.landed + '/' + click2.attempts);
     if (click2.landed < click2.attempts) failed.push('click-thread:' + click2.landed + '/' + click2.attempts);
+    }
     console.log('page errors A: ' + JSON.stringify(A.errs.slice(0, 3)));
   } finally {
     await browser.close().catch(() => {});

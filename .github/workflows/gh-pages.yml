@@ -2,7 +2,7 @@ name: Deploy GH Pages
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'rehearsal/**']
   workflow_dispatch:
     inputs:
       attempt:
@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pages
+  group: ${{ github.ref == 'refs/heads/main' && 'pages' || format('rehearsal-{0}', github.ref) }}
   cancel-in-progress: true
 
 jobs:
@@ -65,24 +65,34 @@ jobs:
             run: node scripts/ship/kinds.mjs && node scripts/ship/roundtrip.mjs
           - name: isolation
             run: node scripts/ship/isolation.mjs
-          - name: redraw
-            run: node scripts/ship/redraw.mjs
-          - name: sweep desktop 1/4
-            run: SWEEP_VP=desktop SWEEP_SHARD=1/4 node scripts/ship/sweep.mjs
-          - name: sweep desktop 2/4
-            run: SWEEP_VP=desktop SWEEP_SHARD=2/4 node scripts/ship/sweep.mjs
-          - name: sweep desktop 3/4
-            run: SWEEP_VP=desktop SWEEP_SHARD=3/4 node scripts/ship/sweep.mjs
-          - name: sweep desktop 4/4
-            run: SWEEP_VP=desktop SWEEP_SHARD=4/4 node scripts/ship/sweep.mjs
-          - name: sweep mobile 1/4
-            run: SWEEP_VP=mobile SWEEP_SHARD=1/4 node scripts/ship/sweep.mjs
-          - name: sweep mobile 2/4
-            run: SWEEP_VP=mobile SWEEP_SHARD=2/4 node scripts/ship/sweep.mjs
-          - name: sweep mobile 3/4
-            run: SWEEP_VP=mobile SWEEP_SHARD=3/4 node scripts/ship/sweep.mjs
-          - name: sweep mobile 4/4
-            run: SWEEP_VP=mobile SWEEP_SHARD=4/4 node scripts/ship/sweep.mjs
+          - name: redraw ui
+            run: REDRAW_PART=ui node scripts/ship/redraw.mjs
+          - name: redraw voice
+            run: REDRAW_PART=voice node scripts/ship/redraw.mjs
+          - name: sweep desktop 1/6
+            run: SWEEP_VP=desktop SWEEP_SHARD=1/6 node scripts/ship/sweep.mjs
+          - name: sweep desktop 2/6
+            run: SWEEP_VP=desktop SWEEP_SHARD=2/6 node scripts/ship/sweep.mjs
+          - name: sweep desktop 3/6
+            run: SWEEP_VP=desktop SWEEP_SHARD=3/6 node scripts/ship/sweep.mjs
+          - name: sweep desktop 4/6
+            run: SWEEP_VP=desktop SWEEP_SHARD=4/6 node scripts/ship/sweep.mjs
+          - name: sweep desktop 5/6
+            run: SWEEP_VP=desktop SWEEP_SHARD=5/6 node scripts/ship/sweep.mjs
+          - name: sweep desktop 6/6
+            run: SWEEP_VP=desktop SWEEP_SHARD=6/6 node scripts/ship/sweep.mjs
+          - name: sweep mobile 1/6
+            run: SWEEP_VP=mobile SWEEP_SHARD=1/6 node scripts/ship/sweep.mjs
+          - name: sweep mobile 2/6
+            run: SWEEP_VP=mobile SWEEP_SHARD=2/6 node scripts/ship/sweep.mjs
+          - name: sweep mobile 3/6
+            run: SWEEP_VP=mobile SWEEP_SHARD=3/6 node scripts/ship/sweep.mjs
+          - name: sweep mobile 4/6
+            run: SWEEP_VP=mobile SWEEP_SHARD=4/6 node scripts/ship/sweep.mjs
+          - name: sweep mobile 5/6
+            run: SWEEP_VP=mobile SWEEP_SHARD=5/6 node scripts/ship/sweep.mjs
+          - name: sweep mobile 6/6
+            run: SWEEP_VP=mobile SWEEP_SHARD=6/6 node scripts/ship/sweep.mjs
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -115,6 +125,7 @@ jobs:
       - run: ${{ matrix.run }}
         working-directory: zellous
   build-and-deploy:
+    if: github.ref == 'refs/heads/main'
     needs: [check, witness]
     runs-on: ubuntu-latest
     permissions:
@@ -180,7 +191,7 @@ jobs:
           fi
           exit 1
   main-status:
-    if: always() && github.ref == 'refs/heads/main'
+    if: always() && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/rehearsal/'))
     needs: [check, witness, build-and-deploy]
     runs-on: ubuntu-latest
     permissions:
@@ -195,20 +206,22 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           RUN_ID: ${{ github.run_id }}
           SHA: ${{ github.sha }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
+          if [ "$REF_NAME" = main ]; then LABEL=red-main; WHAT="main is red"; else LABEL=red-rehearsal; WHAT="rehearsal branch $REF_NAME is red"; fi
           case " $RESULTS " in
             *" failure "*) STATE=red ;;
             *" cancelled "*|*" skipped "*) STATE=none ;;
             *) STATE=green ;;
           esac
           [ "$STATE" = none ] && { echo "run cancelled or skipped, no alert change"; exit 0; }
-          gh label create red-main --color B60205 --description "the latest run on main failed" 2>/dev/null || true
-          ISSUE=$(gh issue list --label red-main --state open --json number --jq '.[0].number // empty')
+          gh label create "$LABEL" --color B60205 --description "the latest CI run on this ref failed" 2>/dev/null || true
+          ISSUE=$(gh issue list --label "$LABEL" --state open --search "$REF_NAME in:title" --json number --jq '.[0].number // empty')
           if [ "$STATE" = red ]; then
             FAILED=$(gh run view "$RUN_ID" --json jobs --jq '[.jobs[]|select(.conclusion=="failure")|.name]|join(", ")')
-            BODY="Commit ${SHA:0:7} on main failed: $FAILED. Run: $RUN_URL. Pages still serves the last good deploy (deploy needs check and every witness leg). Read the job logs, fix forward or revert."
-            if [ -n "$ISSUE" ]; then gh issue comment "$ISSUE" --body "$BODY"; else gh issue create --label red-main --title "main is red at ${SHA:0:7}" --body "$BODY"; fi
+            BODY="Commit ${SHA:0:7} on $REF_NAME failed: $FAILED. Run: $RUN_URL. Pages still serves the last good deploy (deploy needs check and every witness leg). Read the job logs, fix forward or revert."
+            if [ -n "$ISSUE" ]; then gh issue comment "$ISSUE" --body "$BODY"; else gh issue create --label "$LABEL" --title "$WHAT at ${SHA:0:7}" --body "$BODY"; fi
           elif [ -n "$ISSUE" ]; then
-            gh issue comment "$ISSUE" --body "main is green again at ${SHA:0:7}: $RUN_URL"
+            gh issue comment "$ISSUE" --body "$REF_NAME is green again at ${SHA:0:7}: $RUN_URL"
             gh issue close "$ISSUE"
           fi

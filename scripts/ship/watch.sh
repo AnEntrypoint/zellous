@@ -7,6 +7,7 @@ if [ "${1:-}" = --detach ]; then DETACH=1; shift; fi
 SHA=${1:?usage: watch.sh [--detach] <pushed sha> <design sha> <wireweave sha>}
 DESIGN=${2:?}
 WW=${3:?}
+BRANCH=${SHIP_BRANCH:-main}
 OUT_DIR=${SHIP_RESULTS:-$ZELLOUS/.ship}
 mkdir -p "$OUT_DIR"
 OUT="$OUT_DIR/${SHA:0:7}.result"
@@ -37,7 +38,7 @@ for i in $(seq 1 270); do
     if [ "$STATE" != "$LAST_STATE" ]; then log "runs: $STATE"; LAST_STATE=$STATE; fi
     if echo "$RUNS" | awk -F'\t' '$3=="success"{f=1} END{exit !f}'; then RUN_OK=1; break; fi
     if ! echo "$RUNS" | awk -F'\t' '$2!="completed"{f=1} END{exit !f}'; then
-      HEAD_NOW=$($TO git ls-remote origin main | cut -f1)
+      HEAD_NOW=$($TO git ls-remote origin "$BRANCH" | cut -f1)
       if [ "$HEAD_NOW" != "$SHA" ]; then log "a newer push (${HEAD_NOW:0:7}) superseded this one; its own watch verifies it"; finish SUPERSEDED; fi
       ID=$(echo "$RUNS" | head -1 | cut -f1)
       log "failed jobs and steps:"
@@ -51,6 +52,7 @@ for i in $(seq 1 270); do
 done
 [ "$RUN_OK" = 1 ] || { log "no successful pages run for $SHA after 36 minutes"; finish FAIL; }
 log "CI check, witness and deploy succeeded"
+if [ "$BRANCH" != main ]; then log "branch $BRANCH: nothing is deployed from it, no pin or live check"; finish OK; fi
 OK_PINS=0
 for i in $(seq 1 40); do
   P=$($CURL "https://anentrypoint.github.io/zellous/nostr-chat/?cb=$(date +%s%N)")
