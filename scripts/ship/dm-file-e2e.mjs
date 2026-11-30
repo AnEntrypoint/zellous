@@ -29,7 +29,7 @@ try {
   const accept = await A.page.locator('.ds-g3-plus input[type=file]').getAttribute('accept');
   report(plus === 1 && !accept, 'dm: the DM composer exposes the attach button and accepts any file type (accept=' + accept + ')');
   await A.page.evaluate(() => { window.__sent = []; const s = WebSocket.prototype.send; WebSocket.prototype.send = function (d) { if (typeof d === 'string' && d.startsWith('["EVENT"')) { try { window.__sent.push(JSON.parse(d)[1]); } catch {} } return s.call(this, d); }; });
-refresh = async () => { sentCache = await A.page.evaluate(() => window.__sent.map((e) => ({ kind: e.kind }))); };
+refresh = async () => { sentCache = await A.page.evaluate(() => window.__sent.map((e) => ({ kind: e.kind, id: e.id }))); };
 const frames = { get length() { return pollSent().length; }, filter: (f) => pollSent().filter(f) };
 
   await A.page.locator('.ds-g3-plus input[type=file]').setInputFiles(pngFile);
@@ -67,19 +67,19 @@ const frames = { get length() { return pollSent().length; }, filter: (f) => poll
   await A.page.evaluate(() => { const app = document.querySelector('.ca-app'); const dt = new DataTransfer(); dt.items.add(new File([new Uint8Array([4, 5, 6])], 'dropped.bin', { type: 'application/octet-stream' })); for (const t of ['dragenter', 'dragover', 'drop']) app.dispatchEvent(new DragEvent(t, { dataTransfer: dt, bubbles: true, cancelable: true })); });
   const dropped = await waitFor(() => A.page.locator('.ds-g3-pstage b').first().textContent().catch(() => null), 4000);
   report(dropped === 'dropped.bin', 'dm: dropping a file on the window stages it (' + dropped + ')');
-  await refresh(); const before = frames.filter((e) => e.kind === 1059).length;
+  await refresh(); const before = new Set(frames.filter((e) => e.kind === 1059).map((e) => e.id)).size;
   await A.page.locator('.ds-g3-pstage-s').click();
   await waitFor(async () => (await view(B)).files.some((f) => f.dl === 'dropped.bin'), 45000);
   await wait(2500);
-  await refresh(); const sentWraps = frames.filter((e) => e.kind === 1059).length - before;
-  report(sentWraps === 2, 'dm: one dropped file produced exactly one DM (2 wraps, peer and self), not a duplicate (' + sentWraps + ')');
+  await refresh(); const sentWraps = new Set(frames.filter((e) => e.kind === 1059).map((e) => e.id)).size - before;
+  report(sentWraps === 2, 'dm: one dropped file produced exactly one DM (2 distinct wraps, peer and self, each sent to every relay), not a duplicate (' + sentWraps + ')');
 
   const big = path.join(tmp, 'big.bin'); fs.writeFileSync(big, Buffer.alloc(21 * 1024 * 1024, 7));
   await refresh(); const bw = frames.length;
   await A.page.locator('.ds-g3-plus input[type=file]').setInputFiles(big);
   await A.page.waitForSelector('.ds-g3-pstage', { timeout: 5000 });
   await A.page.locator('.ds-g3-pstage-s').click();
-  const bigToast = await waitFor(async () => (await view(A)).toasts.find((t) => /limit.*20 MB/.test(t)), 8000);
+  const bigToast = await waitFor(async () => (await view(A)).toasts.find((t) => /limit.*20 MB/.test(t) && !/Action failed/.test(t)), 8000);
   await refresh(); report(!!bigToast && frames.length === bw, 'dm: a 21 MB file is refused with a clear toast and nothing is published (' + bigToast + ')');
   await A.page.locator('.ds-g3-pstage-x').click().catch(() => {});
 
@@ -104,7 +104,7 @@ const frames = { get length() { return pollSent().length; }, filter: (f) => poll
     window.__zellous.wireweave.pool.publish(ev);
     return 1;
   }, B.pubkey);
-  const toast = await waitFor(async () => (await view(B)).toasts.find((t) => /could not be decrypted/.test(t)), 30000);
+  const toast = await waitFor(async () => (await view(B)).toasts.find((t) => /^A direct message to you could not be decrypted/.test(t)), 30000);
   report(!!toast, 'dm: a wrapper the recipient cannot decrypt raises an error toast instead of vanishing (' + toast + ')');
 
   await B.page.setViewportSize({ width: 390, height: 780 });
