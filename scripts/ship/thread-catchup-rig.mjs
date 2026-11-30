@@ -15,7 +15,11 @@ export const { EphemeralRelay } = await import(wireweaveDir + '/src/ephemeral-re
 export const { generateSecretKey, getPublicKey } = await import(wireweaveDir + '/node_modules/nostr-tools/lib/esm/pure.js');
 
 export const SPEECH_DIR = process.env.SPEECH_DIR;
-if (!SPEECH_DIR) { console.log('FAIL setup: SPEECH_DIR must name a directory of 48 kHz mono 16-bit wav speech clips'); process.exit(1); }
+if (!SPEECH_DIR || !fs.existsSync(SPEECH_DIR) || !fs.readdirSync(SPEECH_DIR).some((f) => f.endsWith('.wav'))) {
+  console.log('THREAD_CATCHUP_NOT_RUN: SPEECH_DIR must name a directory of 48 kHz mono 16-bit wav speech clips (real recorded read speech: the corpus is LibriSpeech test-clean and dev-clean clips, held outside this repository by the owner). Given: ' + (SPEECH_DIR || 'nothing'));
+  console.log('Without it only the metric mode can run, and it fails against stand-in tone files because tones have no voiced frames to plant gaps in.');
+  process.exit(0);
+}
 export const WORK = fs.mkdtempSync(path.join(process.env.OUT_DIR || os.tmpdir(), 'thread-catchup-'));
 export const PORT = Number(process.env.PORT || 5230);
 export const RELAY_PORT = Number(process.env.RELAY_PORT || 7530);

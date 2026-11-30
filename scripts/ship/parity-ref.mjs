@@ -1,6 +1,13 @@
+import { existsSync } from 'node:fs';
 import { NOW_MS, PEOPLE, MESSAGES, CHANNELS } from './parity-fixture.mjs';
 
 const game3Dir = process.env.GAME3_DIR || new URL('../../../game-3', import.meta.url).pathname;
+const game3Needs = ['scripts/ui.js', 'scripts/lib/discord.js'].filter((f) => !existsSync(game3Dir + '/' + f));
+if (game3Needs.length) {
+  console.log('PARITY_NOT_RUN: the reference interface is missing. parity.mjs renders game-3\'s own scripts/ui.js and needs a game-3 checkout (or a copy of it) at GAME3_DIR, default ../game-3 next to this repository: ' + game3Dir);
+  console.log('Missing there: ' + game3Needs.join(', ') + '. game-3 is the Spawn-hosted reference interface, not a repository of the AnEntrypoint or lanmower accounts; it is held by the owner. Nothing was measured and parity.baseline.json was not touched.');
+  process.exit(0);
+}
 const { default: renderUi } = await import(game3Dir + '/scripts/ui.js');
 const discord = await import(game3Dir + '/scripts/lib/discord.js');
 
