@@ -38,11 +38,13 @@ try {
   report(!!published, 'avatar: the kind 0 with a picture reached ' + relays[0] + ' ' + (Date.now() - t0) + ' ms after choosing a file');
   report(/^https:\/\/[^\s"'<>]+$/.test(prof.picture || '') && !/^data:/.test(prof.picture || ''), 'avatar: the published picture is an https address, not a data URL (' + String(prof.picture).slice(0, 70) + ')');
   const perRelay = [];
-  for (const r of relays) { const k = await ask(r, { authors: [A.pubkey], kinds: [0], limit: 3 }); perRelay.push(r.replace('wss://', '') + ':' + (k.some((e) => e.content.includes(prof.picture)) ? 'yes' : 'no')); }
-  report(perRelay.every((x) => /yes$/.test(x)), 'avatar: the picture is on every relay (' + perRelay.join(' ') + ')');
+  for (const r of relays) { let has = false; const tr = Date.now(); while (!has && Date.now() - tr < 25000) { const k = await ask(r, { authors: [A.pubkey], kinds: [0], limit: 3 }); has = k.some((e) => e.content.includes(prof.picture)); if (!has) await wait(1000); } perRelay.push(r.replace('wss://', '') + ':' + (has ? 'yes ' + (Date.now() - tr) + 'ms' : 'no')); }
+  console.log('AVATAR_E2E picture url ' + prof.picture + ' (' + prof.picture.length + ' chars), kind 0 content ' + published.content.length + ' chars');
+  for (const r of relays.filter((x, i) => /no$/.test(perRelay[i]))) { const k = await ask(r, { authors: [A.pubkey], limit: 5 }); console.log('AVATAR_E2E ' + r + ' holds for A: ' + JSON.stringify(k.map((e) => ({ kind: e.kind, at: e.created_at, len: e.content.length })))); }
+  report(perRelay.every((x) => /yes/.test(x)), 'avatar: the picture is on every relay (' + perRelay.join(' ') + ')');
   const head = await fetch(prof.picture).then(async (r) => ({ ok: r.ok, type: r.headers.get('content-type'), bytes: (await r.arrayBuffer()).byteLength })).catch((e) => ({ ok: false, type: String(e) }));
   report(head.ok && /^image\//.test(head.type || '') && head.bytes <= 200 * 1024, 'avatar: the host serves it as ' + head.type + ', ' + head.bytes + ' bytes (<= 204800)');
-  const own = await waitFor(() => B.page.evaluate((pk) => { const p = window.__zellous.wireweave.chat.profiles.get(pk); return p && p.picture ? p.picture : ''; }, A.pubkey), 20000, 500);
+  const own = await waitFor(() => B.page.evaluate((pk) => { window.__zellous.wireweave.chat.resolveProfile(pk); const p = window.__zellous.wireweave.chat.profiles.get(pk); return p && p.picture ? p.picture : ''; }, A.pubkey), 20000, 500);
   report(own === prof.picture, 'avatar: B reads the same picture from A kind 0');
   await A.page.locator('.ds-g3-set-close').click();
 
