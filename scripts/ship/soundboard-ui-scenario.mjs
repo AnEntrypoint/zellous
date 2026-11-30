@@ -20,7 +20,9 @@ const waitFor = async (fn, limit = 15000) => { const t0 = Date.now(); while (Dat
 const listOf = (peer) => peer.page.evaluate(() => window.__zellous.wireweave.soundboard.list(window.state.currentServerId).filter((c) => !c.builtin).map((c) => ({ key: c.key, name: c.name, allow: c.allow, mine: c.mine, hidden: c.hidden })));
 const rowsOf = (peer) => peer.page.evaluate(() => [...document.querySelectorAll('.ds-g3-sbm-item')].map((r) => ({ name: (r.querySelector('.ds-g3-sbm-name') || r.querySelector('.ds-g3-sbm-label') || {}).value || (r.querySelector('.ds-g3-sbm-label') || {}).textContent || '', allow: (r.querySelector('select') || {}).value || null, text: r.textContent })));
 const voiceRow = (peer) => peer.page.evaluate(() => [...document.querySelectorAll('.ds-g3-sboard span')].map((x) => x.textContent.trim()));
+const dismissNotice = (peer) => peer.page.locator('#frSkip').click({ timeout: 1500 }).catch(() => {});
 const openPane = async (peer) => {
+  await dismissNotice(peer);
   const narrow = (await peer.page.viewportSize()).width < 760;
   if (narrow) await peer.page.evaluate(() => { window.stateSignals.mobileMenuOpen.value = true; });
   await peer.page.locator('.ds-g3-ibtn[aria-label="user settings"]').click();

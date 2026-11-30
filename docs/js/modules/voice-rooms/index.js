@@ -1,7 +1,6 @@
 import { effect } from '@preact/signals';
 import { registerModule } from '../registry.js';
 import { reportFailure } from '../../failure.js';
-import { createRadio } from '../../features/radio.js';
 
 const TOAST_MS = 3500;
 const CLIP_REFUSALS = { 'not-connected': 'Join a voice channel to play a sound', muted: 'Unmute to play a sound', 'no-audio': 'This browser has no audio output for clips', 'audio-suspended': 'Click the page once so audio can start, then try again', busy: 'Too many sounds are playing at once' };
@@ -12,9 +11,10 @@ registerModule({
   setup(ctx) {
     const { v, call, state } = ctx;
     const rooms = ctx.ww.modules.protocolFor('voice-rooms').createVoiceRooms({ relayPool: ctx.ww.pool, auth: ctx.ww.auth, roles: ctx.ww.roles });
-    const radio = createRadio();
     const occupants = ctx.signal('occupants', {});
     const radioOn = ctx.signal('radioOn', false);
+    const radioManage = ctx.signal('radioManage', null);
+    let radioKey = '';
     const soundPlay = ctx.signal('soundPlay', null);
     let watched = null;
     let toastTimer = null;
@@ -46,8 +46,9 @@ registerModule({
       const name = connectedName();
       const on = !!(name && rooms.radioOn(serverId, name));
       if (on !== radioOn.value) radioOn.value = on;
-      if (on && !radio.playing) radio.start();
-      else if (!on && radio.playing) radio.stop();
+      const manage = serverId ? { serverId, canAdmin: ctx.ww.roles.isAdmin(serverId), channels: voiceChannels().map((c) => ({ id: c.id, channel: c.name, ...rooms.radioConfig(serverId, c.name) })) } : null;
+      const manageKey = JSON.stringify(manage);
+      if (manageKey !== radioKey) { radioKey = manageKey; radioManage.value = manage; }
     };
 
     const watchServer = () => {
@@ -80,9 +81,15 @@ registerModule({
 
     ctx.onDispose(effect(() => { void state.currentServerId; void state.channels; watchServer(); refresh(); }));
     ctx.onDispose(stopExpiryTick);
+    ctx.ww.roles.addEventListener('updated', refresh);
+    ctx.onDispose(() => ctx.ww.roles.removeEventListener('updated', refresh));
 
     return {
-      snapshot: () => ({ voiceOccupants: occupants.value, voiceRadioOn: radioOn.value, soundPlay: soundPlay.value }),
+      snapshot: () => {
+        const name = connectedName();
+        const cfg = radioManage.value && name ? radioManage.value.channels.find((c) => c.channel === name) : null;
+        return { voiceOccupants: occupants.value, voiceRadioOn: radioOn.value, voiceRadioName: (cfg && cfg.name) || '', soundPlay: soundPlay.value, radioManage: radioManage.value };
+      },
       actions: {
         playSound: (key) => call(async () => {
           const name = connectedName();
@@ -98,6 +105,10 @@ registerModule({
             await rooms.playSound(serverId, name, { id: entry.id, author: entry.author, sha: entry.sha256 });
           } finally { playing = false; }
         }, 'Play sound'),
+        radioSet: (channelName, config) => call(() => {
+          if (!state.currentServerId) throw new Error('Open a server first');
+          return rooms.setRadio(state.currentServerId, channelName, config);
+        }, 'Radio'),
         toggleRadio: () => call(() => {
           const name = connectedName();
           if (name && state.currentServerId) return rooms.setRadio(state.currentServerId, name, !radioOn.value);
