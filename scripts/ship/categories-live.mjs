@@ -23,6 +23,8 @@ await page.evaluate(() => { const b = document.querySelector('#frSkip'); if (b) 
 await page.evaluate(async (sid) => { await window.__zellous.servers.join(sid, { name: '247420' }); }, SERVER_ID);
 await page.waitForFunction(() => document.querySelectorAll('.ca-rail-channels .chans a').length > 3, null, { timeout: 60000, polling: 500 });
 await new Promise((r) => setTimeout(r, 6000));
+await page.evaluate(() => { const b = document.querySelector('#frSkip'); if (b) b.click(); });
+await new Promise((r) => setTimeout(r, 800));
 const dump = () => page.evaluate(() => {
   const out = []; let cur = null;
   for (const el of document.querySelector('.ca-rail-channels .chans').children) {
