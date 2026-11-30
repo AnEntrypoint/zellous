@@ -20,6 +20,9 @@ registerModule({
     const { v, call, state } = ctx;
     const rooms = ctx.ww.modules.protocolFor('voice-rooms').createVoiceRooms({ relayPool: ctx.ww.pool, auth: ctx.ww.auth, roles: ctx.ww.roles });
     const occupants = ctx.signal('occupants', {});
+    const guestsBy = ctx.signal('guestsBy', {});
+    const bridgeBy = ctx.signal('bridgeBy', {});
+    let guestsKey = '{}';
     const radioOn = ctx.signal('radioOn', false);
     const radioManage = ctx.signal('radioManage', null);
     let radioKey = '';
@@ -47,12 +50,20 @@ registerModule({
     const refresh = () => {
       const serverId = state.currentServerId;
       const next = {};
+      const gNext = {};
+      const bNext = {};
       for (const c of voiceChannels()) {
-        const list = rooms.occupants(serverId, c.name);
-        if (list.length) next[c.id] = list.map((o) => ({ id: o.pubkey, name: occupantName(o), muted: o.muted, speaking: o.speaking }));
+        const guestList = serverId ? rooms.guests(serverId, c.name) : [];
+        const hidden = new Set(guestList.length ? rooms.bridgeKeys(serverId, c.name) : []);
+        const guests = guestList.map((g) => ({ id: 'guest:' + g.id, name: g.name, avatar: g.avatar, muted: g.selfMute || g.selfDeaf, deafened: g.selfDeaf, speaking: g.speaking, via: 'discord' }));
+        if (guests.length) { gNext[c.id] = guests; bNext[c.id] = [...hidden]; }
+        const list = rooms.occupants(serverId, c.name).filter((o) => !hidden.has(o.pubkey)).map((o) => ({ id: o.pubkey, name: occupantName(o), muted: o.muted, speaking: o.speaking })).concat(guests);
+        if (list.length) next[c.id] = list;
       }
       const nextKey = JSON.stringify(next);
       if (nextKey !== occupantsKey) { occupantsKey = nextKey; occupants.value = next; }
+      const gKey = JSON.stringify([gNext, bNext]);
+      if (gKey !== guestsKey) { guestsKey = gKey; guestsBy.value = gNext; bridgeBy.value = bNext; }
       if (Object.keys(next).length) startExpiryTick(); else stopExpiryTick();
       const name = connectedName();
       const on = !!(name && rooms.radioOn(serverId, name));
@@ -137,7 +148,7 @@ registerModule({
       snapshot: () => {
         const name = connectedName();
         const cfg = radioManage.value && name ? radioManage.value.channels.find((c) => c.channel === name) : null;
-        return { voiceOccupants: occupants.value, voiceRadioOn: radioOn.value, voiceRadioName: (cfg && cfg.name) || '', soundPlay: soundPlay.value, radioManage: radioManage.value, soundWait: soundWait.value, soundHistory: history.value };
+        return { voiceGuests: guestsBy.value, voiceBridgeKeys: bridgeBy.value, voiceOccupants: occupants.value, voiceRadioOn: radioOn.value, voiceRadioName: (cfg && cfg.name) || '', soundPlay: soundPlay.value, radioManage: radioManage.value, soundWait: soundWait.value, soundHistory: history.value };
       },
       actions: {
         playSound: (key) => call(async () => {
