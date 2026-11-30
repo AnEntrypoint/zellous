@@ -132,12 +132,12 @@ export function buildChat({ v, S, call }) {
         if (mine && (!emoji || mine.content === emoji)) return window.nostrReactions.unreact(id);
         return window.nostrReactions.react(id, authorPubkey, emoji || '+').catch((e) => window.ui && window.ui.showToast && window.ui.showToast('Reaction failed: ' + (e && e.message || 'unknown'), 3000, 'error'));
       }),
-      attachFiles: (files) => call(() => {
+      attachFiles: (files) => {
         const lock = composerLock(v);
-        if (lock) { window.ui.showToast(lock.toast, 3000, 'error'); return; }
-        if (window.state.homeMode) return window.dm.sendFiles(v('activeDmPeer', null), files).catch(() => {});
-        return Promise.all(Array.from(files).map((file) => window.chat.sendImage(file)));
-      }),
+        if (lock) { window.ui.showToast(lock.toast, 3000, 'error'); return Promise.reject(new Error(lock.toast)); }
+        if (window.state.homeMode) return window.dm.sendFiles(v('activeDmPeer', null), files);
+        return call(() => Promise.all(Array.from(files).map((file) => window.chat.sendImage(file))));
+      },
       openThread: (id) => call(() => window.__zellous.threads && window.__zellous.threads.select(id)),
       selectThread: (id) => call(() => window.__zellous.threads && window.__zellous.threads.select(id)),
       createThread: () => call(() => {

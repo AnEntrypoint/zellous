@@ -81,6 +81,8 @@ const frames = { get length() { return pollSent().length; }, filter: (f) => poll
   await A.page.locator('.ds-g3-pstage-s').click();
   const bigToast = await waitFor(async () => (await view(A)).toasts.find((t) => /limit.*20 MB/.test(t) && !/Action failed/.test(t)), 8000);
   await refresh(); report(!!bigToast && frames.length === bw, 'dm: a 21 MB file is refused with a clear toast and nothing is published (' + bigToast + ')');
+  const kept = await waitFor(async () => (await A.page.locator('.ds-g3-pstage b').first().textContent().catch(() => null)) === 'big.bin' && !(await A.page.locator('.ds-g3-pstage-s').isDisabled()), 5000);
+  report(!!kept, 'dm: after the refusal the file stays staged and Send is enabled again, so the sender can remove it or retry');
   await A.page.locator('.ds-g3-pstage-x').click().catch(() => {});
 
   const badKey = await evalPoll(A.page, async (peer) => {
