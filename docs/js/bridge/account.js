@@ -47,6 +47,40 @@ export async function resizeImageFile(file, { size = 192, maxChars = 42000, cove
   } finally { URL.revokeObjectURL(url); }
 }
 
+export async function avatarBlob(file, { size = 256 } = {}) {
+  if (!file || !/^image\/(png|jpeg|webp|gif)$/.test(file.type)) throw new Error('Choose a PNG, JPEG, WebP or GIF image');
+  if (file.size > 12 * 1024 * 1024) throw new Error('That image is over 12 MB');
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await loadImage(url);
+    const canvas = document.createElement('canvas');
+    canvas.width = size; canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#313338'; ctx.fillRect(0, 0, size, size);
+    const scale = Math.max(size / img.width, size / img.height);
+    const dw = img.width * scale, dh = img.height * scale;
+    ctx.drawImage(img, (size - dw) / 2, (size - dh) / 2, dw, dh);
+    for (const q of [0.86, 0.74, 0.62, 0.5]) {
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', q));
+      if (blob && blob.size <= 200 * 1024) return blob;
+    }
+    throw new Error('That image is too detailed to shrink small enough; try a simpler one');
+  } finally { URL.revokeObjectURL(url); }
+}
+
+export async function uploadAvatar(ww, file) {
+  const blob = await avatarBlob(file);
+  const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())), (b) => b.toString(16).padStart(2, '0')).join('');
+  const up = await ww.media.upload(new File([blob], 'avatar-' + hash.slice(0, 12) + '.jpg', { type: 'image/jpeg' }));
+  const url = String(up.url || '');
+  if (!/^https:\/\//.test(url)) throw new Error('The picture host did not return an https address');
+  const res = await fetch(url, { cache: 'no-store' });
+  const back = new Uint8Array(await res.arrayBuffer());
+  const got = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', back)), (b) => b.toString(16).padStart(2, '0')).join('');
+  if (!res.ok || got !== hash) throw new Error('The picture could not be read back from its host, try again');
+  return url;
+}
+
 export function generateAvatar(seed) {
   let hash = 2166136261;
   const s = String(seed || 'zellous');
@@ -110,6 +144,7 @@ export function installAccount(ww) {
     note,
     run,
     resizeImageFile,
+    uploadAvatar: (file) => uploadAvatar(ww, file),
     generateAvatar,
     avatarOf: (pk, sid) => acct.avatarOf(pk, sid),
     allowsDm: (peer, known) => acct.allowsDm(peer, { knownPeers: known }),

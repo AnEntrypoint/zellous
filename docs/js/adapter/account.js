@@ -93,7 +93,7 @@ export function buildAccount({ v, S, call }) {
     snapshot,
     actions: {
       accountSavePublic: (key, fields, okText) => call(() => run(key, () => core().setPublic(fields), okText || 'Saved')),
-      accountUploadAvatar: (file) => call(() => run('avatar', async () => core().setPublic({ picture: await window.nostrAccount.resizeImageFile(file, { size: 192 }) }), 'Picture updated')),
+      accountUploadAvatar: (file) => call(() => run('avatar', async () => core().setPublic({ picture: await window.nostrAccount.uploadAvatar(file) }), 'Picture updated')),
       accountGenerateAvatar: () => call(() => run('avatar', () => core().setPublic({ picture: window.nostrAccount.generateAvatar(me() + ':' + Date.now()) }), 'New picture generated')),
       accountClearAvatar: () => call(() => run('avatar', () => core().setPublic({ picture: '' }), 'Picture removed')),
       accountUploadBanner: (file) => call(() => run('banner', async () => core().setPublic({ banner: { mode: 'image', url: await window.nostrAccount.resizeImageFile(file, { size: 640, maxChars: 52000, cover: false }) } }), 'Banner updated')),
