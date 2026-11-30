@@ -6,6 +6,8 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dmfile-'));
 const pngFile = path.join(tmp, 'pixel.png'); fs.writeFileSync(pngFile, PNG);
 const SECRET = 'dm file secret ' + Math.random().toString(36).slice(2) + '\n'.repeat(3) + 'x'.repeat(2000);
 const txtFile = path.join(tmp, 'notes.txt'); fs.writeFileSync(txtFile, SECRET);
+let sentCache = []; let refresh = async () => {};
+const pollSent = () => sentCache;
 const waitFor = async (fn, limit = 30000, step = 200) => { const t0 = Date.now(); while (Date.now() - t0 < limit) { const v = await fn(); if (v) return v; await wait(step); } return null; };
 await startRig();
 const A = await spawnPeer('A', {}); const B = await spawnPeer('B', {});
@@ -26,7 +28,9 @@ try {
   const plus = await A.page.locator('.ds-g3-plus').count();
   const accept = await A.page.locator('.ds-g3-plus input[type=file]').getAttribute('accept');
   report(plus === 1 && !accept, 'dm: the DM composer exposes the attach button and accepts any file type (accept=' + accept + ')');
-  const frames = []; A.page.on('websocket', (ws) => ws.on('framesent', (f) => { if (typeof f.payload === 'string' && f.payload.startsWith('["EVENT"')) { try { frames.push(JSON.parse(f.payload)[1]); } catch {} } }));
+  await A.page.evaluate(() => { window.__sent = []; const s = WebSocket.prototype.send; WebSocket.prototype.send = function (d) { if (typeof d === 'string' && d.startsWith('["EVENT"')) { try { window.__sent.push(JSON.parse(d)[1]); } catch {} } return s.call(this, d); }; });
+refresh = async () => { sentCache = await A.page.evaluate(() => window.__sent.map((e) => ({ kind: e.kind }))); };
+const frames = { get length() { return pollSent().length; }, filter: (f) => pollSent().filter(f) };
 
   await A.page.locator('.ds-g3-plus input[type=file]').setInputFiles(pngFile);
   await A.page.waitForSelector('.ds-g3-pstage', { timeout: 5000 });
@@ -52,7 +56,7 @@ try {
   report(head !== '89504e470d0a1a0a' && Buffer.from(raw).indexOf(Buffer.from('IHDR')) < 0, 'dm: the bytes on the Blossom host are ciphertext (first bytes ' + head + ', no PNG header)');
   const blobTxt = Buffer.from(await (await fetch(dmsent[1].url)).arrayBuffer());
   report(blobTxt.indexOf(Buffer.from('dm file secret')) < 0, 'dm: the text file is not readable on the host');
-  const wraps = frames.filter((e) => e.kind === 1059); const plainKinds = frames.filter((e) => e.kind === 15 || e.kind === 14);
+  await refresh(); const wraps = frames.filter((e) => e.kind === 1059); const plainKinds = frames.filter((e) => e.kind === 15 || e.kind === 14);
   report(wraps.length >= 4 && plainKinds.length === 0, 'dm: A published only gift wraps (kind 1059 x' + wraps.length + '), no plain kind 14 or 15 event left the page');
 
   await A.page.locator('textarea').first().click();
@@ -63,20 +67,20 @@ try {
   await A.page.evaluate(() => { const app = document.querySelector('.ca-app'); const dt = new DataTransfer(); dt.items.add(new File([new Uint8Array([4, 5, 6])], 'dropped.bin', { type: 'application/octet-stream' })); for (const t of ['dragenter', 'dragover', 'drop']) app.dispatchEvent(new DragEvent(t, { dataTransfer: dt, bubbles: true, cancelable: true })); });
   const dropped = await waitFor(() => A.page.locator('.ds-g3-pstage b').first().textContent().catch(() => null), 4000);
   report(dropped === 'dropped.bin', 'dm: dropping a file on the window stages it (' + dropped + ')');
-  const before = frames.filter((e) => e.kind === 1059).length;
+  await refresh(); const before = frames.filter((e) => e.kind === 1059).length;
   await A.page.locator('.ds-g3-pstage-s').click();
   await waitFor(async () => (await view(B)).files.some((f) => f.dl === 'dropped.bin'), 45000);
   await wait(2500);
-  const sentWraps = frames.filter((e) => e.kind === 1059).length - before;
+  await refresh(); const sentWraps = frames.filter((e) => e.kind === 1059).length - before;
   report(sentWraps === 2, 'dm: one dropped file produced exactly one DM (2 wraps, peer and self), not a duplicate (' + sentWraps + ')');
 
   const big = path.join(tmp, 'big.bin'); fs.writeFileSync(big, Buffer.alloc(21 * 1024 * 1024, 7));
-  const bw = frames.length;
+  await refresh(); const bw = frames.length;
   await A.page.locator('.ds-g3-plus input[type=file]').setInputFiles(big);
   await A.page.waitForSelector('.ds-g3-pstage', { timeout: 5000 });
   await A.page.locator('.ds-g3-pstage-s').click();
   const bigToast = await waitFor(async () => (await view(A)).toasts.find((t) => /limit.*20 MB/.test(t)), 8000);
-  report(!!bigToast && frames.length === bw, 'dm: a 21 MB file is refused with a clear toast and nothing is published (' + bigToast + ')');
+  await refresh(); report(!!bigToast && frames.length === bw, 'dm: a 21 MB file is refused with a clear toast and nothing is published (' + bigToast + ')');
   await A.page.locator('.ds-g3-pstage-x').click().catch(() => {});
 
   const badKey = await evalPoll(A.page, async (peer) => {
