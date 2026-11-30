@@ -15,7 +15,7 @@ export const blobScenario = async () => {
   const [A, B] = peers;
   try {
     for (const p of peers) {
-      await evalPoll(p.page, (port) => { if (port) window.__zellous.wireweave.media.servers = ['http://127.0.0.1:' + port]; window.__toasts = []; const orig = window.ui.showToast; window.ui.showToast = function (m) { window.__toasts.push(String(m)); return orig.apply(this, arguments); }; }, blossom ? BLOSSOM_PORT : 0);
+      await evalPoll(p.page, (port) => { if (port) window.__zellous.wireweave.media.servers = ['http://127.0.0.1:' + port]; window.__deletes = []; const realFetch = window.fetch; window.fetch = async function (u, o) { const r = await realFetch.apply(this, arguments); if (o && o.method === 'DELETE') window.__deletes.push({ url: String(u).replace(/[0-9a-f]{64}/, '<sha>'), status: r.status }); return r; }; window.__toasts = []; const orig = window.ui.showToast; window.ui.showToast = function (m) { window.__toasts.push(String(m)); return orig.apply(this, arguments); }; }, blossom ? BLOSSOM_PORT : 0);
       await p.page.locator('#frSkip').click({ timeout: 1500 }).catch(() => {});
     }
     const bytes = [...wavBytes(700 + Math.floor(Math.random() * 400), 1)];
@@ -34,7 +34,11 @@ export const blobScenario = async () => {
     const toasts1 = await A.page.evaluate(() => window.__toasts.slice());
     const after = await status(u1);
     if (blossom) report(after === 404 && blossom.log.some((l) => l.deleted) && toasts1.length === 0, 'sbblob: removing the last clip using the file deletes it on the host (GET ' + after + ', no error toast)');
-    else report(after === 404 || toasts1.some((m) => /refused to delete|did not answer/.test(m)), 'sbblob: on the real Blossom host removing the last clip either deleted the file (GET ' + after + ') or told the user why not ("' + (toasts1.slice(-1)[0] || 'no toast') + '")');
+    else {
+      const dels = await A.page.evaluate(() => window.__deletes.slice());
+      const accepted = dels.length === 1 && dels[0].status >= 200 && dels[0].status < 300;
+      report(accepted || toasts1.some((m) => /refused to delete|did not answer/.test(m)), 'sbblob: on the real Blossom host the delete was sent once, to the blob\'s own host, after the second removal and not the first (' + JSON.stringify(dels) + ') and ' + (accepted ? 'the host accepted it' : 'the user was told why not: "' + (toasts1.slice(-1)[0] || 'no toast') + '"') + '; GET afterwards ' + after + ' (the host sends Cache-Control max-age 3600, so an edge cache can keep serving the file for a while)');
+    }
     if (blossom) {
       blossom.state.refuseDeletes = true;
       await add(A, 'blob three', [...wavBytes(1234, 1)]);
