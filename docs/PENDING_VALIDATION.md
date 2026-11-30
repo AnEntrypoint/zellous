@@ -563,3 +563,9 @@ Ship gate before push: parity.mjs PARITY_OK (84 screens, mean pixel 0.28 percent
 - Bug found by the radio witness and fixed in wireweave relay-pool.js: `subscribe` with an existing id and different filters never re-sent the REQ, so the voice-rooms watch ignored voice channels that appeared after its first subscribe (occupants, sounds and radio of those rooms never arrived in a fresh server); it now sends CLOSE then REQ when the filters changed.
 - Witness `node scripts/ship/voice-room.mjs radioui` (local rig): the pane is listed for the owner and not the member, invalid and empty addresses are refused without an event, B receives {v:1,on:true,url,name,volume:0.4} signed by A with the d and s tags, B's banner shows the station, a radio event forged by B is ignored by A, B pressing Stop radio is refused, A's Stop clears B's banner, 390 px has no overflow.
 - The bridge half (decode, mix, reconnect, health, signer check) is zellous-discord's stage 4.
+
+
+## 307 — soundboard and radio deployed witnesses (2026-11-30)
+
+- Deployed page (pins design bd13e7e, wireweave 2f9d65f, ship result d37fce5 RESULT OK), real relays and real Blossom servers, throwaway server: `WITNESS_BASE=https://anentrypoint.github.io/zellous/nostr-chat/ node scripts/ship/voice-room.mjs sbui` 20 of 20 ok on design b2c0f19 (upload through the file input stored 200 audio/x-wav on the real Blossom server, A heard by B at 1201 Hz, B heard by A at 1799 Hz, 390 px no overflow) and `radioui` 12 of 12 ok on the final pins.
+- Known gaps, not hidden: removing a clip republishes the board without it but the blob stays on the Blossom server (no delete is sent); receivers cannot skip a clip because it is the sender's own audio track; the bridge half (stage 3 limiter and Discord witness, stage 4 stream decode and signer check, stage 5 /sb) is zellous-discord's.
