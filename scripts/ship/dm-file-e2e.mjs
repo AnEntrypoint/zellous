@@ -12,10 +12,10 @@ const A = await spawnPeer('A', {}); const B = await spawnPeer('B', {});
 const openDm = (P, peer) => P.page.evaluate((pk) => { window.state.homeMode = true; window.state.currentServerId = null; window.state.activeDmPeer = pk; }, peer);
 const dismiss = (P) => P.page.evaluate(() => { const b = document.querySelector('#frSkip'); if (b) b.click(); });
 const view = (P) => P.page.evaluate(() => ({
-  imgs: [...document.querySelectorAll('.chat-image img')].map((i) => ({ src: i.src.slice(0, 40), w: i.naturalWidth, alt: i.alt })),
-  files: [...document.querySelectorAll('a.chat-file')].map((a) => ({ href: a.href.slice(0, 30), dl: a.getAttribute('download'), label: a.getAttribute('aria-label') })),
-  text: [...document.querySelectorAll('.ca-app .chat-bubble')].map((x) => x.textContent.trim().slice(0, 140)),
-  toasts: [...document.querySelectorAll('[role=status], .toast, .ds-toast')].map((x) => x.textContent.trim().slice(0, 160)),
+  imgs: [...document.querySelectorAll('img.ds-g3-pic')].map((i) => ({ src: i.src.slice(0, 40), w: i.naturalWidth, alt: i.alt })),
+  files: [...document.querySelectorAll('a.ds-g3-fchip')].map((a) => ({ href: a.href.slice(0, 30), dl: a.getAttribute('download'), label: a.getAttribute('aria-label') })),
+  text: [...document.querySelectorAll('.ds-g3-tx')].map((x) => x.textContent.trim().slice(0, 160)),
+  toasts: [...document.querySelectorAll('body *')].filter((e) => !e.children.length && !['SCRIPT', 'STYLE'].includes(e.tagName) && /Could not|limit|decrypt|Encrypting|Uploading|Sending/.test(e.textContent) && e.textContent.length < 220).map((x) => x.textContent.trim()),
 }));
 try {
   for (const P of [A, B]) await P.page.waitForFunction(() => window.appReady === true, null, { timeout: 40000 });
@@ -42,7 +42,7 @@ try {
   await A.page.locator('.ds-g3-pstage-s').click();
   const bFile = await waitFor(async () => (await view(B)).files.find((f) => f.dl === 'notes.txt'), 45000);
   report(!!bFile, 'dm: B receives the file as a download chip named notes.txt (' + JSON.stringify(bFile) + ')');
-  const [dl] = await Promise.all([B.page.waitForEvent('download', { timeout: 15000 }), B.page.locator('a.chat-file[download="notes.txt"]').first().click()]);
+  const [dl] = await Promise.all([B.page.waitForEvent('download', { timeout: 15000 }), B.page.locator('a.ds-g3-fchip[download="notes.txt"]').first().click()]);
   const dlPath = path.join(tmp, 'got-notes.txt'); await dl.saveAs(dlPath);
   report(fs.readFileSync(dlPath, 'utf8') === SECRET, 'dm: the downloaded file on B is byte for byte the original (' + dl.suggestedFilename() + ')');
 
@@ -105,7 +105,7 @@ try {
 
   await B.page.setViewportSize({ width: 390, height: 780 });
   await wait(800);
-  const geo = await B.page.evaluate(() => { const r = [...document.querySelectorAll('.chat-image, a.chat-file')].map((e) => e.getBoundingClientRect()); return { vw: innerWidth, maxRight: Math.max(...r.map((x) => x.right)), n: r.length, scrollX: document.scrollingElement.scrollWidth - innerWidth }; });
+  const geo = await B.page.evaluate(() => { const r = [...document.querySelectorAll('img.ds-g3-pic, a.ds-g3-fchip')].map((e) => e.getBoundingClientRect()); return { vw: innerWidth, maxRight: Math.max(...r.map((x) => x.right)), n: r.length, scrollX: document.scrollingElement.scrollWidth - innerWidth }; });
   report(geo.n >= 3 && geo.maxRight <= geo.vw + 1 && geo.scrollX <= 1, 'dm: on a 390 px phone the image and file chips fit the screen (' + JSON.stringify(geo) + ')');
   await openDm(B, A.pubkey);
   await B.page.evaluate(() => { const ta = document.querySelector('.ds-g3-comp textarea'); const dt = new DataTransfer(); dt.items.add(new File([new Uint8Array(10)], 'a-very-long-file-name-that-keeps-going-and-going-and-going-forever.pdf', { type: 'application/pdf' })); ta.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); });

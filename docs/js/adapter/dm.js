@@ -40,7 +40,7 @@ const fileLabel = (n) => ((String(n || '').split('.').pop() || '').slice(0, 5) |
 function dmBody(m) {
   const f = m.file;
   if (!f) return { content: m.text };
-  if (f.state === 'ready') return { content: '', media: { url: f.objectUrl, mime: f.type, size: f.size, name: f.name, label: fileLabel(f.name) } };
+  if (f.state === 'ready') return { content: '', media: { attach: true, url: f.objectUrl, mime: f.type, size: f.size, name: f.name, label: fileLabel(f.name) } };
   if (f.state === 'failed') return { content: '\u26A0 Could not open "' + f.name + '": ' + (f.reason || 'unknown error') };
   return { content: '\u{1F512} Decrypting "' + f.name + '"\u2026' };
 }
