@@ -135,7 +135,7 @@ export function buildChat({ v, S, call }) {
       attachFiles: (files) => call(() => {
         const lock = composerLock(v);
         if (lock) { window.ui.showToast(lock.toast, 3000, 'error'); return; }
-        if (window.state.homeMode) { window.ui.showToast('Attachments are not supported in direct messages yet', 3500, 'error'); return; }
+        if (window.state.homeMode) return window.dm.sendFiles(v('activeDmPeer', null), files);
         return Promise.all(Array.from(files).map((file) => window.chat.sendImage(file)));
       }),
       openThread: (id) => call(() => window.__zellous.threads && window.__zellous.threads.select(id)),

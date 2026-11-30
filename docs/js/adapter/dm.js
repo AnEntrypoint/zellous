@@ -16,7 +16,7 @@ export function dmSnapshot(v) {
   const byPeer = new Map();
   for (const m of all) {
     const e = byPeer.get(m.peer);
-    if (!e || m.timestamp > e.timestamp) byPeer.set(m.peer, { peer: m.peer, timestamp: m.timestamp, preview: m.text, unread: 0 });
+    if (!e || m.timestamp > e.timestamp) byPeer.set(m.peer, { peer: m.peer, timestamp: m.timestamp, preview: m.file ? '\u{1F4CE} ' + m.file.name : m.text, unread: 0 });
   }
   v('dmReadVersion', 0);
   const readAt = readMap();
@@ -32,8 +32,17 @@ export function dmSnapshot(v) {
   return {
     conversations,
     currentChannel: { id: 'dm:' + (active || ''), name: active ? peerName(active) : 'Direct messages', type: 'text', topic: active ? '' : 'Pick a conversation or start a new one' },
-    messages: active ? markSeen(all.filter((m) => m.peer === active).map((m) => ({ id: m.id, userId: m.from, timestamp: m.timestamp, content: m.text, type: 'text', mine: !!m.mine, ...(m.send ? { send: m.send } : {}) })), active) : [],
+    messages: active ? markSeen(all.filter((m) => m.peer === active).map((m) => ({ id: m.id, userId: m.from, timestamp: m.timestamp, ...dmBody(m), type: 'text', mine: !!m.mine, ...(m.send ? { send: m.send } : {}) })), active) : [],
   };
+}
+
+const fileLabel = (n) => ((String(n || '').split('.').pop() || '').slice(0, 5) || 'FILE').toUpperCase();
+function dmBody(m) {
+  const f = m.file;
+  if (!f) return { content: m.text };
+  if (f.state === 'ready') return { content: '', media: { url: f.objectUrl, mime: f.type, size: f.size, name: f.name, label: fileLabel(f.name) } };
+  if (f.state === 'failed') return { content: '\u26A0 Could not open "' + f.name + '": ' + (f.reason || 'unknown error') };
+  return { content: '\u{1F512} Decrypting "' + f.name + '"\u2026' };
 }
 
 function markSeen(list, peer) {

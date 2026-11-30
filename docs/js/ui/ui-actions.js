@@ -21,6 +21,7 @@ ui.actions = {
       ui.showToast('Only admins can post in announcement channels', 3000, 'error');
       return;
     }
+    if (state.homeMode) { window.dm.sendFiles(state.activeDmPeer, files).catch(() => {}); return; }
     for (const file of files || []) {
       if (file.size > MAX_UPLOAD_BYTES) {
         ui.showToast('That file is ' + (Math.round((file.size / 1048576) * 10) / 10) + ' MB — the limit is 20 MB.', 4500, 'error');
@@ -70,10 +71,11 @@ document.addEventListener('dragover', (e) => {
   if (Array.from(e.dataTransfer?.types || []).includes('Files')) e.preventDefault();
 });
 document.addEventListener('drop', (e) => {
-  if (!e.dataTransfer?.files?.length) return;
+  if (e.defaultPrevented || !e.dataTransfer?.files?.length) return;
   window.__zellous.files.handleDrop(e);
 });
 document.addEventListener('paste', (e) => {
+  if (e.defaultPrevented) return;
   const items = e.clipboardData?.items;
   if (!items || !Array.from(items).some((item) => item.kind === 'file')) return;
   window.__zellous.files.uploadFromClipboard(e);
