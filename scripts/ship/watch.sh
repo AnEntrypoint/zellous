@@ -66,14 +66,8 @@ for i in $(seq 1 40); do
 done
 [ "$OK_PINS" = 1 ] || { log "deployed page pins do not match (design ${D:-none} wireweave ${W:-none})"; finish FAIL; }
 log "LIVE_PINS_MATCH design=$DESIGN wireweave=$WW"
-live_ok() { echo "$LIVE" | grep -q '"ready":true' && echo "$LIVE" | grep -q '"errs":\[\]'; }
+if [ -z "${CHROME_EXE:-}" ] && [ -x /usr/bin/chromium ]; then export CHROME_EXE=/usr/bin/chromium; fi
 LIVE=$(timeout 150 node "$HERE/live.mjs" 2>&1 | tail -3)
 log "$LIVE"
-if ! live_ok; then
-  log "live check failed right after deploy (known fetch race); retrying once in 60 s"
-  sleep 60
-  LIVE=$(timeout 150 node "$HERE/live.mjs" 2>&1 | tail -3)
-  log "$LIVE"
-fi
-live_ok || finish FAIL
+echo "$LIVE" | grep -q '"ready":true' && echo "$LIVE" | grep -q '"errs":\[\]' || finish FAIL
 finish OK
