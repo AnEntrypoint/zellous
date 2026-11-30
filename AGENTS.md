@@ -129,6 +129,7 @@ The full rules, failover and upload measurements, VAD acceptance bar and catch-u
 - A peer built with `stableRelay: true` is preferred as hub, is held for 12 s of silence and banned for 60 s when it never connected; `bridge: true` exempts the Discord bridge from push-to-talk yield; presence carries `['s', serverId]` and `speaking`.
 - Bridged messages carry `zdb-bridge`, `zdb-name` and `zdb-avatar` (wireweave `chat.js` `_noteBridgeIdentity`, details in `docs/notes/voice.md`); the presence extension feeds the rail and Discover counts.
 - Hub loss is detected by presence `leave`, hub silence, ICE `disconnected` for 3 s, or a closed connection; agreement after a loss takes about 5 s.
+- Soundboard clips play through a wireweave clip bus after the PTT gate (schema, limits and witnesses in `docs/notes/voice.md`; `voice-room.mjs clip` and `sbui`).
 - Witnesses: `node scripts/ship/voice-room.mjs room3` (and `failover`, `latejoin`, `rejoin`, `scale` modes) and `scripts/ship/thread-catchup.mjs`, both opt-in; `redraw.mjs` in the ship gate covers the live voice indicators.
 - The voice thread clip filter and catch-up are tuned against corpora kept outside the repo; the acceptance bar and every committed constant are in `docs/notes/voice.md`.
 

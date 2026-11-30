@@ -165,7 +165,10 @@ export const probeInit = () => {
 export let relay = null;
 export let dev = null;
 
+export const WITNESS_BASE = process.env.WITNESS_BASE || '';
+
 export const startRig = async () => {
+  if (WITNESS_BASE) return;
   relay = new EphemeralRelay({ WebSocketServer, port: RELAY_PORT });
   dev = startDevServer(PORT);
   await wait(2500);
@@ -208,12 +211,12 @@ export const spawnPeer = async (tag, { mesh = false, speechOffset = null, key: f
   const page = context.pages()[0] || await context.newPage();
   await page.setViewportSize({ width: 1440, height: 900 });
   page.on('pageerror', (e) => console.log('      pageerror ' + tag + ' ' + e.message));
-  await page.addInitScript(wsInit, RELAY_PORT);
+  if (!WITNESS_BASE) await page.addInitScript(wsInit, RELAY_PORT);
   await page.addInitScript(rawAudioInit);
   await page.addInitScript(probeInit);
   const key = forcedKey || hex(generateSecretKey());
   await page.addInitScript(([k, pk]) => { try { if (!localStorage.getItem('zn_sk')) { localStorage.setItem('zn_sk', k); if (pk) localStorage.setItem('zn_pk', pk); } } catch {} }, [key, forcedPubkey]);
-  await page.goto('http://127.0.0.1:' + PORT + '/nostr-chat/?local=1&cb=' + Date.now());
+  await page.goto(WITNESS_BASE ? WITNESS_BASE + '?cb=' + Date.now() : 'http://127.0.0.1:' + PORT + '/nostr-chat/?local=1&cb=' + Date.now());
   for (let attempt = 0; attempt < 4; attempt++) {
     try {
       await page.waitForFunction(() => window.appReady === true, null, { timeout: 40000 });

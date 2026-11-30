@@ -43,6 +43,7 @@ Operator procedures for the ship gate and the Pages deploy. The gate itself is d
 
 ## Disk and browser leftovers
 
+- `scripts/ship/voice-room.mjs clip` and `sbui` need `CHROME_EXE` (this host has no Playwright browser: `/usr/bin/chromium`); the ship watcher's `live.mjs` needs it too, so export it before `ship.sh`. `WITNESS_BASE=https://anentrypoint.github.io/zellous/nostr-chat/` points the same scenario at the deployed page (real relays and Blossom, throwaway server).
 - Each `scripts/ship/voice-room.mjs` run leaves Chromium profiles of about 100 MB in `OUT_DIR` or the temp directory: `rm -rf <dir>/voice-room-*` between batches. A full disk makes every later run exit at once.
 - Orphaned `ms-playwright` Chromium processes: stop only those (match `*ms-playwright*` on the command line).
 - `git checkout -- <file>` restores a file truncated by a full disk.

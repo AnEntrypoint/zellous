@@ -29,7 +29,7 @@ const ME = { rail: true };
 const GEAR = '.ds-g3-ibtn[aria-label="user settings"]';
 const SHEAD = '.shead';
 const MENUITEM = (label) => `.ds-g3-smenu [role=menuitem]:has-text("${label}")`;
-const PANES = ['My Account', 'Profiles', 'Key & Security', 'Relays', 'Privacy', 'Data', 'Sync', 'Appearance', 'Accessibility', 'Voice & Audio', 'Notifications', 'Chat & Media', 'Language & Time', 'Keybinds', 'Advanced'];
+const PANES = ['My Account', 'Profiles', 'Key & Security', 'Relays', 'Privacy', 'Data', 'Sync', 'Appearance', 'Accessibility', 'Voice & Audio', 'Soundboard', 'Notifications', 'Chat & Media', 'Language & Time', 'Keybinds', 'Advanced'];
 const legacy = (id, js, root, extra = {}) => ({ id, open: [{ focus: SHEAD, rail: true }, { js }], root, modal: true, focus: SHEAD, ...extra });
 
 const SURFACES = [

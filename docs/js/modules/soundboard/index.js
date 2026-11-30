@@ -1,7 +1,7 @@
 import { effect } from '@preact/signals';
 import { registerModule } from '../registry.js';
 
-const serialise = (e) => ({ key: e.key, id: e.key, e: e.e, name: e.name, author: e.author, builtin: e.builtin, mine: e.mine, hidden: e.hidden, allow: e.allow, durMs: e.durMs, bytes: e.bytes, canPlay: e.canPlay, canHide: e.canHide });
+const serialise = (e, nameOf) => ({ authorName: e.builtin ? '' : nameOf(e.author), key: e.key, id: e.key, e: e.e, name: e.name, author: e.author, builtin: e.builtin, mine: e.mine, hidden: e.hidden, allow: e.allow, durMs: e.durMs, bytes: e.bytes, canPlay: e.canPlay, canHide: e.canHide });
 
 registerModule({
   id: 'soundboard', kind: 'service',
@@ -15,7 +15,7 @@ registerModule({
 
     const refresh = () => {
       const sid = state.currentServerId;
-      board.value = sid ? sb.list(sid, { includeHidden: true }).map(serialise) : [];
+      board.value = sid ? sb.list(sid, { includeHidden: true }).map((e) => serialise(e, ctx.nameOf)) : [];
     };
     const onUpdated = (e) => { if (e.detail.serverId === state.currentServerId) refresh(); };
     sb.addEventListener('updated', onUpdated);
@@ -30,6 +30,14 @@ registerModule({
     }));
     ctx.onDispose(() => { if (subscribed) sb.unsubscribe(subscribed); });
 
+    const memberList = () => {
+      const cats = (window.__zellous.uiMembers && window.__zellous.uiMembers.categories && window.__zellous.uiMembers.categories()) || [];
+      const me = state.nostrPubkey;
+      const seen = new Map();
+      for (const cat of cats) for (const m of (cat.members || [])) if (m.identity && m.identity !== me && /^[0-9a-f]{64}$/.test(m.identity)) seen.set(m.identity, { id: m.identity, name: m.name || ctx.nameOf(m.identity) });
+      return [...seen.values()];
+    };
+
     const sid = () => { if (!state.currentServerId) throw new Error('Open a server first'); return state.currentServerId; };
     const voiceSession = () => (ctx.voice && ctx.voice.session ? ctx.voice.session() : null);
     const stopPreview = () => { if (preview.src) { try { preview.src.stop(); } catch {} preview.src = null; } };
@@ -38,7 +46,7 @@ registerModule({
     return {
       snapshot: () => ({
         soundboard: board.value.filter((c) => !c.hidden && c.canPlay).map((c) => ({ id: c.key, e: c.e, name: c.name })),
-        soundboardManage: { clips: board.value, progress: progress.value, admin: board.value.some((c) => c.canHide) },
+        soundboardManage: { serverId: state.currentServerId || null, clips: board.value, progress: progress.value, admin: board.value.some((c) => c.canHide), members: memberList() },
       }),
       actions: {
         soundboardAdd: (file, opts = {}) => call(async () => {
