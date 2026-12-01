@@ -50,7 +50,7 @@ export function buildVoice({ v, S, call }) {
     void v('voiceSettingsVersion', 0);
     const key = st.deviceKey();
     const peers = v('voiceParticipants', []).filter((p) => !p.isLocal && p.key).map((p) => ({ key: p.key, name: p.identity, volume: st.peerVolume(p.key) }));
-    return { open: v('voiceAdvancedOpen', false), schema: st.schema, defaults: st.defaults(), values: st.get(), peers, deviceKey: key, hasProfile: !!st.profiles()[key], profileCount: Object.keys(st.profiles()).length, inputDevices: v('inputDevices', []), outputDevices: v('outputDevices', []), inputId: v('inputDeviceId', null), outputId: v('outputDeviceId', null), connected: v('voiceConnected', false) };
+    return { open: v('voiceAdvancedOpen', false), schema: st.schema, defaults: st.defaults(), values: st.get(), peers, deviceKey: key, hasProfile: !!st.profiles()[key], profileCount: Object.keys(st.profiles()).length, inputDevices: v('inputDevices', []), outputDevices: v('outputDevices', []), inputId: v('inputDeviceId', null), outputId: v('outputDeviceId', null), connected: v('voiceConnected', false), room: lk.roomQuality ? lk.roomQuality() : null, canAdminRoom: !!(lk.canChangeRoomQuality && lk.canChangeRoomQuality()) };
   };
 
   return {
@@ -124,6 +124,7 @@ export function buildVoice({ v, S, call }) {
         if (!r.ok) throw new Error('Could not import: ' + r.error);
         window.ui.showToast('Voice settings imported', 3000, 'info');
       }),
+      voiceAdvancedRoom: (policy) => call(() => window.nostrVoice.publishRoomQuality(policy).then(() => window.ui.showToast(policy ? 'Room quality updated' : 'Room quality back to the hub default', 3000, 'info'))),
       voiceAdvancedRejoin: () => call(async () => {
         const name = v('voiceChannelName', '');
         const ch = (window.state.channels || []).find((c) => c.name === name && trait(c.type, 'voice'));

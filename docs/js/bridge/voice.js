@@ -86,6 +86,9 @@ export function installVoice(ww) {
       },
       onVideoTrack: ({ peerPubkey, stream }) => { setVoiceVideo('nostr-' + peerPubkey.slice(0, 12), stream); },
     });
+    voice.roles = ww.roles;
+    if (ww.roles) ww.roles.addEventListener('updated', () => { if (voice._qualityPending) voice._onQualityEvent(voice._qualityPending); });
+    voice.addEventListener('room-quality', () => { state.voiceSettingsVersion = (state.voiceSettingsVersion || 0) + 1; });
     if (ww.modules && ww.modules.vad) voice.setDenoiserLoader(ww.modules.vad.createRnnoiseLoader(() => import(RNNOISE_URL), RNNOISE_URL));
     const pruneVoiceMedia = (liveIds) => {
       document.querySelectorAll('[data-voice-peer]').forEach((el) => {
@@ -181,6 +184,9 @@ export function installVoice(ww) {
     setMicSensitivity(rms) { ensureVoice().setMicSensitivity(rms); },
     setAudioBitrate(kbps) { voiceAPI.settings.set({ bitrateKbps: kbps }); },
     outputInfo,
+    roomQuality() { return voice ? voice.roomQuality() : null; },
+    canChangeRoomQuality() { return !!voice && !!voice.roomId && ww.voiceQuality.mayChangeQuality(ww.roles, voice.serverId, a.pubkey); },
+    publishRoomQuality(policy) { return ensureVoice().publishRoomQuality(policy); },
     async disconnect() { if (voice) await voice.disconnect(); },
     toggleMic() { const v = ensureVoice(); v.toggleMic(); state.micMuted = !!v.muted; },
     setMuted(want) { const v = ensureVoice(); v.setMuted(!!want); state.micMuted = !!v.muted; },

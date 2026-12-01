@@ -44,6 +44,12 @@ Everything is a key in `VOICE_SETTINGS`. The pane is drawn from that list, so a 
 - **Volume above 100% and the limiter.** At or below 100% the element volume is used. Above it the stream is routed through a Web Audio gain node and a shared compressor used as a limiter (ratio 20, knee 0, threshold -3 dB by default, adjustable), and the element is set to volume 0 but kept playing (Chromium plays a WebRTC stream through Web Audio only while an element holds it). Witnessed: gain 2 at master 200%, 2.5 for a person at 250%, threshold -12 read back from the node, the element returns to plain volume when the gain drops to 40%. The output device is applied to the elements and to the boost bus context.
 - **Playback quality.** The audio context latency hint: base latency 0.0116 s (lowest latency) against 0.0213 s (highest stability).
 
+## Hub encode quality and the room policy
+
+The hub re-encodes every speaker for every listener, so its settings are the room's ceiling. Three keys (group Hub, only used while you are the hub): `hubBitrateKbps` 128 (8 to 510), `hubStereo` on, `hubFec` on. They are applied two ways: the relay senders' `maxBitrate`, and by rewriting the remote description the hub receives so the encoder follows the hub's `maxaveragebitrate`, `stereo` and `useinbandfec` whatever each listener asked for. The hub advertises the effective values in its presence (`hubQuality`), and `window.nostrVoice.roomQuality()` (shown at the top of the Advanced pane) gives every peer the hub, its bitrate, stereo, FEC, who set it and the effective figure for your voice, the lower of your uplink and the hub.
+
+A server admin (rank 3 or above, the radio rule) can set a room policy: kind 30078, d `zellous-voice-quality:<roomId>`, content `{"v":1,"bitrateKbps":..,"stereo":..,"fec":..,"ts":..}` (`{"v":1,"clear":true}` removes it). The newest event by an admin wins and replaces the hub's own values for the whole room; a policy signed by anyone else is held and ignored. Witness `scripts/ship/hub-quality.mjs`.
+
 ## Not provided
 
 - **Radio volume.** The radio is played by the Discord bridge into Discord; no radio audio reaches the Zellous client, so there is nothing for a client control to change. The station's own volume stays in the radio panel (admin).
