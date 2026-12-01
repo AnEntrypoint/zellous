@@ -3,8 +3,8 @@ import { reportFailure } from '../failure.js';
 import { duckedVolume } from '../features/soundboard-listen.js';
 import { setElementGain, outputInfo, configureOutput } from '../features/output-bus.js';
 import { createVoiceSettings } from '../features/voice-settings.js';
+import { rnnoiseFactory } from '../features/rnnoise-factory.js';
 
-const RNNOISE_URL = new URL('../../vendor/rnnoise/dist/generated/rnnoise-sync.js', import.meta.url).href;
 const LISTEN_ONLY_PREFIX = 'joined listen-only';
 
 let bloopCtx = null;
@@ -89,7 +89,7 @@ export function installVoice(ww) {
     voice.roles = ww.roles;
     if (ww.roles) ww.roles.addEventListener('updated', () => { if (voice._qualityPending) voice._onQualityEvent(voice._qualityPending); });
     voice.addEventListener('room-quality', () => { state.voiceSettingsVersion = (state.voiceSettingsVersion || 0) + 1; });
-    if (ww.modules && ww.modules.vad) voice.setDenoiserLoader(ww.modules.vad.createRnnoiseLoader(() => import(RNNOISE_URL), RNNOISE_URL));
+    voice.setDenoiserFactory(rnnoiseFactory);
     const pruneVoiceMedia = (liveIds) => {
       document.querySelectorAll('[data-voice-peer]').forEach((el) => {
         if (!liveIds || !liveIds.has(el.dataset.voicePeer)) {

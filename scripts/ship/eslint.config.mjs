@@ -7,5 +7,6 @@ const nodeOnly = readonly(['process', 'Buffer']);
 export default [
   { files: ['**/*.js'], languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals }, rules: { 'no-undef': 'error', 'no-global-assign': 'error' } },
   { files: ['design/page-html.js', 'ww/feedback-cli.js'], languageOptions: { globals: { ...globals, ...nodeOnly } } },
+  { files: ['zjs/features/rnnoise-worklet.js'], languageOptions: { globals: { ...globals, ...readonly(['AudioWorkletProcessor', 'registerProcessor']) } } },
   { files: ['zjs/ui/**/*.js', 'zjs/legacy/**/*.js'], languageOptions: { sourceType: 'script', globals: { ...globals, ...readonly(classicScriptGlobals) } } },
 ];
