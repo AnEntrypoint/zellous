@@ -1,7 +1,10 @@
-import { LEVEL_METER_CEILING, SPEAKING_MIN_MS, BLOOP_UP_HZ, BLOOP_RAMP_S, BLOOP_ATTACK_S, BLOOP_LENGTH_S, BLOOP_PEAK_GAIN, BLOOP_FLOOR_GAIN, BITRATE_TIERS_KBPS, BITRATE_TOP_TIER, AUDIO_GESTURE_EVENTS } from '../voice-constants.js';
+import { LEVEL_METER_CEILING, SPEAKING_MIN_MS, BLOOP_UP_HZ, BLOOP_RAMP_S, BLOOP_ATTACK_S, BLOOP_LENGTH_S, BLOOP_PEAK_GAIN, BLOOP_FLOOR_GAIN, AUDIO_GESTURE_EVENTS } from '../voice-constants.js';
 import { reportFailure } from '../failure.js';
 import { duckedVolume } from '../features/soundboard-listen.js';
+import { setElementGain, outputInfo, configureOutput } from '../features/output-bus.js';
+import { createVoiceSettings } from '../features/voice-settings.js';
 
+const RNNOISE_URL = new URL('../../vendor/rnnoise/dist/generated/rnnoise-sync.js', import.meta.url).href;
 const LISTEN_ONLY_PREFIX = 'joined listen-only';
 
 let bloopCtx = null;
@@ -30,10 +33,11 @@ export function installVoice(ww) {
   let voice = null;
   let refreshParticipants = () => {};
   const applyOutputSettings = () => {
+    configureOutput({ sinkId: state.outputDeviceId || null });
     const vol = typeof state.masterVolume === 'number' ? state.masterVolume : 1.0;
     document.querySelectorAll('audio[data-voice-peer]').forEach((el) => {
       el.muted = !!state.voiceDeafened;
-      el.volume = duckedVolume(el.dataset.voicePeer, vol);
+      setElementGain(el, duckedVolume(el.dataset.voicePeer, vol));
       if (state.outputDeviceId && el.setSinkId) el.setSinkId(state.outputDeviceId).catch((e) => reportFailure('Could not switch the speaker', e));
     });
   };
@@ -69,7 +73,7 @@ export function installVoice(ww) {
           el.playsInline = true;
           el.muted = !!state.voiceDeafened;
           el.dataset.voicePeer = peerPubkey;
-          el.volume = duckedVolume(peerPubkey, typeof state.masterVolume === 'number' ? state.masterVolume : 1.0);
+          setElementGain(el, duckedVolume(peerPubkey, typeof state.masterVolume === 'number' ? state.masterVolume : 1.0));
           el.dataset.underruns = '0';
           el.addEventListener('waiting', () => { el.dataset.underruns = String(Number(el.dataset.underruns) + 1); });
           document.body.appendChild(el);
@@ -78,9 +82,11 @@ export function installVoice(ww) {
         }
         peer.audioEl.srcObject = stream;
         playOrWaitForGesture(peer.audioEl);
+        applyOutputSettings();
       },
       onVideoTrack: ({ peerPubkey, stream }) => { setVoiceVideo('nostr-' + peerPubkey.slice(0, 12), stream); },
     });
+    if (ww.modules && ww.modules.vad) voice.setDenoiserLoader(ww.modules.vad.createRnnoiseLoader(() => import(RNNOISE_URL), RNNOISE_URL));
     const pruneVoiceMedia = (liveIds) => {
       document.querySelectorAll('[data-voice-peer]').forEach((el) => {
         if (!liveIds || !liveIds.has(el.dataset.voicePeer)) {
@@ -163,11 +169,8 @@ export function installVoice(ww) {
     async connect(ch) {
       const v = ensureVoice();
       v.serverId = state.currentServerId || '';
-      v.setAudioConstraints({
-        deviceId: state.inputDeviceId || null,
-        noiseSuppression: state.rnnoiseEnabled !== false,
-        autoGainControl: state.autoGainEnabled !== false,
-      });
+      v.setAudioSettings(voiceAPI.settings.get());
+      v.setAudioConstraints({ deviceId: state.inputDeviceId || null });
       v.setForceRelay(!!state.forceTurnEnabled);
       if (typeof state.vadThreshold === 'number' && state.vadThreshold > 0) v.setMicSensitivity(Math.min(1, state.vadThreshold) * LEVEL_METER_CEILING);
       await v.connect(ch, { displayName: (a.pubkey && chat.resolveProfile(a.pubkey)) || 'Guest' });
@@ -176,10 +179,8 @@ export function installVoice(ww) {
     setAudioConstraints(patch) { ensureVoice().setAudioConstraints(patch); },
     setForceRelay(on) { ensureVoice().setForceRelay(on); },
     setMicSensitivity(rms) { ensureVoice().setMicSensitivity(rms); },
-    setAudioBitrate(kbps) {
-      const tier = (BITRATE_TIERS_KBPS.find(([ceiling]) => kbps <= ceiling) || [0, BITRATE_TOP_TIER])[1];
-      ensureVoice().setAudioQuality(tier);
-    },
+    setAudioBitrate(kbps) { voiceAPI.settings.set({ bitrateKbps: kbps }); },
+    outputInfo,
     async disconnect() { if (voice) await voice.disconnect(); },
     toggleMic() { const v = ensureVoice(); v.toggleMic(); state.micMuted = !!v.muted; },
     setMuted(want) { const v = ensureVoice(); v.setMuted(!!want); state.micMuted = !!v.muted; },
@@ -196,5 +197,7 @@ export function installVoice(ww) {
     on(evt, fn) { ensureVoice().addEventListener(evt, fn); return () => voice?.removeEventListener(evt, fn); },
     get __debug() { return voice?.debug() || null; }
   };
+  voiceAPI.settings = createVoiceSettings({ ww, state, getVoice: () => voice, applyOutput: applyOutputSettings });
+  voiceAPI.settings.init();
   window.nostrVoice = voiceAPI;
 }

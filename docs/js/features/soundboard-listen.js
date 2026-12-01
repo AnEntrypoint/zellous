@@ -1,3 +1,5 @@
+import { setElementGain, peerGain } from './output-bus.js';
+
 const VOLUME_KEY = 'zellous-pref-sbvolume';
 const REAPPLY_MS = 40;
 const ducks = new Map();
@@ -17,8 +19,8 @@ const masterVolume = () => (typeof window.state.masterVolume === 'number' ? wind
 const peerElements = (pubkey) => [...document.querySelectorAll('audio[data-voice-peer]')].filter((el) => el.dataset.voicePeer === pubkey);
 
 const apply = (pubkey, factor) => {
-  const target = Math.max(0, Math.min(1, masterVolume() * factor));
-  for (const el of peerElements(pubkey)) if (el.volume !== target) el.volume = target;
+  const target = Math.max(0, peerGain(pubkey, masterVolume() * factor));
+  for (const el of peerElements(pubkey)) setElementGain(el, target);
 };
 
 const end = (pubkey) => {
@@ -26,10 +28,10 @@ const end = (pubkey) => {
   if (!held) return;
   clearInterval(held.timer);
   ducks.delete(pubkey);
-  for (const el of peerElements(pubkey)) el.volume = masterVolume();
+  for (const el of peerElements(pubkey)) setElementGain(el, peerGain(pubkey, masterVolume()));
 };
 
-export const duckedVolume = (pubkey, master) => { const held = ducks.get(pubkey); return held ? Math.max(0, Math.min(1, master * held.factor)) : master; };
+export const duckedVolume = (pubkey, master) => { const held = ducks.get(pubkey); return peerGain(pubkey, held ? Math.max(0, master * held.factor) : master); };
 
 export const duckPeer = (pubkey, factor, ms) => {
   if (factor >= 1) return;

@@ -3,8 +3,8 @@ import { LEVEL_METER_CEILING } from '../voice-constants.js';
 import { reportFailure } from '../failure.js';
 
 const PATCH_SIGNALS = { inputId: 'inputDeviceId', outputId: 'outputDeviceId', vadThreshold: 'vadThreshold', rnnoise: 'rnnoiseEnabled', autoGain: 'autoGainEnabled', forceTurn: 'forceTurnEnabled', bitrate: 'voiceBitrate', volume: 'masterVolume' };
-const PERSISTED_PATCH_KEYS = ['vadThreshold', 'rnnoise', 'autoGain', 'forceTurn', 'bitrate', 'volume'];
-const CONSTRAINT_PATCH_KEYS = ['inputId', 'rnnoise', 'autoGain'];
+const PERSISTED_PATCH_KEYS = ['forceTurn'];
+const STORE_PATCH_KEYS = ['vadThreshold', 'rnnoise', 'autoGain', 'bitrate', 'volume'];
 const persistSetting = (name, value) => {
   try { localStorage.setItem(name, typeof value === 'boolean' ? (value ? '1' : '0') : String(value)); } catch (e) { reportFailure('Could not save voice setting ' + name, e); }
 };
@@ -19,23 +19,38 @@ export function buildVoice({ v, S, call }) {
     rnnoise: v('rnnoiseEnabled', true),
     autoGain: v('autoGainEnabled', true),
     forceTurn: v('forceTurnEnabled', false),
-    bitrate: v('voiceBitrate', 64),
+    bitrate: v('voiceBitrate', 96),
     volume: v('masterVolume', 1),
   });
   const applyVoicePatch = (patch) => {
     if ('mode' in patch && S.vadEnabled) S.vadEnabled.value = patch.mode === 'vad';
     for (const [key, signalName] of Object.entries(PATCH_SIGNALS)) {
-      if (!(key in patch) || !S[signalName]) continue;
+      if (!(key in patch) || !S[signalName] || STORE_PATCH_KEYS.includes(key)) continue;
       S[signalName].value = patch[key];
       if (PERSISTED_PATCH_KEYS.includes(key)) persistSetting(signalName, patch[key]);
     }
     const lk = window.nostrVoice;
     if (!lk) return;
-    if ('vadThreshold' in patch && lk.setMicSensitivity) lk.setMicSensitivity(Math.max(0, Math.min(1, patch.vadThreshold)) * LEVEL_METER_CEILING);
+    const st = lk.settings;
+    const mapped = {};
+    if ('vadThreshold' in patch) mapped.vadThreshold = patch.vadThreshold;
+    if ('bitrate' in patch) mapped.bitrateKbps = patch.bitrate;
+    if ('volume' in patch) mapped.masterVolume = patch.volume;
+    if ('autoGain' in patch) mapped.autoGain = patch.autoGain;
+    if ('rnnoise' in patch) mapped.noiseSuppression = patch.rnnoise ? (st.get().noiseSuppression === 'rnnoise' ? 'rnnoise' : 'browser') : 'off';
+    if (Object.keys(mapped).length) st.set(mapped);
     if ('forceTurn' in patch && lk.setForceRelay) lk.setForceRelay(!!patch.forceTurn);
-    if ('bitrate' in patch && lk.setAudioBitrate) lk.setAudioBitrate(patch.bitrate);
-    if (('outputId' in patch || 'volume' in patch) && lk.applyOutputSettings) lk.applyOutputSettings();
-    if (CONSTRAINT_PATCH_KEYS.some((key) => key in patch) && lk.setAudioConstraints) lk.setAudioConstraints({ deviceId: v('inputDeviceId', null), noiseSuppression: v('rnnoiseEnabled', true), autoGainControl: v('autoGainEnabled', true) });
+    if ('outputId' in patch && lk.applyOutputSettings) lk.applyOutputSettings();
+    if ('inputId' in patch) { lk.setAudioConstraints({ deviceId: v('inputDeviceId', null) }); st.loadProfileFor(st.deviceKey()); }
+  };
+  const advancedSnapshot = () => {
+    const lk = window.nostrVoice;
+    if (!lk || !lk.settings) return null;
+    const st = lk.settings;
+    void v('voiceSettingsVersion', 0);
+    const key = st.deviceKey();
+    const peers = v('voiceParticipants', []).filter((p) => !p.isLocal && p.key).map((p) => ({ key: p.key, name: p.identity, volume: st.peerVolume(p.key) }));
+    return { open: v('voiceAdvancedOpen', false), schema: st.schema, defaults: st.defaults(), values: st.get(), peers, deviceKey: key, hasProfile: !!st.profiles()[key], profileCount: Object.keys(st.profiles()).length, inputDevices: v('inputDevices', []), outputDevices: v('outputDevices', []), inputId: v('inputDeviceId', null), outputId: v('outputDeviceId', null), connected: v('voiceConnected', false) };
   };
 
   return {
@@ -61,8 +76,9 @@ export function buildVoice({ v, S, call }) {
       rnnoiseEnabled: v('rnnoiseEnabled', true),
       autoGainEnabled: v('autoGainEnabled', true),
       forceTurnEnabled: v('forceTurnEnabled', false),
-      voiceBitrate: v('voiceBitrate', 64),
+      voiceBitrate: v('voiceBitrate', 96),
       masterVolume: v('masterVolume', 1),
+      voiceAdvanced: advancedSnapshot(),
     }); },
     actions: {
       toggleCamera: () => call(() => { const api = window.nostrVoice; if (!api) return; api.setCamera(!(v('voiceParticipants', []) || []).some(p => p.isLocal && p.hasVideo)); }),
@@ -84,6 +100,36 @@ export function buildVoice({ v, S, call }) {
             if (S.outputDevices) S.outputDevices.value = withDefault(devices.filter(d => d.kind === 'audiooutput').map(d => ({ value: d.deviceId, label: d.label || 'Speaker' })));
           }).catch((e) => { if (window.ui?.showToast) window.ui.showToast('Could not list audio devices: ' + (e?.message || 'unknown error'), 'error'); });
         }
+      }),
+      voiceAdvancedOpen: () => call(() => { if (S.voiceAdvancedOpen) S.voiceAdvancedOpen.value = true; }),
+      voiceAdvancedClose: () => call(() => { if (S.voiceAdvancedOpen) S.voiceAdvancedOpen.value = false; }),
+      voiceAdvancedSet: (key, value) => call(() => window.nostrVoice.settings.set({ [key]: value })),
+      voiceAdvancedReset: (key) => call(() => window.nostrVoice.settings.reset(key || null)),
+      voiceAdvancedPeer: (key, value) => call(() => window.nostrVoice.settings.setPeerVolume(key, value)),
+      voiceAdvancedDevice: (kind, id) => call(() => applyVoicePatch(kind === 'input' ? { inputId: id } : { outputId: id })),
+      voiceAdvancedProfile: (action) => call(() => { const st = window.nostrVoice.settings; if (action === 'save') st.saveProfile(); else st.deleteProfile(); }),
+      voiceAdvancedExport: () => call(() => {
+        const blob = new Blob([window.nostrVoice.settings.exportFile()], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'zellous-voice-settings.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      }),
+      voiceAdvancedImport: (file) => call(async () => {
+        const text = await file.text();
+        const r = window.nostrVoice.settings.importFile(text);
+        if (!r.ok) throw new Error('Could not import: ' + r.error);
+        window.ui.showToast('Voice settings imported', 3000, 'info');
+      }),
+      voiceAdvancedRejoin: () => call(async () => {
+        const name = v('voiceChannelName', '');
+        const ch = (window.state.channels || []).find((c) => c.name === name && trait(c.type, 'voice'));
+        if (!ch) return;
+        await window.nostrVoice.disconnect();
+        await window.nostrVoice.connect(ch.name);
       }),
       voiceSettingsChange: (patch) => call(() => applyVoicePatch(patch || {})),
       voiceSettingsSave: () => call(() => {

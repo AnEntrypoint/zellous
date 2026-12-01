@@ -88,6 +88,8 @@ const state = {
   toastQueue: signal([]),
 
   voiceSettingsOpen: signal(false),
+  voiceAdvancedOpen: signal(false),
+  voiceSettingsVersion: signal(0),
   voiceBitrate: signal(typeof localStorage !== 'undefined' ? Number(localStorage.getItem('voiceBitrate') || 64) : 64),
 
   replyTarget: signal(null),
