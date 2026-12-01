@@ -136,6 +136,16 @@ export const bandSep = (rec, sp, nz, f0, f1) => {
   const s = separate(filt(rec), filt(sp), filt(nz)); return { speechGainDb: Math.round(s.speechGainDb * 10) / 10, noiseGainDb: Math.round(s.noiseGainDb * 10) / 10, snrOut: Math.round(s.snrOut * 10) / 10 };
 };
 
+export const segSnr = (ref, rec, frame = 480) => {
+  const vals = [];
+  for (let p = 0; p + frame <= ref.length; p += frame) {
+    let s = 0, e = 0; for (let i = 0; i < frame; i++) { s += ref[p + i] * ref[p + i]; const d = rec[p + i] - ref[p + i]; e += d * d; }
+    if (s / frame < 1e-5) continue;
+    vals.push(Math.max(-10, Math.min(35, 10 * Math.log10(s / (e + 1e-12)))));
+  }
+  return vals.length ? Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10 : null;
+};
+
 export const snrDb = (ref, rec) => {
   let rr = 0, rc = 0; for (let i = 0; i < ref.length; i++) { rr += ref[i] * ref[i]; rc += ref[i] * rec[i]; }
   const a = rc / rr; let sig = 0, err = 0; for (let i = 0; i < ref.length; i++) { const e = rec[i] - a * ref[i]; sig += a * a * ref[i] * ref[i]; err += e * e; }

@@ -1,12 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { startRig, stopRig, bootRoom, closeAll, evalPoll, wait, WORK, TONES, failures, report } from './voice-room-rig.mjs';
-import { RATE, synthSpeech, synthNoise, mix, wavBytes, align, alignDirect, bandSnr, bandSep, metrics, separate, xcorrPeak } from './audio-lab.mjs';
+import { RATE, segSnr, synthSpeech, synthNoise, mix, wavBytes, align, alignDirect, bandSnr, bandSep, metrics, separate, xcorrPeak } from './audio-lab.mjs';
 const bandSnrSep = (rec, sp, nz, f0, f1) => bandSep(rec, sp, nz, f0, f1);
 
-const SECS = 10;
-const speech = synthSpeech(SECS);
-const noise = synthNoise(SECS);
+const recorded = process.env.SPEECH_F32 ? (() => { const b = fs.readFileSync(process.env.SPEECH_F32); const f = new Float32Array(b.buffer, b.byteOffset, b.byteLength / 4).slice(); let pk = 0; for (const v of f) pk = Math.max(pk, Math.abs(v)); const g = 0.9 / pk; return f.map((v) => v * g); })() : null;
+const speech = recorded || synthSpeech(10);
+const SECS = speech.length / RATE;
+const noise = synthNoise(Math.ceil(SECS));
 const noisy = mix(speech, noise, Number(process.env.NOISE_SNR_DB || 10));
 const scenario = process.env.SCENARIO || 'codec';
 const tonePath = (i) => path.join(WORK, 'tone-' + TONES[i] + '.wav');
@@ -82,7 +83,7 @@ try {
     for (const app of ['voip', 'audio']) for (const k of [24, 48, 64, 96, 128, 192, 256, 510]) cfgs.push([1, app, k]);
     for (const k of [96, 128, 510]) cfgs.push([2, 'audio', k]);
     const voicedOnly = synthSpeech(SECS, 7, { fricatives: false });
-    for (const [sigName, sig] of [['voiced', voicedOnly], ['voiced+fricative', speech]]) for (const [ch, app, kbps] of cfgs) {
+    for (const [sigName, sig] of recorded ? [['recorded', speech]] : [['voiced', voicedOnly], ['voiced+fricative', speech]]) for (const [ch, app, kbps] of cfgs) {
       const b64 = await S(A, async ([ch, app, kbps, src]) => {
         const bin = atob(src); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); const pcm = new Float32Array(u.buffer);
         const decoded = []; let outCh = ch;
@@ -100,9 +101,9 @@ try {
         const bytes = new Uint8Array(all.buffer); let s = ''; for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768)); return btoa(s);
       }, [ch, app, kbps, Buffer.from(sig.buffer).toString('base64')]);
       const dec = b64f(b64);
-      const d = alignDirect(sig.subarray(0, dec.length), dec.subarray(0, Math.min(dec.length, RATE * 8)), RATE / 2, 600);
+      const d = alignDirect(sig.subarray(0, dec.length), dec.subarray(0, Math.min(dec.length, RATE * 20)), RATE / 2, 600);
       const m = metrics(d.ref, d.rec);
-      show({ signal: sigName, label: 'Opus ' + ch + 'ch ' + app + ' ' + kbps + ' kbps', snr: m.snr, snr0_4k: bandSnr(d.ref, d.rec, 100, 4000), snr4_8k: bandSnr(d.ref, d.rec, 4000, 8000), snr8_16k: bandSnr(d.ref, d.rec, 8000, 16000), lsd: m.lsd, bands: m.bands, bw: m.bw, refBw: m.refBw, delayMs: Math.round(d.delaySamples / RATE * 1000 * 10) / 10 });
+      show({ signal: sigName, segSnr: segSnr(d.ref, d.rec), label: 'Opus ' + ch + 'ch ' + app + ' ' + kbps + ' kbps', snr: m.snr, snr0_4k: bandSnr(d.ref, d.rec, 100, 4000), snr4_8k: bandSnr(d.ref, d.rec, 4000, 8000), snr8_16k: bandSnr(d.ref, d.rec, 8000, 16000), lsd: m.lsd, bands: m.bands, bw: m.bw, refBw: m.refBw, delayMs: Math.round(d.delaySamples / RATE * 1000 * 10) / 10 });
     }
   } else if (scenario === 'hub') {
     const hubPk = await S(A, () => window.nostrVoice.session().sfu.hub);

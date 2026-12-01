@@ -50,38 +50,34 @@ The hub re-encodes every speaker for every listener, so its settings are the roo
 
 A server admin (rank 3 or above, the radio rule) can set a room policy: kind 30078, d `zellous-voice-quality:<roomId>`, content `{"v":1,"bitrateKbps":..,"stereo":..,"fec":..,"ts":..}` (`{"v":1,"clear":true}` removes it). The newest event by an admin wins and replaces the hub's own values for the whole room; a policy signed by anyone else is held and ignored. Witness `scripts/ship/hub-quality.mjs`.
 
-## Measured audio quality (no listener, ledger 349)
+## Measured audio quality (no listener; recorded speech, ledger 351)
 
-Source: no recorded speech exists on this host (no audio files, no text to speech), so the signal is a **formant-synthesised speech-like sample** (`scripts/ship/audio-lab.mjs`, `synthSpeech`: glottal pulses at a moving 90 to 150 Hz pitch through four resonators with moving vowels, syllable envelope and gaps; a variant adds white-noise fricative bursts), 10 s at 48 kHz. Treat the figures as measurements of the codec and the path on a speech-like signal, not as a statement about perceived quality of a real voice. Metrics (`audio-lab.mjs`): SNR after a least-squares gain fit and block alignment (waveform match, meaningful only for the voiced signal because Opus does not code noise-like content waveform-exactly), log-spectral distance LSD in dB over 100 Hz to 16 kHz on bins within 60 dB of the frame peak (robust to timing and phase), and the highest frequency within 40 dB of the spectral peak.
+Sample: LibriSpeech utterance 1272-128104-0004 (speaker 1272, 29.4 s, read from a public-domain LibriVox book; the corpus is CC BY 4.0), fetched as a FLAC of 573 KB from the `hf-internal-testing/librispeech_asr_dummy` dataset into `/config/workspace/tmp/speech-sample` and decoded with ffmpeg to 48 kHz mono, peak normalised to 0.9. It was only decoded, never executed. The file is 16 kHz, so it has no content above 8 kHz: every bandwidth figure below is the sample's, and nothing here measures the codec's high band. Metrics (`scripts/ship/audio-lab.mjs`): waveform SNR after a gain fit, segmental SNR (480 sample frames, clipped to -10..35 dB), log-spectral distance LSD (100 Hz to 16 kHz on bins within 60 dB of the frame peak, lower is closer to the original). No PESQ or ViSQOL tool is installed on this host, so there are no PESQ-style scores.
 
-**Opus encoder through WebCodecs** (exact, no network; `SCENARIO=webcodecs node scripts/ship/audio-quality.mjs`; libopus as in Chromium, complexity 10, FEC on, DTX off, 20 ms frames):
+**Opus through WebCodecs** (exact, no network; `SPEECH_F32=<file> SCENARIO=webcodecs node scripts/ship/audio-quality.mjs`; libopus as in Chromium, complexity 10, FEC on, DTX off, 20 ms frames):
 
-| Opus | SNR voiced (dB) | LSD voiced (dB) | LSD with fricatives (dB) | bandwidth with fricatives (Hz) |
-|---|---|---|---|---|
-| 1ch voip 24 kbps | 2.4 | 6.3 | 6.6 | 20602 |
-| 1ch voip 48 kbps | 2.7 | 4.7 | 4.7 | 20602 |
-| 1ch voip 96 kbps | 3.9 | 3.2 | 2.7 | 20625 |
-| 1ch voip 128 kbps | 3.8 | 2.6 | 1.9 | 20625 |
-| 1ch voip 510 kbps | 4 | 1.5 | 0.7 | 20625 |
-| 1ch audio 24 kbps | 10.5 | 6.3 | 6.6 | 20602 |
-| 1ch audio 48 kbps | 11.8 | 4.6 | 4.8 | 20602 |
-| 1ch audio 64 kbps | 12 | 3.9 | 3.8 | 20625 |
-| 1ch audio 96 kbps | 12.5 | 2.9 | 2.7 | 20602 |
-| 1ch audio 128 kbps | 12.5 | 2.2 | 2 | 20602 |
-| 1ch audio 192 kbps | 12.7 | 1.4 | 1.1 | 20625 |
-| 1ch audio 256 kbps | 12.7 | 1 | 0.7 | 20625 |
-| 1ch audio 510 kbps | 12.7 | 0.9 | 0.7 | 20625 |
-| 2ch audio 96 kbps | 12.4 | 2.9 | 2.8 | 20625 |
-| 2ch audio 128 kbps | 12.5 | 2.2 | 2.1 | 20625 |
-| 2ch audio 510 kbps | 12.7 | 0.9 | 0.7 | 20625 |
+| Opus, mono, audio mode | SNR dB | segmental SNR dB | LSD dB |
+|---|---|---|---|
+| 24 kbps | 10.0 | 12.8 | 6.4 |
+| 48 kbps | 12.0 | 14.7 | 5.2 |
+| 64 kbps | 17.9 | 18.9 | 3.8 |
+| 96 kbps | 21.1 | 23.2 | 2.7 |
+| 128 kbps | 24.1 | 25.8 | 1.9 |
+| 192 kbps | 28.2 | 30.6 | 1.0 |
+| 256 kbps | 29.6 | 33.0 | 0.6 |
+| 510 kbps | 29.6 | 33.1 | 0.6 |
+| voice mode 96 kbps | 6.8 | 7.2 | 2.8 |
+| voice mode 510 kbps | 7.0 | 9.3 | 1.0 |
+| stereo 96 kbps (mono source) | 20.4 | 22.3 | 2.7 |
+| stereo 128 kbps | 24.0 | 25.5 | 1.8 |
 
-Reading: the waveform SNR of the voiced signal reaches 12.5 dB at 96 kbps and does not rise afterwards (12.7 at 510); the spectral distance keeps falling (2.9 at 96, 2.2 at 128, 1.4 at 192, 1.0 at 256, 0.9 at 510). The voice application mode at 96 kbps and above is worse than the audio mode on SNR (3.9 against 12.5) and slightly worse on LSD (3.2 against 2.9). Below 64 kbps the audio mode loses bandwidth first. Stereo costs nothing at 128 kbps and above on this mono signal. A pure two-tone calibration gave 27.3 dB at 64 kbps and 27.5 dB at 510 kbps, so about 27 dB is this pipeline's ceiling, not a defect of the settings.
+Reading: on recorded speech the waveform match keeps improving up to about 256 kbps and then stops (29.6 dB). That corrects the synthetic sample used earlier, which plateaued at 96 kbps; the synthetic voice was a poor guide. 96 kbps is 21 dB, 128 kbps is 24 dB, and 192 kbps adds 4 dB for 50 percent more bits. Voice mode is far worse at every bitrate (7 dB) and the app uses audio mode. Stereo costs about 0.7 dB at 96 kbps and nothing from 128 kbps.
 
-**Through the real WebRTC path** (two Chromium clients, sender bus tapped before the encoder and the receiver tapped after decode, LSD of receiver against sender; single runs, differences under about 1 dB are inside the run to run noise): direct, 48 kbps 6.0 dB, 96 kbps 4.6, 128 kbps 4.3, 510 kbps 4.3; DTX on 4.4; FEC off 5.5 (against 4.6 with FEC on). Through a hub with a member speaking at 96 kbps: hub 48 kbps 6.9, hub 96 kbps 6.2, hub 128 kbps 6.6, hub 256 kbps 3.8, speaker and hub both 510 kbps 3.0. Delay sender to listener: about 75 to 98 ms direct and 140 to 170 ms through the hub.
+**Real WebRTC path** (two Chromium clients, receiver tapped after decode against the sender bus before the encoder; single runs): LSD direct 6.0 dB at 48 kbps, 4.4 at 96, 3.5 at 128, 2.0 at 510. DTX on 3.7 and FEC off 3.7 at 96 kbps (no loss on localhost, so neither is expected to matter; the spread is run noise of about 1 dB). Through the hub with a member speaking at 96 kbps: hub 48 kbps 5.7, 96 kbps 4.7, 128 kbps 4.2, 256 kbps 3.6; speaker and hub both 510 kbps 1.9. Delay sender to listener: 78 to 95 ms direct, 166 to 191 ms through the hub (the 60 ms jitter buffer included).
 
-**Why 96 kbps and 128 kbps**: the codec's own SNR stops improving at 96 kbps and the spectral distance reaches 2.2 at 128 kbps; going to 256 kbps buys about 1 dB of LSD for 2x the bandwidth, and the hub multiplies it by the listeners. The hub default of 128 kbps is therefore the knee, 192 or 256 are choices for a music room. The WebRTC path adds a floor of about 3.6 dB of LSD that no bitrate removes (time stretching and packet loss concealment in the receiver).
+**Noise suppression** (the speech plus 10 dB pink noise and 50 Hz hum, mean energy of the loudest 12 percent of 20 ms frames against the quietest 30 percent, on the sender bus; the AudioWorklet path): Off: speech frames -15.3 dB, noise-only frames -31.2 dB, 15.9 dB apart. RNNoise: speech frames -15.6 dB (0.3 dB lower), noise-only frames -56.6 dB (25.4 dB lower), 41.0 dB apart. Browser suppression shows no effect because the capture device used here cannot process audio (its row moved by 2.6 dB between identical runs, which is the run noise of this level measure).
 
-**Noise suppression** (speech sample plus a 10 dB pink noise and 50 Hz hum mix; mean energy of the loudest 12 percent of 20 ms frames against the quietest 30 percent, read on the sender bus; the fake capture device cannot apply browser processing, so Browser equals Off here): Off, speech frames -15.0 dB, noise-only frames -33.8 dB, difference 18.8 dB. RNNoise: noise-only frames -68.8 and -65.9 dB in two runs (a 32 to 35 dB reduction), difference 32.0 to 34.5 dB, but speech frames also fell to -34.3 and -33.9 dB (about 19 dB lower), because the model does not accept the synthetic voice as speech. That speech loss is a property of the test signal; a real voice is the thing still to measure.
+Earlier on a synthesised voice (kept for the record, ledger 349): the same codec plateau came at 96 kbps and RNNoise removed the speech with the noise; both were artefacts of the artificial signal.
 
 ## Not provided
 
