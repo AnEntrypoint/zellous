@@ -50,6 +50,39 @@ The hub re-encodes every speaker for every listener, so its settings are the roo
 
 A server admin (rank 3 or above, the radio rule) can set a room policy: kind 30078, d `zellous-voice-quality:<roomId>`, content `{"v":1,"bitrateKbps":..,"stereo":..,"fec":..,"ts":..}` (`{"v":1,"clear":true}` removes it). The newest event by an admin wins and replaces the hub's own values for the whole room; a policy signed by anyone else is held and ignored. Witness `scripts/ship/hub-quality.mjs`.
 
+## Measured audio quality (no listener, ledger 349)
+
+Source: no recorded speech exists on this host (no audio files, no text to speech), so the signal is a **formant-synthesised speech-like sample** (`scripts/ship/audio-lab.mjs`, `synthSpeech`: glottal pulses at a moving 90 to 150 Hz pitch through four resonators with moving vowels, syllable envelope and gaps; a variant adds white-noise fricative bursts), 10 s at 48 kHz. Treat the figures as measurements of the codec and the path on a speech-like signal, not as a statement about perceived quality of a real voice. Metrics (`audio-lab.mjs`): SNR after a least-squares gain fit and block alignment (waveform match, meaningful only for the voiced signal because Opus does not code noise-like content waveform-exactly), log-spectral distance LSD in dB over 100 Hz to 16 kHz on bins within 60 dB of the frame peak (robust to timing and phase), and the highest frequency within 40 dB of the spectral peak.
+
+**Opus encoder through WebCodecs** (exact, no network; `SCENARIO=webcodecs node scripts/ship/audio-quality.mjs`; libopus as in Chromium, complexity 10, FEC on, DTX off, 20 ms frames):
+
+| Opus | SNR voiced (dB) | LSD voiced (dB) | LSD with fricatives (dB) | bandwidth with fricatives (Hz) |
+|---|---|---|---|---|
+| 1ch voip 24 kbps | 2.4 | 6.3 | 6.6 | 20602 |
+| 1ch voip 48 kbps | 2.7 | 4.7 | 4.7 | 20602 |
+| 1ch voip 96 kbps | 3.9 | 3.2 | 2.7 | 20625 |
+| 1ch voip 128 kbps | 3.8 | 2.6 | 1.9 | 20625 |
+| 1ch voip 510 kbps | 4 | 1.5 | 0.7 | 20625 |
+| 1ch audio 24 kbps | 10.5 | 6.3 | 6.6 | 20602 |
+| 1ch audio 48 kbps | 11.8 | 4.6 | 4.8 | 20602 |
+| 1ch audio 64 kbps | 12 | 3.9 | 3.8 | 20625 |
+| 1ch audio 96 kbps | 12.5 | 2.9 | 2.7 | 20602 |
+| 1ch audio 128 kbps | 12.5 | 2.2 | 2 | 20602 |
+| 1ch audio 192 kbps | 12.7 | 1.4 | 1.1 | 20625 |
+| 1ch audio 256 kbps | 12.7 | 1 | 0.7 | 20625 |
+| 1ch audio 510 kbps | 12.7 | 0.9 | 0.7 | 20625 |
+| 2ch audio 96 kbps | 12.4 | 2.9 | 2.8 | 20625 |
+| 2ch audio 128 kbps | 12.5 | 2.2 | 2.1 | 20625 |
+| 2ch audio 510 kbps | 12.7 | 0.9 | 0.7 | 20625 |
+
+Reading: the waveform SNR of the voiced signal reaches 12.5 dB at 96 kbps and does not rise afterwards (12.7 at 510); the spectral distance keeps falling (2.9 at 96, 2.2 at 128, 1.4 at 192, 1.0 at 256, 0.9 at 510). The voice application mode at 96 kbps and above is worse than the audio mode on SNR (3.9 against 12.5) and slightly worse on LSD (3.2 against 2.9). Below 64 kbps the audio mode loses bandwidth first. Stereo costs nothing at 128 kbps and above on this mono signal. A pure two-tone calibration gave 27.3 dB at 64 kbps and 27.5 dB at 510 kbps, so about 27 dB is this pipeline's ceiling, not a defect of the settings.
+
+**Through the real WebRTC path** (two Chromium clients, sender bus tapped before the encoder and the receiver tapped after decode, LSD of receiver against sender; single runs, differences under about 1 dB are inside the run to run noise): direct, 48 kbps 6.0 dB, 96 kbps 4.6, 128 kbps 4.3, 510 kbps 4.3; DTX on 4.4; FEC off 5.5 (against 4.6 with FEC on). Through a hub with a member speaking at 96 kbps: hub 48 kbps 6.9, hub 96 kbps 6.2, hub 128 kbps 6.6, hub 256 kbps 3.8, speaker and hub both 510 kbps 3.0. Delay sender to listener: about 75 to 98 ms direct and 140 to 170 ms through the hub.
+
+**Why 96 kbps and 128 kbps**: the codec's own SNR stops improving at 96 kbps and the spectral distance reaches 2.2 at 128 kbps; going to 256 kbps buys about 1 dB of LSD for 2x the bandwidth, and the hub multiplies it by the listeners. The hub default of 128 kbps is therefore the knee, 192 or 256 are choices for a music room. The WebRTC path adds a floor of about 3.6 dB of LSD that no bitrate removes (time stretching and packet loss concealment in the receiver).
+
+**Noise suppression** (speech sample plus a 10 dB pink noise and 50 Hz hum mix; mean energy of the loudest 12 percent of 20 ms frames against the quietest 30 percent, read on the sender bus; the fake capture device cannot apply browser processing, so Browser equals Off here): Off, speech frames -15.0 dB, noise-only frames -33.8 dB, difference 18.8 dB. RNNoise: noise-only frames -68.8 and -65.9 dB in two runs (a 32 to 35 dB reduction), difference 32.0 to 34.5 dB, but speech frames also fell to -34.3 and -33.9 dB (about 19 dB lower), because the model does not accept the synthetic voice as speech. That speech loss is a property of the test signal; a real voice is the thing still to measure.
+
 ## Not provided
 
 - **Radio volume.** The radio is played by the Discord bridge into Discord; no radio audio reaches the Zellous client, so there is nothing for a client control to change. The station's own volume stays in the radio panel (admin).
