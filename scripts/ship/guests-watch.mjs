@@ -11,10 +11,11 @@ const INTERVAL_MS = Number(process.env.WATCH_INTERVAL_MS || 500);
 const PROFILE = process.env.WATCH_PROFILE || '/config/tmp/claude-1000/-config-workspace-zellous/9342f101-99ea-4864-87a5-c6714a6e416e/scratchpad/guests-watch-profile';
 const hhmmss = (ms) => new Date(ms).toISOString().slice(11, 23);
 
-export const analyze = (samples, events) => {
+export const analyze = (samples, events, rooms = []) => {
+  const roomName = (id) => { const r = rooms.find((x) => x.roomId === id); return (id ? id.slice(0, 14) : 'no room') + (r ? ' (' + r.name + ')' : ''); };
   const lines = [];
   const rosters = events.filter((e) => e.kind === 30078).map((e) => ({ ...e, content: safeJson(e.content) })).filter((e) => e.content && Array.isArray(e.content.guests));
-  const edges = events.filter((e) => e.kind === 20043).map((e) => ({ t: e.t, created_at: e.created_at, user: tag(e, 'u'), on: tag(e, 's') === '1', ms: Number(tag(e, 'ms')) || null, by: e.pubkey }));
+  const edges = events.filter((e) => e.kind === 20043).map((e) => ({ room: e.room, t: e.t, created_at: e.created_at, user: tag(e, 'u'), on: tag(e, 's') === '1', ms: Number(tag(e, 'ms')) || null, by: e.pubkey }));
   const names = new Map();
   for (const r of rosters) for (const g of r.content.guests) names.set(g.id, g.name);
   const byRow = new Map();
@@ -45,7 +46,8 @@ export const analyze = (samples, events) => {
       const starts = mine.filter((e) => e.on); const stops = mine.filter((e) => !e.on);
       const ringOn = rows.filter((r, i) => r.talk && !(rows[i - 1] && rows[i - 1].talk)).map((r) => r.t);
       const ringOff = rows.filter((r, i) => !r.talk && rows[i - 1] && rows[i - 1].talk).map((r) => r.t);
-      if (starts.length && ringOn.length) lines.push('  first start edge to ring on: ' + (ringOn[0] - starts[0].t) + ' ms');
+      const lags = ringOn.map((t) => { const prior = starts.filter((s) => s.t <= t); return prior.length ? t - prior[prior.length - 1].t : null; }).filter((x) => x != null);
+      if (lags.length) lines.push('  ring on after the nearest earlier start edge, per ring (' + lags.length + '): min ' + Math.min(...lags) + ' ms, max ' + Math.max(...lags) + ' ms (samples are ' + INTERVAL_MS + ' ms apart)');
       if (stops.length && ringOff.length) { const stopAfter = stops[stops.length - 1]; const off = ringOff.find((t) => t >= stopAfter.t - 1000); lines.push('  last stop edge to ring off: ' + (off ? (off - stopAfter.t) + ' ms' : 'ring did not go off after it')); }
       const lastStart = starts[starts.length - 1];
       if (lastStart && !stops.length) { const off = ringOff.find((t) => t >= lastStart.t); lines.push('  no stop edge seen; last start to ring off: ' + (off ? (off - lastStart.t) + ' ms (limit 4000)' : 'ring still on')); }
@@ -55,7 +57,7 @@ export const analyze = (samples, events) => {
       lines.push('  samples with the ring on while muted: ' + mutedRing);
     }
   }
-  const rosterLine = rosters.map((r) => hhmmss(r.t) + ' roster [' + r.content.guests.map((g) => g.name + (g.selfMute ? ' muted' : '') + (g.selfDeaf ? ' deaf' : '')).join(', ') + '] signed by ' + String(r.pubkey).slice(0, 8)).join('\n    ');
+  const rosterLine = rosters.map((r) => hhmmss(r.t) + ' room ' + roomName(r.room) + ' roster [' + r.content.guests.map((g) => g.name + (g.selfMute ? ' muted' : '') + (g.selfDeaf ? ' deaf' : '')).join(', ') + '] signed by ' + String(r.pubkey).slice(0, 8)).join('\n    ');
   lines.push('');
   lines.push('ROSTER EVENTS\n    ' + (rosterLine || 'none'));
   return lines.join('\n');
@@ -67,7 +69,9 @@ if (process.argv[2] === '--analyze') {
   const dir = process.argv[3];
   const samples = fs.readFileSync(path.join(dir, 'samples.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
   const events = fs.existsSync(path.join(dir, 'events.jsonl')) ? fs.readFileSync(path.join(dir, 'events.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
-  console.log(analyze(samples, events));
+  const metaPath = path.join(dir, 'meta.json');
+  const rooms = fs.existsSync(metaPath) ? (safeJson(fs.readFileSync(metaPath, 'utf8')) || {}).rooms || [] : [];
+  console.log(analyze(samples, events, rooms));
   process.exit(0);
 }
 
@@ -144,7 +148,7 @@ fs.writeFileSync(metaFile, JSON.stringify({ start: t0, end: Date.now(), me, serv
 await ctx.close();
 const samples = fs.readFileSync(samplesFile, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
 const events = fs.existsSync(eventsFile) ? fs.readFileSync(eventsFile, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
-const table = analyze(samples, events) + '\n\nSAFETY outgoing EVENT frames dropped by the watcher: ' + blocked.events.length + ' ' + JSON.stringify(blocked.events.map((e) => ({ kind: e.kind, tags: e.tags, text: e.text }))) + ', microphone requests ' + blocked.media + ', peer connections ' + blocked.rtc + ', page errors ' + errs.length;
+const table = analyze(samples, events, rooms) + '\n\nSAFETY outgoing EVENT frames dropped by the watcher: ' + blocked.events.length + ' ' + JSON.stringify(blocked.events.map((e) => ({ kind: e.kind, tags: e.tags, text: e.text }))) + ', microphone requests ' + blocked.media + ', peer connections ' + blocked.rtc + ', page errors ' + errs.length;
 fs.writeFileSync(path.join(dir, 'table.txt'), table + '\n');
 console.log(table);
 log('evidence in ' + dir);
