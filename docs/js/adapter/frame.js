@@ -4,7 +4,7 @@ import { dmSnapshot } from './dm.js';
 
 const LOCK_ANNOUNCEMENT = { permission: true, reason: 'Only admins can post here', toast: 'Only admins can post in announcement channels' };
 const LOCK_LOADING = { reason: 'Loading channels', toast: 'Channels are still loading, try again in a moment' };
-export const LOCK_DM = { reason: 'Pick or start a conversation', toast: 'Start a conversation with the + button next to "direct messages".' };
+export const LOCK_DM = { reason: 'Pick or start a conversation', toast: 'Start a conversation with New message in the direct messages list.' };
 
 export function composerLock(v) {
   if (!!(window.state && window.state.homeMode) && !v('activeDmPeer', null)) return LOCK_DM;

@@ -82,6 +82,8 @@ export function buildRail({ v, S, call }) {
       createOrJoinServer: () => call(() => window.serverManager.showCreateOrJoinModal()),
       channelContext: (id, x, y) => call(() => window.channelManager.showContextMenu(id, x, y)),
       createChannel: () => call(() => window.channelManager.showCreateModal(null, null)),
+      createCategory: () => call(() => window.channelManager.showCreateCategoryModal()),
+      categoryContext: (id, x, y) => call(() => window.channelManager.showCategoryContextMenu(id, x, y)),
       reorderChannel: (id, arg) => call(() => {
         const channels = window.state.channels || [];
         if (!channels.some((c) => c.id === id)) return;
