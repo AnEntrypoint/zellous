@@ -20,7 +20,7 @@ const OUTSIDE_CLICK_SETTLE_MS = 250;
 const DISMISS_SETTLE_MS = 500;
 const freePort = () => new Promise((resolve) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); }); });
 
-const OVERLAY_SEL = '.ov-cmd-panel,.ov-auth-panel,.vx-modal,.vx-modal-backdrop,.ds-ep-ctxmenu-backdrop,.ds-ep-ctxmenu,.ds-g3-scrim,.modal-overlay,[role=dialog],[role=alertdialog],[aria-modal=true],.ds-g3-pop-wrap,[role=menu],.ds-g3-statusmenu,.ds-g3-smenu,.context-menu,.ds-g3-sw,.ds-g3-cpick,.ds-g3-stkpop,.ds-g3-rxpick,.ds-g3-mmenu,.ds-g3-set,.ds-g3-evm,.thread-panel,.ds-g3-rename';
+const OVERLAY_SEL = '.ov-cmd-panel,.ov-auth-panel,.ds-ep-ctxmenu-backdrop,.ds-ep-ctxmenu,.ds-g3-scrim,.modal-overlay,[role=dialog],[role=alertdialog],[aria-modal=true],.ds-g3-pop-wrap,[role=menu],.ds-g3-statusmenu,.ds-g3-smenu,.context-menu,.ds-g3-sw,.ds-g3-cpick,.ds-g3-stkpop,.ds-g3-rxpick,.ds-g3-mmenu,.ds-g3-set,.ds-g3-evm,.thread-panel,.ds-g3-rename';
 const CANCEL_TEXT = /^(cancel|close|close .*|discard.*|done|back|dismiss|not now|skip|maybe later|never mind|no thanks|got it|continue without a backup|×|✕|x)$/i;
 const CANCEL_CLASS = /(^|[\s-])(evx|pop-x|set-close|replyx|close|cancel|dismiss|sres-clear)($|[\s-])/;
 
@@ -67,7 +67,6 @@ const SURFACES = [
   { id: 'delete-server', open: [RAIL(SHEAD), { click: MENUITEM('Server Settings') }, { click: '.ds-g3-sform .ds-g3-srv-del' }], root: '[role=alertdialog]', modal: true, keep: ['div.ds-g3-scrim', 'div.ds-g3-evm'], draft: { sel: '[role=alertdialog] input', text: 'draftname' }, focus: '.ds-g3-srv-del' },
   { id: 'server-settings', open: [RAIL(SHEAD), { click: MENUITEM('Server Settings') }], root: '.ds-g3-evm', modal: true, focus: SHEAD },
   { id: 'auth-modal', open: [{ focus: SHEAD, rail: true }, { signal: ['showAuthModal', true] }], root: '.ov-auth-panel', modal: true, focus: SHEAD },
-  { id: 'voice-settings', open: [{ focus: SHEAD, rail: true }, { signal: ['voiceSettingsOpen', true] }], root: '.vx-modal', modal: true, focus: SHEAD },
   { id: 'search', vp: 'desktop', open: [{ fill: ['.ds-g3-srch input', 'sweep'] }, { key: 'Enter' }], root: '.ds-g3-sres', modal: false, outside: false, focus: null },
   { id: 'thread-panel', open: [{ signal: ['threadPanelOpen', true] }], root: '.cm-thread-panel', modal: false, outside: false, focus: null },
   legacy('legacy-rename-channel', "window.channelManager.showRenameModal('x', 'general')", '#channelRenameModal', { draft: { sel: '#channelRenameModal input', text: 'draftrename' } }),
@@ -125,7 +124,7 @@ async function softReset(page) {
   await page.evaluate(() => {
     const S = window.stateSignals;
     for (const k of ['gameSurface']) if (S[k]) S[k].value = null;
-    for (const k of ['gamePrefOpen', 'gameServerCreateOpen', 'voiceSettingsOpen', 'settingsOpen', 'showAuthModal', 'threadPanelOpen', 'mobileMenuOpen', 'setupOpen', 'firstRunStep']) if (S[k]) S[k].value = false;
+    for (const k of ['gamePrefOpen', 'gameServerCreateOpen', 'settingsOpen', 'showAuthModal', 'threadPanelOpen', 'mobileMenuOpen', 'setupOpen', 'firstRunStep']) if (S[k]) S[k].value = false;
     document.querySelectorAll('.modal-overlay.open').forEach((m) => m.remove());
     if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   });
@@ -195,7 +194,7 @@ async function scrimPoint(page, root) {
   return page.evaluate((root) => {
     const r = [...document.querySelectorAll(root)].find((o) => o.getClientRects().length);
     if (!r) return null;
-    const SC = '.ds-g3-scrim, .modal-overlay, .vx-modal-backdrop, .ds-ep-ctxmenu-backdrop, [class*=ov-][class*=backdrop], [class*=ov-][class*=overlay], .ov-cmd-scrim';
+    const SC = '.ds-g3-scrim, .modal-overlay, .ds-ep-ctxmenu-backdrop, [class*=ov-][class*=backdrop], [class*=ov-][class*=overlay], .ov-cmd-scrim';
     const scrim = r.closest(SC) || (r.matches(SC) ? r : null) || (r.parentElement && /backdrop|scrim|overlay/.test(String(r.parentElement.className)) ? r.parentElement : null);
     if (!scrim) return null;
     const b = scrim.getBoundingClientRect();

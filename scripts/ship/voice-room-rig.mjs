@@ -24,6 +24,9 @@ export const SPEECH_DIR = process.env.SPEECH_DIR;
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export const hex = (u8) => Array.from(u8, (b) => b.toString(16).padStart(2, '0')).join('');
 
+export const openVoicePage = async (page) => { await page.locator('.ds-g3-ibtn[aria-label="user settings"]').first().click({ timeout: 8000 }); await page.locator('.ds-g3-set-nav [role=button]', { hasText: 'Voice & Audio' }).click({ timeout: 8000 }); await page.locator('.vx-page').waitFor({ timeout: 8000 }); };
+export const closeVoicePage = async (page) => { await page.locator('.ds-g3-set-close').click({ timeout: 8000 }); await page.locator('.ds-g3-set').waitFor({ state: 'detached', timeout: 8000 }); };
+
 export const failures = [];
 export const report = (ok, label) => { console.log((ok ? 'ok    ' : 'FAIL  ') + label); if (!ok) failures.push(label); };
 

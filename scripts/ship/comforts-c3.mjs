@@ -1,4 +1,4 @@
-import { startRig, stopRig, spawnPeer, makeServerWithVoice, joinServer, joinVoice, closeAll, evalPoll, wait, report, failures } from './voice-room-rig.mjs';
+import { startRig, stopRig, spawnPeer, makeServerWithVoice, joinServer, joinVoice, closeAll, evalPoll, wait, report, failures, openVoicePage, closeVoicePage } from './voice-room-rig.mjs';
 
 const silent = !!process.env.WITNESS_BASE;
 const waitFor = async (fn, ms = 25000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await fn().catch(() => null); if (v) return v; await wait(300); } return null; };
@@ -64,12 +64,13 @@ try {
 
   await A.page.evaluate(() => { window.__mics.length = 0; });
   await S(A, () => window.nostrVoice.disconnect()); await wait(800);
-  await A.page.evaluate(() => { window.__mics.length = 0; window.stateSignals.voiceSettingsOpen.value = true; });
+  await openVoicePage(A.page);
+  await A.page.evaluate(() => { window.__mics.length = 0; });
   await A.page.getByRole('button', { name: 'Test microphone' }).click();
   const level = await waitFor(() => A.page.evaluate((quiet) => { const m = document.querySelector('.vx-mictest-level'); const live = window.__mics.filter((t) => t.readyState === 'live').length; return live === 1 && (quiet || m.value > 20) ? { level: m.value, live, room: window.state.voiceConnected } : null; }, silent), 10000);
   await A.page.locator('.vx-mictest-loop input').check(); await wait(500);
   const looping = await A.page.evaluate(() => document.querySelector('.vx-mictest-loop input').checked);
-  await A.page.locator('.vx-modal-x').click(); await wait(600);
+  await closeVoicePage(A.page); await wait(600);
   const after = await A.page.evaluate(() => window.__mics.map((t) => t.readyState));
   report(!!level && !level.room && looping && after.length >= 1 && after.every((s) => s === 'ended'), 'the microphone test shows a live level without joining a room, offers loopback, and releases the microphone on close: ' + JSON.stringify({ level, looping, after }));
   console.log(failures.length ? 'COMFORTS_C3_FAIL ' + failures.length : 'COMFORTS_C3_OK');

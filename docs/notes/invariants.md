@@ -69,7 +69,6 @@ When wiring any adapter boolean the SDK's own render logic branches on (e.g. `mo
 - `docs/js/ui/ui-actions.js`: drag handling calls `preventDefault` only when `dataTransfer.types` includes `Files`, so text and link drags keep browser behaviour.
 - `docs/js/adapter/rail.js`: `goHome` must reset `currentServerId`, channels and chat, not only `homeMode`, which just drives the SDK highlight.
 - `docs/js/adapter/rail.js`: `reorderChannel` republishes the destination category's full sibling list. wireweave `src/channels.js` `reorder(catId, ids)` assigns `position` and `categoryId` from it.
-- `docs/js/adapter/voice.js`: the `volume` patch key comes from the SDK's `VoiceSettingsModal` (`design/src/components/voice/settings-modal.js`). Drop it and the master slider does nothing.
 - `docs/js/adapter/theme.js`, `docs/js/state.js`: call `sdk.applyTheme` (zellous `light` maps to `paper`) so the SDK's own `247420:theme` self-apply cannot win the last write. The `zellous-theme` key is shared with the marketing landing (`docs/index.html`).
 - `docs/js/adapter/chat.js`: wireweave `src/media.js` `sendMedia` has no announcement-admin check. The `composerLock` guard in `attachFiles` is the only gate on attachments.
 - `docs/js/ui/dialog.js`: `ui.dialog.attach(modal, { role, label, onClose, focus })` is the one helper for every zellous-side hand-rolled dialog (legacy modals, `ui.confirm` as `alertdialog`, the first-run notice, the toggled `#authModal`).

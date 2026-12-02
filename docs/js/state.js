@@ -87,8 +87,6 @@ const state = {
 
   toastQueue: signal([]),
 
-  voiceSettingsOpen: signal(false),
-  voiceAdvancedOpen: signal(false),
   outboxVersion: signal(0),
   editTarget: signal(null),
   heldDeletes: signal(0),

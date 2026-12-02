@@ -1,8 +1,8 @@
-# Voice quality and the Advanced voice pane
+# Voice quality and the Voice & Audio page
 
 Code: wireweave `src/voice-settings.js` (the schema, defaults, ranges, file format), `src/voice.js` (`setAudioSettings`), `src/clip-bus.js` (input gain and the RNNoise slot), zellous `docs/js/features/rnnoise-worklet.js`; zellous `docs/js/features/voice-settings.js` (store, profiles, export and import), `docs/js/features/output-bus.js` (boost bus and limiter), `docs/js/adapter/voice.js` (the `voiceAdvanced*` actions); design `src/components/voice/advanced-modal.js`. Witness: `node scripts/ship/voice-advanced.mjs` (two browsers on a throwaway server; `WITNESS_BASE` runs it on the deployed page).
 
-Everything is a key in `VOICE_SETTINGS`. The pane is drawn from that list, so a new setting is one entry plus the code that applies it. Stored in `localStorage` `zellous-voice-settings` (one JSON object), `zellous-voice-peers` (per person volume) and `zellous-voice-profiles` (one settings object per input device id). A first run reads the old keys (`vadThreshold`, `masterVolume`, `voiceBitrate`, `autoGainEnabled`, `rnnoiseEnabled`, `zellous-pref-sbvolume`) once. The old Voice settings dialog still works and writes through the same store.
+Everything is a key in `VOICE_SETTINGS`. The page is drawn from that list, so a new setting is one entry plus the code that applies it. Stored in `localStorage` `zellous-voice-settings` (one JSON object), `zellous-voice-peers` (per person volume) and `zellous-voice-profiles` (one settings object per input device id). A first run reads the old keys (`vadThreshold`, `masterVolume`, `voiceBitrate`, `autoGainEnabled`, `rnnoiseEnabled`, `zellous-pref-sbvolume`) once. The old Voice settings dialog still works and writes through the same store.
 
 ## Defaults, ranges and when they apply
 

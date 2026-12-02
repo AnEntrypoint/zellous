@@ -78,7 +78,7 @@ async function zelReset(page, sid, mobile) {
   await evalPoll(page, async (sid) => {
     const S = window.stateSignals;
     if (S.gameSurface) S.gameSurface.value = null;
-    for (const k of ['gamePrefOpen', 'gameServerCreateOpen', 'voiceSettingsOpen', 'settingsOpen', 'showAuthModal', 'threadPanelOpen', 'mobileMenuOpen', 'setupOpen', 'memberListOpen']) if (S[k]) S[k].value = false;
+    for (const k of ['gamePrefOpen', 'gameServerCreateOpen', 'settingsOpen', 'showAuthModal', 'threadPanelOpen', 'mobileMenuOpen', 'setupOpen', 'memberListOpen']) if (S[k]) S[k].value = false;
     document.querySelectorAll('.modal-overlay.open').forEach((m) => m.remove());
     if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
     if (window.state.homeMode || window.state.currentServerId !== sid) await window.serverManager.switchTo(sid);

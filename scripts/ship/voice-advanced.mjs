@@ -1,4 +1,4 @@
-import { startRig, stopRig, bootRoom, closeAll, evalPoll, wait, report, failures } from './voice-room-rig.mjs';
+import { startRig, stopRig, bootRoom, closeAll, evalPoll, wait, report, failures, openVoicePage } from './voice-room-rig.mjs';
 
 await startRig();
 const { peers } = await bootRoom(2);
@@ -49,7 +49,7 @@ try {
   await wait(3000);
 
   const d = await get(A);
-  const want = { bitrateKbps: 96, sampleRate: 48000, channelMode: 'stereo', fec: true, dtx: false, cbr: false, frameMs: 20, hubBitrateKbps: 128, hubStereo: true, hubFec: true, echoCancellation: true, noiseSuppression: 'browser', autoGain: true, inputGain: 1, vadThreshold: 0.15, pttKey: 'Space', pttReleaseMs: 150, masterVolume: 1, limiter: true, limiterThresholdDb: -3, jitterBufferMs: 60, soundboardVolume: 1, playbackQuality: 'balanced' };
+  const want = { bitrateKbps: 96, sampleRate: 48000, channelMode: 'stereo', fec: true, dtx: false, cbr: false, frameMs: 20, hubBitrateKbps: 128, hubStereo: true, hubFec: true, echoCancellation: true, noiseSuppression: 'browser', autoGain: true, inputGain: 1, vadThreshold: 0.15, pttKey: 'Space', pttReleaseMs: 150, masterVolume: 1, limiter: true, limiterThresholdDb: -3, jitterBufferMs: 60, soundboardVolume: 1, playbackQuality: 'balanced', inputLimiter: false, cameraResolution: 360, cameraFps: 30, cameraBitrateKbps: 0, videoCodec: 'auto', mirrorPreview: true, backgroundBlur: false, screenResolution: 'source', screenFps: 15, screenBitrateKbps: 0, screenAudio: false, screenHint: 'detail', incomingVideo: 'auto', hubVideoBitrateKbps: 0 };
   report(JSON.stringify(Object.keys(want).sort()) === JSON.stringify(Object.keys(d).sort()) && Object.entries(want).every(([k, v]) => d[k] === v), 'defaults: ' + JSON.stringify(d));
   const ti0 = await trackInfo(A);
   report(ti0.ctxRate === 48000, 'defaults: capture graph runs at ' + ti0.ctxRate + ' Hz, bus channels ' + ti0.busChannels + ', mic track ' + JSON.stringify(ti0.settings));
@@ -205,11 +205,8 @@ try {
   report(persisted.bitrateKbps === 150, 'persistence: after a page reload the bitrate is ' + persisted.bitrateKbps + ' kbps');
   await S(A, () => window.nostrVoice.settings.reset());
 
+  await openVoicePage(A.page);
   const ui = await S(A, async () => {
-    window.state.voiceSettingsOpen = true; await new Promise((r) => setTimeout(r, 600));
-    const open = [...document.querySelectorAll('.vx-modal button')].find((b) => /^Open$/.test(b.textContent.trim()));
-    if (!open) return { error: 'no Advanced button' };
-    open.click(); await new Promise((r) => setTimeout(r, 800));
     const rows = [...document.querySelectorAll('.vx-adv .vx-stg-row')].length;
     const resets = [...document.querySelectorAll('.vx-adv-reset')].length;
     const labels = [...document.querySelectorAll('.vx-adv .vx-stg-row-label')].map((e) => e.textContent.trim());

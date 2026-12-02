@@ -1,6 +1,6 @@
 # Audio and video settings
 
-How to reach them: the gear button in the voice room, or Settings, Voice and Audio, "Open voice and video settings". "Advanced voice settings" in that dialog holds everything below. Settings are stored on the device and travel with the settings export file. The audio values, ranges and measurements are in `voice-settings.md`.
+How to reach them: the gear button in the voice room, or Settings, Voice & Audio; both open the same page (full screen on a phone). The page has a search box, sections that reset on their own, and applies every change at once. Settings are stored on the device and travel with the settings export file. The audio values, ranges and measurements are in `voice-settings.md`.
 
 ## Sharing your screen
 
@@ -17,7 +17,7 @@ Witness: `node scripts/ship/screen-share.mjs` and `VP=phone node scripts/ship/sc
 | Low data | 24 kbps mono, 60 ms packets, silence not sent |
 | Max | 510 kbps stereo, constant bitrate, microphone processing off |
 
-Channel changes apply on rejoin; the dialog offers "Rejoin voice now".
+Channel changes apply on rejoin; the page offers "Rejoin voice now".
 
 ## Other audio controls
 
@@ -32,7 +32,7 @@ Camera: device, resolution to 1080p, frame rate, bitrate cap, codec (only those 
 - The Discord bridge carries audio only: no camera, no screen picture. It re-encodes audio at no more than the Discord server voice bitrate (96 kbps unless the server is boosted) in 20 ms packets.
 - Through a room hub your video size, cap and codec shape only your upload to the hub. The hub re-encodes the picture with its own browser's codec and the hub video cap. Your audio is re-encoded at the hub or room policy bitrate.
 - Browsers give no control of Opus complexity. RNNoise has no strength setting: mixing the raw microphone back in would comb-filter it.
-- The browser cannot read the bridge's local health page, so the Discord limits in the dialog are fixed text. Live figures would need the bridge to publish them to the room.
+- The browser cannot read the bridge's local health page, so the Discord limits on the page are fixed text. Live figures would need the bridge to publish them to the room.
 - A viewer's quality request is ignored by a browser running an older version.
 
 ## Witness

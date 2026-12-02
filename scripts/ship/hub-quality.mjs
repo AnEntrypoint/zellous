@@ -1,4 +1,4 @@
-import { startRig, stopRig, bootRoom, closeAll, evalPoll, wait, report, failures } from './voice-room-rig.mjs';
+import { startRig, stopRig, bootRoom, closeAll, evalPoll, wait, report, failures, openVoicePage } from './voice-room-rig.mjs';
 
 await startRig();
 const { peers } = await bootRoom(3);
@@ -72,16 +72,14 @@ try {
   const still = await rq(L);
   report(forged && still.bitrateKbps === 64 && still.source === 'admin', 'a policy forged by a member is ignored (still ' + still.bitrateKbps + ' kbps from ' + still.source + ')');
 
+  await openVoicePage(adminPeer.page);
   const ui = await S(adminPeer, async () => {
-    window.state.voiceSettingsOpen = true; await new Promise((r) => setTimeout(r, 600));
-    [...document.querySelectorAll('.vx-modal button')].find((b) => /^Open$/.test(b.textContent.trim())).click(); await new Promise((r) => setTimeout(r, 900));
     const rows = [...document.querySelectorAll('.vx-adv .vx-stg-row')].map((r) => r.textContent.trim().slice(0, 140));
     return { room: rows.find((t) => /Effective quality/.test(t)), admin: rows.filter((t) => /\(admin\)/.test(t)).length };
   });
   report(/re-encodes everyone at 64 kbps/.test(ui.room || '') && ui.admin >= 3, 'voice settings show the room quality and the admin controls: "' + ui.room + '" (' + ui.admin + ' admin rows)');
+  await openVoicePage(plain.page);
   const uiPlain = await S(plain, async () => {
-    window.state.voiceSettingsOpen = true; await new Promise((r) => setTimeout(r, 600));
-    [...document.querySelectorAll('.vx-modal button')].find((b) => /^Open$/.test(b.textContent.trim())).click(); await new Promise((r) => setTimeout(r, 900));
     return [...document.querySelectorAll('.vx-adv .vx-stg-row')].filter((r) => /\(admin\)/.test(r.textContent)).length;
   });
   report(uiPlain === 0, 'a plain member sees the room quality line but no admin rows (' + uiPlain + ')');

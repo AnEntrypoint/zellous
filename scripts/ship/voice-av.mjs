@@ -1,4 +1,4 @@
-import { startRig, stopRig, bootRoom, closeAll, evalPoll, wait, report, failures, WITNESS_BASE, WORK } from './voice-room-rig.mjs';
+import { startRig, stopRig, bootRoom, closeAll, evalPoll, wait, report, failures, WITNESS_BASE, WORK, closeVoicePage } from './voice-room-rig.mjs';
 
 if (WITNESS_BASE) { console.log('VOICE_AV_NOT_RUN: local rig only'); process.exit(0); }
 const until = async (fn, limit = 20000) => { const t0 = Date.now(); let last; while (Date.now() - t0 < limit) { last = await fn(); if (last && last.ok !== false) return last; await wait(300); } return last && last.ok === false ? last : null; };
@@ -9,8 +9,8 @@ const live = (p) => p.page.evaluate(() => { const t = window.nostrVoice.session(
 const senders = (p) => evalPoll(p.page, async () => { const v = window.nostrVoice.session(); const own = v.cameraStream?.getVideoTracks()[0]; const out = []; for (const [pk, peer] of v.peers) for (const s of peer.pc.getSenders()) { if (!s.track || s.track.kind !== 'video') continue; const q = s.getParameters(); const stats = [...(await s.getStats()).values()]; const rtp = stats.find((x) => x.type === 'outbound-rtp'); const codec = rtp && stats.find((x) => x.id === rtp.codecId); out.push({ to: pk, own: s.track === own, max: q.encodings[0]?.maxBitrate || 0, scale: q.encodings[0]?.scaleResolutionDownBy || 1, degrade: q.degradationPreference || '', codec: codec ? codec.mimeType : '', width: rtp ? rtp.frameWidth || 0 : 0 }); } return out; });
 const received = (p) => evalPoll(p.page, async () => { const v = window.nostrVoice.session(); let width = 0; for (const [, peer] of v.peers) for (const r of peer.pc.getReceivers()) { if (r.track.kind !== 'video') continue; for (const x of (await r.getStats()).values()) if (x.type === 'inbound-rtp' && x.frameWidth) width = Math.max(width, x.frameWidth); } return width; });
 
-const openAdvanced = async (p) => { await p.page.locator('.ds-g3-vctl button[aria-label="voice and video settings"]').click({ timeout: 8000 }); await p.page.locator('.vx-modal .vx-stg-row', { hasText: 'Advanced voice settings' }).first().click(); await p.page.locator('.vx-modal.vx-adv').waitFor({ timeout: 5000 }); };
-const closeAdvanced = async (p) => { await p.page.locator('.vx-adv .vx-modal-foot button', { hasText: 'Done' }).click(); await p.page.locator('.vx-modal[aria-label="Voice settings"] .vx-modal-foot button', { hasText: 'Save' }).click(); await p.page.locator('.vx-modal').waitFor({ state: 'detached', timeout: 5000 }); };
+const openAdvanced = async (p) => { await p.page.locator('.ds-g3-vctl button[aria-label="voice and video settings"]').click({ timeout: 8000 }); await p.page.locator('.vx-page').waitFor({ timeout: 5000 }); };
+const closeAdvanced = (p) => closeVoicePage(p.page);
 const pick = (p, label, value) => p.page.locator('.vx-adv select[aria-label="' + label + '"]').selectOption(value);
 const slide = (p, label, value) => p.page.locator('.vx-adv input[type=range][aria-label="' + label + '"]').fill(value);
 const inDialog = async (p, fn) => { await openAdvanced(p); await fn(); await closeAdvanced(p); };
@@ -32,7 +32,7 @@ try {
   report(offered.includes('VP9') && offered.includes('VP8'), 'av: the codec list holds what this browser can send (' + offered.join(', ') + ')');
   await pick(A, 'Video codec', 'VP9');
   const text = await A.page.locator('.vx-adv').innerText();
-  report(/Discord receives no camera or screen video/.test(text) && /Discord gets audio only/.test(text) && /hub re-encodes the picture/.test(text), 'av: the dialog says what the hub and the Discord bridge do not forward');
+  report(/Discord receives no camera or screen video/.test(text) && /Discord gets audio only/.test(text) && /hub re-encodes the picture/.test(text), 'av: the page says what the hub and the Discord bridge do not forward');
   await A.page.locator('.vx-adv button', { hasText: 'Preview camera' }).click();
   await check('the preview shows the camera at the chosen size before going live', () => A.page.evaluate(() => { const v = document.querySelector('video.vx-adv-preview'); const t = v && v.srcObject && v.srcObject.getVideoTracks()[0]; if (!t) return null; const s = t.getSettings(); window.__preview = t; return { ok: s.width === 1280 && s.height === 720 && Math.round(s.frameRate) === 15 && v.classList.contains('mirror') && !window.nostrVoice.session().cameraStream, got: s.width + 'x' + s.height + '@' + Math.round(s.frameRate) + ' mirrored=' + v.classList.contains('mirror') }; }));
   await pick(A, 'Camera resolution', '360');
@@ -40,7 +40,7 @@ try {
   await pick(A, 'Camera resolution', '720');
   await A.page.screenshot({ path: (process.env.SHOT_DIR || WORK) + '/av-camera.png' }).catch(() => {});
   await closeAdvanced(A);
-  await check('closing the dialog stops the preview camera', () => A.page.evaluate(() => ({ ok: window.__preview.readyState === 'ended', got: window.__preview.readyState })));
+  await check('closing the page stops the preview camera', () => A.page.evaluate(() => ({ ok: window.__preview.readyState === 'ended', got: window.__preview.readyState })));
 
   await A.page.locator('button[aria-label="turn camera on"]').click();
   await check('the live camera track has the chosen size and rate', async () => { const t = await live(A); return t && { ok: t.width === 1280 && t.height === 720 && t.fps === 15, got: t.width + 'x' + t.height + '@' + t.fps }; });
@@ -93,7 +93,7 @@ try {
   await inDialog(A, () => A.page.locator('.vx-adv button', { hasText: 'Play test sound' }).click());
   await check('the speaker test plays one local tone and closes', () => A.page.evaluate(() => ({ ok: window.__tones.length === 1 && window.__tones[0].o.frequency.value === 440 && window.__tones[0].ctx.state === 'closed', got: window.__tones.length + ' tone, ' + (window.__tones[0] && window.__tones[0].ctx.state) })));
 
-  const testClip = async (gain) => { await evalPoll(A.page, (g) => window.nostrVoice.settings.set({ inputGain: g }), gain); await A.page.locator('.ds-g3-vctl button[aria-label="voice and video settings"]').click(); await A.page.locator('.vx-modal button', { hasText: 'Test microphone' }).click(); await wait(2500); const shown = await A.page.evaluate(() => { const e = document.querySelector('[data-mic-clip]'); return !!e && !e.hidden; }); await A.page.locator('.vx-modal button', { hasText: 'Stop test' }).click(); await A.page.locator('.vx-modal .vx-modal-foot button', { hasText: 'Save' }).click(); return shown; };
+  const testClip = async (gain) => { await evalPoll(A.page, (g) => window.nostrVoice.settings.set({ inputGain: g }), gain); await openAdvanced(A); await A.page.locator('.vx-page button', { hasText: 'Test microphone' }).click(); await wait(2500); const shown = await A.page.evaluate(() => { const e = document.querySelector('[data-mic-clip]'); return !!e && !e.hidden; }); await A.page.locator('.vx-page button', { hasText: 'Stop test' }).click(); await closeAdvanced(A); return shown; };
   const quiet = await testClip(1); const loud = await testClip(4);
   report(!quiet && loud, 'av: the microphone test warns of clipping only when the gain clips (gain 1: ' + quiet + ', gain 4: ' + loud + ')');
   await evalPoll(A.page, () => window.nostrVoice.settings.set({ inputGain: 1 }));
