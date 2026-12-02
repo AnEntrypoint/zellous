@@ -1,63 +1,25 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { startRig, stopRig, spawnPeer, chromium, PORT, RELAY_PORT, WORK, WebSocketServer, EphemeralRelay, relay, wsInit, evalPoll, wait, closeAll, WITNESS_BASE } from './voice-room-rig.mjs';
+import { startRig, stopRig, spawnPeer, PORT, RELAY_PORT, WORK, WebSocketServer, EphemeralRelay, relay, evalPoll, wait, closeAll, WITNESS_BASE } from './voice-room-rig.mjs';
+import { openJourney, silentWav, PHONE } from './dogfood-rig.mjs';
 import { startBlossom } from './blossom-local.mjs';
 
 if (WITNESS_BASE) { console.log('DOGFOOD_NOT_RUN: local rig only (it drops its relay and plays room sounds)'); process.exit(0); }
 const OUT = process.env.SHOT_DIR || path.join(WORK, 'shots');
-fs.mkdirSync(OUT, { recursive: true });
-const PHONE = process.env.VP === 'phone';
-const SLOW_MS = 300;
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP8z8DwnwEOAA0RAgGfwTF1AAAAAElFTkSuQmCC', 'base64');
 const pic = path.join(WORK, 'pixel.png'); fs.writeFileSync(pic, PNG);
-const silence = path.join(WORK, 'dogfood-silence.wav');
-const wav = Buffer.alloc(44 + 96000); wav.write('RIFF', 0); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(48000, 24); wav.writeUInt32LE(96000, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(96000, 40); fs.writeFileSync(silence, wav);
+const silence = silentWav(path.join(WORK, 'dogfood-silence.wav'));
 
 const BLOSSOM_PORT = Number(process.env.BLOSSOM_PORT || 7790);
 await startRig();
 const blossom = startBlossom(BLOSSOM_PORT);
 const B = await spawnPeer('B', { silent: true });
-const context = await chromium.launchPersistentContext(path.join(WORK, 'user'), {
-  executablePath: process.env.CHROME_EXE || undefined,
-  args: ['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + silence],
-  permissions: ['microphone'],
-  ...(PHONE ? { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true } : { viewport: { width: 1440, height: 900 } }),
-});
-const page = context.pages()[0] || await context.newPage();
-const errors = [];
-page.on('pageerror', (e) => errors.push('pageerror ' + e.message));
-page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 160)); });
-await page.addInitScript(wsInit, RELAY_PORT);
-await page.addInitScript(() => { window.__shift = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__shift += e.value; }).observe({ type: 'layout-shift', buffered: true }); });
-
-const results = [];
-let n = 0;
+const { context, page, step, act, composer, openRail, channel, closeAny, summary } = await openJourney({ out: OUT, silence });
 let complete = false;
-const step = async (name, fn) => {
-  const t0 = Date.now();
-  const shift0 = await page.evaluate(() => window.__shift).catch(() => 0);
-  let ok = true; let note = '';
-  try { note = (await fn()) || ''; } catch (e) { ok = false; note = e.message.split('\n')[0].slice(0, e.long ? 2000 : 200); }
-  const ms = Date.now() - t0;
-  if (!ok) { await page.screenshot({ path: path.join(OUT, 'fail-' + (n + 1) + '.png') }).catch(() => {}); }
-  await wait(350);
-  const seen = await page.evaluate(() => ({ shift: window.__shift, toast: document.getElementById('uiToast')?.textContent.slice(0, 140) || '', wide: document.documentElement.scrollWidth - window.innerWidth })).catch(() => ({ shift: shift0, toast: '', wide: 0 }));
-  const file = String(++n).padStart(2, '0') + '-' + name.replace(/[^a-z0-9]+/gi, '-') + '.png';
-  await page.screenshot({ path: path.join(OUT, file) }).catch(() => {});
-  const row = { n, name, ok, ms, shift: Number((seen.shift - shift0).toFixed(3)), toast: seen.toast, wide: seen.wide, note, errors: errors.splice(0) };
-  results.push(row);
-  console.log('STEP ' + JSON.stringify(row));
-  if (!ok) for (let i = 0; i < 3; i++) await page.keyboard.press('Escape').catch(() => {});
-};
-const act = async (locator) => (PHONE ? locator.tap({ timeout: 6000 }) : locator.click({ timeout: 6000 }));
 const row = (text) => page.locator('.ds-g3-msg', { has: page.locator('.ds-g3-tx', { hasText: text }) }).last();
 const seenBy = (p, text, ms = 15000) => p.waitForFunction((t) => [...document.querySelectorAll('.ds-g3-msg')].some((m) => m.textContent.includes(t)), text, { timeout: ms });
-const composer = () => page.locator('.ds-g3-comp textarea');
 const send = async (text) => { await composer().fill(text); await composer().press('Enter'); };
-const openRail = async () => { if (PHONE && !(await page.locator('.ca-rail.open').count())) await act(page.locator('.ds-g3-burger').first()); };
-const channel = async (name) => { await openRail(); await act(page.locator('.ca-rail-channels a', { hasText: name }).first()); await wait(600); };
 const rowMenu = async (text) => { if (PHONE) { const box = await row(text).locator('.ds-g3-tx').boundingBox(); const cdp = await context.newCDPSession(page); await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + 10, y: box.y + box.height / 2 }] }); await wait(700); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await wait(400); } else await row(text).hover(); };
-const closeAny = async () => { for (let i = 0; i < 3; i++) { await page.keyboard.press('Escape'); await wait(150); } };
 
 let sid;
 try {
@@ -129,8 +91,6 @@ try {
   await step('relay returns', async () => { back = new EphemeralRelay({ WebSocketServer, port: RELAY_PORT }); await row('relay was down').locator('.ds-g3-sendst').waitFor({ state: 'detached', timeout: 45000 }); return (await row('relay was down').innerText()).replace(/\n+/g, ' | '); });
   await step('offline message reaches the friend', async () => { await B.page.evaluate(() => window.ui.actions.switchChannel(window.state.channels.find((c) => c.name === 'general'))); await seenBy(B.page, 'relay was down', 20000); });
   if (back) await back.close();
-  const slow = results.filter((r) => r.ms > 2000).map((r) => r.name + ' ' + r.ms + 'ms');
   complete = true;
-  console.log('DOGFOOD ' + (PHONE ? 'phone' : 'desktop') + ' steps=' + results.length + ' failed=' + results.filter((r) => !r.ok).length + ' slow=' + JSON.stringify(slow) + ' shots=' + OUT);
 } finally { await context.close().catch(() => {}); await closeAll([B]); blossom.close(); stopRig(); }
-process.exit(complete && results.every((r) => r.ok) ? 0 : 1);
+process.exit(summary('DOGFOOD', complete));
