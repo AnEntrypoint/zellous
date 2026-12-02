@@ -78,6 +78,7 @@ export function buildVoice({ v, S, call }) {
     snapshot: () => { const speakingKeys = String(v('voiceSpeaking', '')).split('|'); return ({
       voiceConnected: v('voiceConnected', false),
       voiceChannelName: v('voiceChannelName', ''),
+      voiceActivated: v('vadEnabled', false),
       voiceConnectionState: v('voiceConnectionState', 'connected'),
       cameraOn: v('voiceParticipants', []).some(p => p.isLocal && p.hasVideo),
       voiceParticipants: (v('voiceSettingsVersion', 0), v('voiceParticipants', [])).map(p => ({ ...p, ...peerView(p), videoKey: p.hasVideo && (v('voiceVideos', {}) || {})[p.key] ? p.key : null, speaking: speakingKeys.includes(p.key), muted: !!p.isMuted, color: (window.__zellous.helpers.getAvatarColor && window.__zellous.helpers.getAvatarColor(p.isLocal ? (window.state.userId || window.state.nostrPubkey) : p.identity)) || 'var(--accent)' })),
