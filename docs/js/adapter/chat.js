@@ -173,7 +173,7 @@ export function buildChat({ v, S, call }) {
         if (held.has(id)) return;
         held.set(id, setTimeout(() => publishDelete(id), UNDO_MS));
         heldChanged();
-        window.ui.showToast('Message deleted', UNDO_MS, 'info', 'Relays may keep copies. Shift+delete skips this wait.', { label: 'Undo', onClick: () => undoDelete(id) });
+        window.ui.showToast('Message deleted', UNDO_MS, 'info', window.matchMedia && window.matchMedia('(hover: none)').matches ? 'Relays may keep copies.' : 'Relays may keep copies. Shift+delete skips this wait.', { label: 'Undo', onClick: () => undoDelete(id) });
       }),
       loadOlder: () => call(() => window.chat.loadOlder()),
       pickMention: (person) => call(() => {
