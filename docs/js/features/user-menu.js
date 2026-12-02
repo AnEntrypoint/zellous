@@ -1,4 +1,5 @@
 import { reportFailure } from '../failure.js';
+import { trait } from '../modules/registry.js';
 
 const PUBKEY = /^[0-9a-f]{64}$/;
 const MINUTE = 1;
@@ -6,6 +7,7 @@ const TIMEOUTS = [['10 minutes', 10 * MINUTE], ['1 hour', 60], ['1 day', 1440], 
 const ROLES = [['admin', 'Admin'], ['moderator', 'Moderator'], ['member', 'Member']];
 const GUEST_NOTE = 'Discord people reach this room mixed into one bridge connection, so they cannot be muted or turned down one by one.';
 const ENFORCED = 'Zellous apps enforce this. Relays do not block anyone.';
+const REASONS = [['spam', 'Spam'], ['impersonation', 'Impersonation'], ['illegal', 'Illegal content'], ['nudity', 'Nudity'], ['profanity', 'Abuse or hate'], ['malware', 'Malware or scam'], ['other', 'Something else']];
 
 const toast = (text, kind = 'info') => window.ui.showToast(text, 3000, kind);
 const run = (what, fn) => async () => { try { await fn(); } catch (e) { reportFailure(what, e); window.ui.showToast(what + ': ' + (e && e.message || 'unknown error'), 5000, 'error'); } };
@@ -51,6 +53,23 @@ const inviteItems = (id, deps) => {
   }));
 };
 
+export const reportItems = (id, name, about) => [
+  { note: 'A report is public and signed with your key. Nothing is removed by it.' },
+  ...REASONS.map(([reason, label]) => ({ label, onSelect: confirmThen('Could not send the report', { title: 'Report ' + name + ' for ' + label.toLowerCase() + '?', message: 'It is published to your relays under your key, where anyone can read it. It hides and removes nothing; use Block for that.', confirmLabel: 'Report' }, async () => { await window.nostrMutes.report(id, reason, about); toast('Report sent'); }) })),
+];
+
+const voiceModItems = (serverId, id, name, inVoice) => {
+  const bans = window.nostrBans;
+  const flag = (key) => ({ checked: () => !!bans.voiceMod(serverId, id)?.[key], keepOpen: true, onSelect: run('Could not change it', () => bans.setVoiceMod(serverId, id, { [key]: !bans.voiceMod(serverId, id)?.[key] })) });
+  const rooms = (window.state.channels || []).filter((c) => trait(c.type, 'voice') && c.name !== window.state.voiceChannelName);
+  return [
+    { label: 'Server mute', ...flag('mute') },
+    { label: 'Server deafen', ...flag('deaf') },
+    inVoice && rooms.length && { label: 'Move to channel', items: rooms.map((c) => ({ label: c.name, onSelect: run('Could not move them', async () => { await bans.setVoiceMod(serverId, id, { moveTo: c.name }); toast('Moving ' + name + ' to ' + c.name); }) })) },
+    inVoice && { label: 'Disconnect from voice', danger: true, onSelect: confirmThen('Could not disconnect them', { title: 'Disconnect ' + name + ' from voice?', message: 'They can join again.', confirmLabel: 'Disconnect' }, () => bans.kickFromVoice(serverId, id)) },
+  ];
+};
+
 const moderationItems = (id, name, inVoice) => {
   const state = window.state;
   const serverId = state.currentServerId;
@@ -67,7 +86,7 @@ const moderationItems = (id, name, inVoice) => {
     { label: 'Roles', items: [
       ...ROLES.filter(([role]) => role !== 'admin' || owner).map(([role, label]) => ({ label, checked: theirs === role, onSelect: run('Could not change the role', async () => { await roles.setRole(serverId, id, role); toast(name + ' is now ' + label.toLowerCase()); }) })),
     ] },
-    inVoice && { label: 'Disconnect from voice', danger: true, onSelect: confirmThen('Could not disconnect them', { title: 'Disconnect ' + name + ' from voice?', confirmLabel: 'Disconnect' }, () => bans.kickFromVoice(serverId, id)) },
+    ...voiceModItems(serverId, id, name, inVoice).filter(Boolean),
     { label: 'Timeout', items: [
       ...TIMEOUTS.map(([label, minutes]) => ({ label, danger: true, onSelect: confirmThen('Could not time them out', { title: 'Timeout ' + name + ' for ' + label + '?', message: 'Their messages and voice are blocked until it ends. ' + ENFORCED, confirmLabel: 'Timeout' }, async () => { await bans.timeout(serverId, id, minutes); toast(name + ' is timed out for ' + label); }) })),
       timedOut && { label: 'Remove timeout', onSelect: run('Could not remove the timeout', async () => { await bans.clearTimeout(serverId, id); toast('Timeout removed'); }) },
@@ -108,6 +127,7 @@ export function userMenuItems(ref, extra, deps) {
     !self && known && mutes && { label: mutes.isMuted(id) ? 'Unblock' : 'Block', danger: !mutes.isMuted(id), onSelect: mutes.isMuted(id)
       ? run('Could not unblock them', async () => { await mutes.unmute(id); toast(ref.name + ' is unblocked'); })
       : confirmThen('Could not block them', { title: 'Block ' + ref.name + '?', message: 'Their messages are hidden for you. The block list is saved to your account.', confirmLabel: 'Block' }, async () => { await mutes.mute(id); toast(ref.name + ' is blocked'); }) },
+    !self && known && mutes && { label: 'Report', items: reportItems(id, ref.name, { serverId: state.homeMode ? '' : state.currentServerId || '' }) },
     ...(!self && known ? moderationItems(id, ref.name, !!peer) : []),
   ]);
 }

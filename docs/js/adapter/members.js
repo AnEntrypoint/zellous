@@ -2,7 +2,7 @@ import { trait } from '../modules/registry.js';
 import { levelFor, statsFor } from '../features/xp.js';
 import { noteFor, saveNote } from '../features/profile-notes.js';
 import { reportFailure } from '../failure.js';
-import { userMenuItems } from '../features/user-menu.js';
+import { userMenuItems, reportItems } from '../features/user-menu.js';
 
 const PUBKEY = /^[0-9a-f]{64}$/;
 const npubOf = (id) => (PUBKEY.test(id || '') ? window.__zellous.wireweave.auth.npubEncode(id) : '');
@@ -29,6 +29,7 @@ export function buildMembers({ v, S, call }) {
       toggleMembers: () => call(() => window.ui.actions.toggleMembers()),
       saveProfileNote: (id, text) => call(() => { saveNote(id, text); window.state.noteVersion = (window.state.noteVersion || 0) + 1; }),
       copyNpub: (id) => call(() => navigator.clipboard.writeText(npubOf(id)).then(() => window.ui.showToast('Public key copied', 2500, 'info'), (e) => reportFailure('Could not copy the public key', e))),
+      reportMessage: (author, eventId, name, x, y) => call(() => window.__zellous.overlays.contextMenu.show(reportItems(author, name, { eventId, serverId: window.state.currentServerId || '' }), x, y, 'Report this message')),
       userMenu: (ref, x, y, extra) => call(() => window.__zellous.overlays.contextMenu.show(userMenuItems(ref, extra || {}, deps), x, y, ref.name)),
     },
   };

@@ -1,3 +1,4 @@
+import { trait } from '../modules/registry.js';
 import { LEVEL_METER_CEILING, SPEAKING_MIN_MS, AUDIO_GESTURE_EVENTS } from '../voice-constants.js';
 import { playCue } from '../features/voice-cues.js';
 import { installDeviceWatch } from '../features/device-watch.js';
@@ -18,12 +19,13 @@ export function installVoice(ww) {
   const chat = ww.chat;
   let voice = null;
   let refreshParticipants = () => {};
+  const silenced = (pubkey) => (voice ? voice.peerSilenced(pubkey) : !!state.voiceDeafened);
   const applyOutputSettings = () => {
     configureOutput({ sinkId: state.outputDeviceId || null });
     const vol = typeof state.masterVolume === 'number' ? state.masterVolume : 1.0;
     document.querySelectorAll('audio[data-voice-peer]').forEach((el) => {
-      el.muted = !!state.voiceDeafened;
-      setElementGain(el, duckedVolume(el.dataset.voicePeer, vol));
+      el.muted = silenced(el.dataset.voicePeer);
+      setElementGain(el, el.muted ? 0 : duckedVolume(el.dataset.voicePeer, vol));
       if (state.outputDeviceId && el.setSinkId) el.setSinkId(state.outputDeviceId).catch((e) => reportFailure('Could not switch the speaker', e));
     });
   };
@@ -59,9 +61,9 @@ export function installVoice(ww) {
           const el = new Audio();
           el.autoplay = true;
           el.playsInline = true;
-          el.muted = !!state.voiceDeafened;
+          el.muted = silenced(peerPubkey);
           el.dataset.voicePeer = peerPubkey;
-          setElementGain(el, duckedVolume(peerPubkey, typeof state.masterVolume === 'number' ? state.masterVolume : 1.0));
+          setElementGain(el, el.muted ? 0 : duckedVolume(peerPubkey, typeof state.masterVolume === 'number' ? state.masterVolume : 1.0));
           el.dataset.underruns = '0';
           el.addEventListener('waiting', () => { el.dataset.underruns = String(Number(el.dataset.underruns) + 1); });
           document.body.appendChild(el);
@@ -150,6 +152,12 @@ export function installVoice(ww) {
     voice.addEventListener('media-warning', (e) => { const message = e.detail.message; if (message.startsWith(LISTEN_ONLY_PREFIX)) state.voiceListenOnly = true; window.ui?.showToast?.(message, 4500, 'error'); });
     voice.addEventListener('disconnected', () => { incomingVideo.clear(); state.voiceHubLine = ''; lastStructure = ''; speakingPending = ''; if (speakingTimer) { clearTimeout(speakingTimer); speakingTimer = null; } state.voiceListenOnly = false; state.voiceChannelName = ''; state.voiceParticipants = []; state.voiceSpeaking = ''; state.voiceDeafened = false; state.micMuted = false; pruneVoiceMedia(null); });
     voice.addEventListener('mic', (e) => { state.micMuted = !!e.detail.muted; });
+    voice.addEventListener('playback', applyOutputSettings);
+    const said = (text) => window.ui?.showToast?.(text, 5000, 'error');
+    voice.addEventListener('server-voice', (e) => { const { mute, deaf } = e.detail; said(mute && deaf ? 'A moderator muted and deafened you' : mute ? 'A moderator muted you' : deaf ? 'A moderator deafened you' : 'A moderator lifted your server mute and deafen. Unmute when you are ready.'); });
+    voice.addEventListener('server-mute-block', () => said('A moderator muted you, so your microphone stays off'));
+    voice.addEventListener('removed', (e) => said(e.detail.reason === 'kick' ? 'A moderator disconnected you from voice. You can join again.' : e.detail.reason === 'ban' ? 'You are banned from this server, so voice is closed' : 'You are timed out in this server, so voice is closed'));
+    voice.addEventListener('moved', (e) => { const name = e.detail.channel; const ch = (state.channels || []).find((c) => c.name === name && trait(c.type, 'voice')); if (!ch) return; window.ui?.showToast?.('A moderator moved you to ' + name, 4000, 'info'); window.ui.actions.switchChannel(ch); });
     let linkTimer = null;
     const stopLinks = () => { clearInterval(linkTimer); linkTimer = null; state.voiceLinks = null; };
     const readLinks = () => voice.linkStats().then((r) => {

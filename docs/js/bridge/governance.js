@@ -22,6 +22,8 @@ export function installGovernance(ww) {
     timeout: (sid, pk, m) => bans.timeout(sid, pk, m),
     unban: (sid, pk) => bans.unban(sid, pk),
     clearTimeout: (sid, pk) => bans.clearTimeout(sid, pk),
+    voiceMod: (sid, pk) => bans.voiceMod(sid, pk),
+    setVoiceMod: (sid, pk, patch) => bans.setVoiceMod(sid, pk, patch),
     kickFromVoice: (sid, pk) => bans.kickFromVoice(sid, pk)
   };
 
@@ -35,6 +37,7 @@ export function installGovernance(ww) {
     isMuted: (pk) => mutes.isMuted(pk),
     list: () => mutes.list(),
     mute: (pk) => mutes.mute(pk),
+    report: (pk, reason, about) => mutes.report(pk, reason, about),
     unmute: (pk) => mutes.unmute(pk)
   };
 
