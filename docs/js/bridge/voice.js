@@ -1,4 +1,6 @@
-import { LEVEL_METER_CEILING, SPEAKING_MIN_MS, BLOOP_UP_HZ, BLOOP_RAMP_S, BLOOP_ATTACK_S, BLOOP_LENGTH_S, BLOOP_PEAK_GAIN, BLOOP_FLOOR_GAIN, AUDIO_GESTURE_EVENTS } from '../voice-constants.js';
+import { LEVEL_METER_CEILING, SPEAKING_MIN_MS, AUDIO_GESTURE_EVENTS } from '../voice-constants.js';
+import { playCue } from '../features/voice-cues.js';
+import { installDeviceWatch } from '../features/device-watch.js';
 import { reportFailure } from '../failure.js';
 import { duckedVolume } from '../features/soundboard-listen.js';
 import { setElementGain, outputInfo, configureOutput } from '../features/output-bus.js';
@@ -7,25 +9,8 @@ import { rnnoiseFactory } from '../features/rnnoise-factory.js';
 
 const LISTEN_ONLY_PREFIX = 'joined listen-only';
 
-let bloopCtx = null;
-const playBloop = (up) => {
-  if (typeof AudioContext === 'undefined') return;
-  bloopCtx = bloopCtx || new AudioContext();
-  if (bloopCtx.state === 'suspended') bloopCtx.resume().catch((e) => reportFailure('Voice join sound could not start', e));
-  const t = bloopCtx.currentTime;
-  const [from, to] = up ? BLOOP_UP_HZ : [...BLOOP_UP_HZ].reverse();
-  const osc = bloopCtx.createOscillator();
-  const gain = bloopCtx.createGain();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(from, t);
-  osc.frequency.exponentialRampToValueAtTime(to, t + BLOOP_RAMP_S);
-  gain.gain.setValueAtTime(BLOOP_FLOOR_GAIN, t);
-  gain.gain.exponentialRampToValueAtTime(BLOOP_PEAK_GAIN, t + BLOOP_ATTACK_S);
-  gain.gain.exponentialRampToValueAtTime(BLOOP_FLOOR_GAIN, t + BLOOP_LENGTH_S);
-  osc.connect(gain).connect(bloopCtx.destination);
-  osc.start(t);
-  osc.stop(t + BLOOP_LENGTH_S + 0.01);
-};
+const LINK_POLL_MS = 3000;
+const rounded = (l) => (l ? { level: l.level, rttMs: l.rttMs == null ? null : Math.round(l.rttMs / 5) * 5, lossPct: Math.round(l.lossPct || 0), viaHub: !!l.viaHub } : null);
 
 export function installVoice(ww) {
   const a = ww.auth;
@@ -103,7 +88,7 @@ export function installVoice(ww) {
     refreshParticipants = () => { const list = voice.getParticipants(); applyParticipants(list); publishSpeaking(list); };
     voice.addEventListener('state', (e) => { state.voiceConnectionState = e.detail.value === 'connected' ? 'connected' : e.detail.value === 'idle' ? 'disconnected' : e.detail.value; state.voiceConnected = e.detail.value === 'connected'; });
     let lastStructure = '';
-    const structureOf = (list) => JSON.stringify(list.map((p) => [p.key, p.identity, !!p.isMuted, !!p.isLocal, !!p.hasVideo, p.connectionQuality]));
+    const structureOf = (list) => JSON.stringify(list.map((p) => [p.key, p.identity, !!p.isMuted, !!p.isLocal, !!p.hasVideo, p.connectionQuality, p.pubkey]));
     const applyParticipants = (list) => {
       const key = structureOf(list);
       if (key === lastStructure) return false;
@@ -133,9 +118,9 @@ export function installVoice(ww) {
       publishSpeaking(list);
       if (!applyParticipants(list)) return;
       const nowIds = list.map((p) => p.identity);
-      if (state.pref_vcsounds && prevIds.size > 0) {
-        if (nowIds.some((id) => !prevIds.has(id))) playBloop(true);
-        else if ([...prevIds].some((id) => !nowIds.includes(id))) playBloop(false);
+      if (prevIds.size > 0) {
+        if (nowIds.some((id) => !prevIds.has(id))) playCue('join');
+        else if ([...prevIds].some((id) => !nowIds.includes(id))) playCue('leave');
       }
       pruneVoiceMedia(new Set([...voice.remoteKeys(), ...list.flatMap((p) => [p.identity, p.key])]));
       const sharing = new Set(list.filter((p) => p.hasVideo).map((p) => p.key));
@@ -160,8 +145,33 @@ export function installVoice(ww) {
     voice.addEventListener('media-warning', (e) => { const message = e.detail.message; if (message.startsWith(LISTEN_ONLY_PREFIX)) state.voiceListenOnly = true; window.ui?.showToast?.(message, 4500, 'error'); });
     voice.addEventListener('disconnected', () => { state.voiceHubLine = ''; lastStructure = ''; speakingPending = ''; if (speakingTimer) { clearTimeout(speakingTimer); speakingTimer = null; } state.voiceListenOnly = false; state.voiceChannelName = ''; state.voiceParticipants = []; state.voiceSpeaking = ''; state.voiceDeafened = false; state.micMuted = false; pruneVoiceMedia(null); });
     voice.addEventListener('mic', (e) => { state.micMuted = !!e.detail.muted; });
+    let linkTimer = null;
+    const stopLinks = () => { clearInterval(linkTimer); linkTimer = null; state.voiceLinks = null; };
+    const readLinks = () => voice.linkStats().then((r) => {
+      if (!linkTimer) return;
+      const next = { own: rounded(r.own), links: Object.fromEntries(Object.entries(r.links).map(([pk, l]) => [pk, rounded(l)])) };
+      if (JSON.stringify(next) !== JSON.stringify(state.voiceLinks)) state.voiceLinks = next;
+    }).catch((e) => reportFailure('Could not read the voice connection quality', e));
+    voice.addEventListener('connected', () => { stopLinks(); linkTimer = setInterval(readLinks, LINK_POLL_MS); devices.refresh(); });
+    voice.addEventListener('disconnected', stopLinks);
     return voice;
   };
+
+  const activeInput = () => { const t = voice && voice.localStream && voice.localStream.getAudioTracks()[0]; return t ? t.getSettings().deviceId || null : null; };
+  const switchInput = (id) => ensureVoice().switchInput(id).catch((e) => { reportFailure('Could not switch the microphone', e); window.ui?.showToast?.('Could not switch the microphone: ' + (e && e.message || 'unknown error'), 5000, 'error'); });
+  const devices = installDeviceWatch({
+    activeInput,
+    onList: (all) => {
+      const named = (kind, fallback) => { const found = all.filter((d) => d.kind === kind).map((d) => ({ value: d.deviceId, label: d.label || fallback })); return found.length ? found : [{ value: '', label: 'System default' }]; };
+      state.inputDevices = named('audioinput', 'Microphone');
+      state.outputDevices = named('audiooutput', 'Speaker');
+    },
+    onLost: ({ kind, noun, label }) => {
+      window.ui?.showToast?.(label + ' was disconnected. Switched to the default ' + noun + '.', 6000, 'info');
+      if (kind === 'audioinput') { state.inputDeviceId = null; if (voice) switchInput(null); }
+      else { state.outputDeviceId = null; configureOutput({ sinkId: null }); document.querySelectorAll('audio[data-voice-peer]').forEach((el) => { if (el.setSinkId) el.setSinkId('').catch((e) => reportFailure('Could not switch the speaker', e)); }); }
+    },
+  });
 
   const voiceAPI = {
     get _participants() { return ensureVoice().participants; },
@@ -188,14 +198,15 @@ export function installVoice(ww) {
     canChangeRoomQuality() { return !!voice && !!voice.roomId && ww.voiceQuality.mayChangeQuality(ww.roles, voice.serverId, a.pubkey); },
     publishRoomQuality(policy) { return ensureVoice().publishRoomQuality(policy); },
     async disconnect() { if (voice) await voice.disconnect(); },
-    toggleMic() { const v = ensureVoice(); v.toggleMic(); state.micMuted = !!v.muted; },
+    toggleMic() { const v = ensureVoice(); v.toggleMic(); state.micMuted = !!v.muted; if (v.roomId) playCue(v.muted ? 'mute' : 'unmute'); },
+    switchInput,
     setMuted(want) { const v = ensureVoice(); v.setMuted(!!want); state.micMuted = !!v.muted; },
     setScreen(on) { const v = ensureVoice(); return v.setScreen(!!on).then(() => setVoiceVideo('local', v.cameraStream || null)); },
     setCamera(on) { const v = ensureVoice(); return v.setCamera(!!on).then(() => setVoiceVideo('local', v.cameraStream || null)); },
     requestTransmit() { const v = ensureVoice(); const live = v.requestTransmit(); state.micMuted = !!v.muted; return live; },
     releaseTransmit() { const v = ensureVoice(); v.releaseTransmit(); state.micMuted = !!v.muted; },
     anyRemoteSpeaking() { return voice ? voice.anyRemoteSpeaking() : false; },
-    toggleDeafen() { ensureVoice().toggleDeafen(); state.voiceDeafened = voice.deafened; applyOutputSettings(); },
+    toggleDeafen() { ensureVoice().toggleDeafen(); state.voiceDeafened = voice.deafened; applyOutputSettings(); if (voice.roomId) playCue(voice.deafened ? 'deafen' : 'undeafen'); },
     updateParticipants() { if (voice) refreshParticipants(); },
     isDataChannelReady: () => { if (!voice) return false; for (const [, p] of voice.peers) if (p.dc?.readyState === 'open') return true; return false; },
     updateVoiceGrid() { voiceAPI.updateParticipants(); },

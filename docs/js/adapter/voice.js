@@ -1,6 +1,10 @@
 import { trait } from '../modules/registry.js';
 import { LEVEL_METER_CEILING } from '../voice-constants.js';
 import { reportFailure } from '../failure.js';
+import { startMicTest, stopMicTest, setMicLoopback } from '../features/mic-test.js';
+
+const LEVEL_WORDS = { good: 'Good connection', fair: 'Fair connection', poor: 'Poor connection', unknown: 'Measuring connection' };
+const linkView = (l) => (l ? { level: l.level, text: l.rttMs == null ? LEVEL_WORDS.unknown : LEVEL_WORDS[l.level] + ' · ' + l.rttMs + ' ms · ' + l.lossPct + '% loss' + (l.viaHub ? ' (through the hub)' : '') } : null);
 
 const PATCH_SIGNALS = { inputId: 'inputDeviceId', outputId: 'outputDeviceId', vadThreshold: 'vadThreshold', rnnoise: 'rnnoiseEnabled', autoGain: 'autoGainEnabled', forceTurn: 'forceTurnEnabled', bitrate: 'voiceBitrate', volume: 'masterVolume' };
 const PERSISTED_PATCH_KEYS = ['forceTurn'];
@@ -41,7 +45,24 @@ export function buildVoice({ v, S, call }) {
     if (Object.keys(mapped).length) st.set(mapped);
     if ('forceTurn' in patch && lk.setForceRelay) lk.setForceRelay(!!patch.forceTurn);
     if ('outputId' in patch && lk.applyOutputSettings) lk.applyOutputSettings();
-    if ('inputId' in patch) { lk.setAudioConstraints({ deviceId: v('inputDeviceId', null) }); st.loadProfileFor(st.deviceKey()); }
+    if ('inputId' in patch) { lk.switchInput(v('inputDeviceId', null)); st.loadProfileFor(st.deviceKey()); if (v('micTest', null)) beginMicTest(v('micTest', null).loopback); }
+  };
+  const endMicTest = () => { stopMicTest(); if (S.micTest) S.micTest.value = null; };
+  const beginMicTest = (loopback) => {
+    const st = window.nostrVoice.settings.get();
+    const id = v('inputDeviceId', null);
+    if (S.micTest) S.micTest.value = { loopback };
+    return startMicTest({
+      loopback, sinkId: v('outputDeviceId', null),
+      constraints: { echoCancellation: st.echoCancellation, noiseSuppression: st.noiseSuppression === 'browser', autoGainControl: st.autoGain, ...(id ? { deviceId: { exact: id } } : {}) },
+    }).catch((e) => { endMicTest(); window.ui.showToast('Could not open the microphone: ' + (e && e.message || 'unknown error'), 5000, 'error'); });
+  };
+  window.addEventListener('pagehide', stopMicTest);
+  const peerView = (p) => {
+    const lk = window.nostrVoice;
+    const links = v('voiceLinks', null);
+    if (p.isLocal || !p.pubkey || !lk || !lk.settings) return {};
+    return { volume: lk.settings.peerVolume(p.pubkey), localMuted: lk.settings.peerMuted(p.pubkey), link: linkView(links && links.links[p.pubkey]) };
   };
   const advancedSnapshot = () => {
     const lk = window.nostrVoice;
@@ -49,7 +70,7 @@ export function buildVoice({ v, S, call }) {
     const st = lk.settings;
     void v('voiceSettingsVersion', 0);
     const key = st.deviceKey();
-    const peers = v('voiceParticipants', []).filter((p) => !p.isLocal && p.key).map((p) => ({ key: p.key, name: p.identity, volume: st.peerVolume(p.key) }));
+    const peers = v('voiceParticipants', []).filter((p) => !p.isLocal && p.pubkey).map((p) => ({ key: p.pubkey, name: p.identity, volume: st.peerVolume(p.pubkey) }));
     return { open: v('voiceAdvancedOpen', false), schema: st.schema, defaults: st.defaults(), values: st.get(), peers, deviceKey: key, hasProfile: !!st.profiles()[key], profileCount: Object.keys(st.profiles()).length, inputDevices: v('inputDevices', []), outputDevices: v('outputDevices', []), inputId: v('inputDeviceId', null), outputId: v('outputDeviceId', null), connected: v('voiceConnected', false), room: lk.roomQuality ? lk.roomQuality() : null, canAdminRoom: !!(lk.canChangeRoomQuality && lk.canChangeRoomQuality()) };
   };
 
@@ -59,9 +80,11 @@ export function buildVoice({ v, S, call }) {
       voiceChannelName: v('voiceChannelName', ''),
       voiceConnectionState: v('voiceConnectionState', 'connected'),
       cameraOn: v('voiceParticipants', []).some(p => p.isLocal && p.hasVideo),
-      voiceParticipants: v('voiceParticipants', []).map(p => ({ ...p, videoKey: p.hasVideo && (v('voiceVideos', {}) || {})[p.key] ? p.key : null, speaking: speakingKeys.includes(p.key), muted: !!p.isMuted, color: (window.__zellous.helpers.getAvatarColor && window.__zellous.helpers.getAvatarColor(p.isLocal ? (window.state.userId || window.state.nostrPubkey) : p.identity)) || 'var(--accent)' })),
+      voiceParticipants: (v('voiceSettingsVersion', 0), v('voiceParticipants', [])).map(p => ({ ...p, ...peerView(p), videoKey: p.hasVideo && (v('voiceVideos', {}) || {})[p.key] ? p.key : null, speaking: speakingKeys.includes(p.key), muted: !!p.isMuted, color: (window.__zellous.helpers.getAvatarColor && window.__zellous.helpers.getAvatarColor(p.isLocal ? (window.state.userId || window.state.nostrPubkey) : p.identity)) || 'var(--accent)' })),
       voiceListenOnly: v('voiceListenOnly', false),
       voiceHubLine: v('voiceHubLine', ''),
+      voiceLink: linkView(v('voiceLinks', null) && v('voiceLinks', null).own),
+      micTest: v('micTest', null),
       micMuted: v('micMuted', false),
       voiceDeafened: v('voiceDeafened', false),
       voiceSettingsOpen: v('voiceSettingsOpen', false),
@@ -102,6 +125,10 @@ export function buildVoice({ v, S, call }) {
         }
       }),
       voiceAdvancedOpen: () => call(() => { if (S.voiceAdvancedOpen) S.voiceAdvancedOpen.value = true; }),
+      voicePeerVolume: (pubkey, value) => call(() => window.nostrVoice.settings.setPeerVolume(pubkey, value)),
+      voicePeerMute: (pubkey, on) => call(() => window.nostrVoice.settings.setPeerMuted(pubkey, on)),
+      micTestStart: (on) => call(() => (on ? beginMicTest(false) : endMicTest())),
+      micTestLoopback: (on) => call(() => { setMicLoopback(on); if (S.micTest && v('micTest', null)) S.micTest.value = { loopback: on }; }),
       voiceAdvancedClose: () => call(() => { if (S.voiceAdvancedOpen) S.voiceAdvancedOpen.value = false; }),
       voiceAdvancedSet: (key, value) => call(() => window.nostrVoice.settings.set({ [key]: value })),
       voiceAdvancedReset: (key) => call(() => window.nostrVoice.settings.reset(key || null)),
@@ -134,10 +161,12 @@ export function buildVoice({ v, S, call }) {
       }),
       voiceSettingsChange: (patch) => call(() => applyVoicePatch(patch || {})),
       voiceSettingsSave: () => call(() => {
+        endMicTest();
         voiceSettingsSnapshot = null;
         if (S.voiceSettingsOpen) S.voiceSettingsOpen.value = false;
       }),
       voiceSettingsClose: () => call(() => {
+        endMicTest();
         const snapshot = voiceSettingsSnapshot;
         voiceSettingsSnapshot = null;
         if (snapshot) applyVoicePatch(snapshot);

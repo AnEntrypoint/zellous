@@ -1,11 +1,13 @@
 import { reportFailure } from '../failure.js';
 import { LEVEL_METER_CEILING } from '../voice-constants.js';
-import { configureOutput, setPeerVolumes } from './output-bus.js';
+import { configureOutput, setPeerVolumes, setMutedPeers } from './output-bus.js';
 import { storeListenVolume } from './soundboard-listen.js';
 
 const KEY = 'zellous-voice-settings';
 const PEERS_KEY = 'zellous-voice-peers';
 const PROFILES_KEY = 'zellous-voice-profiles';
+const MUTED_KEY = 'zellous-voice-muted';
+const PUBKEY = /^[0-9a-f]{64}$/;
 
 const readJson = (key, fallback) => { try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (e) { reportFailure('Could not read stored voice settings (' + key + ')', e); return fallback; } };
 const writeJson = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { reportFailure('Could not save voice settings', e); } };
@@ -17,6 +19,7 @@ export const createVoiceSettings = ({ ww, state, getVoice, applyOutput }) => {
   let settings = vs.voiceDefaults();
   let peers = {};
   let profiles = {};
+  let muted = [];
   const listeners = new Set();
 
   const seedFromLegacy = () => {
@@ -42,6 +45,7 @@ export const createVoiceSettings = ({ ww, state, getVoice, applyOutput }) => {
   const applyAll = () => {
     mirror();
     setPeerVolumes(peers);
+    setMutedPeers(muted);
     configureOutput({ limiter: settings.limiter, thresholdDb: settings.limiterThresholdDb, sinkId: state.outputDeviceId || null });
     storeListenVolume(settings.soundboardVolume);
     const voice = getVoice();
@@ -72,7 +76,15 @@ export const createVoiceSettings = ({ ww, state, getVoice, applyOutput }) => {
     },
     reset(key) { return api.set(key ? { [key]: vs.voiceDefaults()[key] } : vs.voiceDefaults()); },
     peerVolume: (pk) => (peers[pk] == null ? 1 : peers[pk]),
+    peerMuted: (pk) => muted.includes(pk),
+    setPeerMuted(pk, on) {
+      if (!PUBKEY.test(pk)) return;
+      muted = on ? [...new Set([...muted, pk])] : muted.filter((x) => x !== pk);
+      writeJson(MUTED_KEY, muted);
+      applyAll();
+    },
     setPeerVolume(pk, value) {
+      if (!PUBKEY.test(pk)) return;
       const n = Math.min(3, Math.max(0, Number(value)));
       if (!Number.isFinite(n)) return;
       if (n === 1) delete peers[pk]; else peers[pk] = n;
@@ -97,6 +109,7 @@ export const createVoiceSettings = ({ ww, state, getVoice, applyOutput }) => {
       settings = vs.normalizeSettings(stored || seedFromLegacy());
       peers = vs.normalizePeerVolumes(readJson(PEERS_KEY, {}));
       profiles = readJson(PROFILES_KEY, {}) || {};
+      muted = (readJson(MUTED_KEY, []) || []).filter((pk) => PUBKEY.test(pk));
       if (!stored) persist();
       applyAll();
     },

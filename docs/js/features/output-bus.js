@@ -1,10 +1,12 @@
 const cfg = { limiter: true, thresholdDb: -3, sinkId: null };
 let peerVolumes = {};
+let mutedPeers = new Set();
 let ctx = null;
 let limiter = null;
 const boosted = new Map();
 
-export const peerGain = (pubkey, base) => base * (peerVolumes[pubkey] == null ? 1 : peerVolumes[pubkey]);
+export const peerGain = (pubkey, base) => (mutedPeers.has(pubkey) ? 0 : base * (peerVolumes[pubkey] == null ? 1 : peerVolumes[pubkey]));
+export const setMutedPeers = (list) => { mutedPeers = new Set(list || []); };
 export const setPeerVolumes = (map) => { peerVolumes = { ...(map || {}) }; };
 export const peerVolumeOf = (pubkey) => (peerVolumes[pubkey] == null ? 1 : peerVolumes[pubkey]);
 

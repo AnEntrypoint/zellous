@@ -199,12 +199,13 @@ export const launchChrome = async (mic, tag) => {
 };
 
 export let seq = 0;
-export const spawnPeer = async (tag, { mesh = false, speechOffset = null, key: forcedKey = null, pubkey: forcedPubkey = null } = {}) => {
+export const spawnPeer = async (tag, { silent = false, mesh = false, speechOffset = null, key: forcedKey = null, pubkey: forcedPubkey = null } = {}) => {
   const index = seq++;
   const hz = TONES[index % TONES.length];
   let mic = path.join(WORK, 'tone-' + hz + '.wav');
   if (speechOffset !== null) { mic = path.join(WORK, 'speech-' + tag + '.wav'); fs.writeFileSync(mic, wavFrom(speechMic(Number(process.env.THREAD_LEAD_S || 30), Number(process.env.THREAD_SPEECH_S || 24), speechOffset))); mic += '%noloop'; }
-  else if (!fs.existsSync(mic)) fs.writeFileSync(mic, toneWav(hz));
+  else if (!silent && !fs.existsSync(mic)) fs.writeFileSync(mic, toneWav(hz));
+  if (silent) { mic = path.join(WORK, 'silence.wav'); if (!fs.existsSync(mic)) { const quiet = toneWav(hz); quiet.fill(0, 44); fs.writeFileSync(mic, quiet); } }
   const { browser, child } = await launchChrome(mic, tag + '-' + index);
   const context = browser.contexts()[0];
   await context.grantPermissions(['microphone', 'camera']).catch(() => {});

@@ -131,6 +131,8 @@ const state = {
   profilesVersion: signal(0),
   voiceListenOnly: signal(false),
   voiceHubLine: signal(''),
+  voiceLinks: signal(null),
+  micTest: signal(null),
 };
 
 const _isSignal = (v) => v !== null && typeof v === 'object' && 'value' in v && typeof v.subscribe === 'function';
