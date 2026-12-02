@@ -36,6 +36,13 @@ Driver: `node scripts/ship/dogfood.mjs` (desktop) and `VP=phone node scripts/shi
 
 The pass 3 window ran every journey with no failed step (member 50/50 desktop and phone, owner 10/10 both). The added keyboard sweep found two stops with no focus ring, the composer and the search box; both have one now. Nothing above minor is left in what the driver covers and the screenshots reviewed.
 
+## After pass 4: member threads, voice settings (ledgers 383 to 392)
+
+1. A thread did not load its own messages or show in the sidebar, and a reply meant for it was posted into the parent channel, for the owner too. Fixed with member threads.
+2. A long name in a voice room pushed the volume button off the sidebar; this was the cause of the intermittent redraw witness failure.
+3. No control opened the voice settings. The dialog and everything behind it had been unreachable; earlier witnesses opened it by writing state. Witnesses for a dialog must open it by clicking.
+4. Phone: large empty space above every setting in the advanced voice dialog.
+
 ## Remaining, all minor
 
 - The relay-down banner waits a few seconds before it shows; a message sent meanwhile already says it will retry.
@@ -46,7 +53,7 @@ The pass 3 window ran every journey with no failed step (member 50/50 desktop an
 - The theme swatches have no visible names, and the three dark ones look alike.
 - A touch profile card says "Click to add a note".
 - A refused soundboard clip's error toast can outlast the voice room.
-- Reply in Thread is offered only to the server owner; member threads need a schema decision.
+- Discover lists a server's threads among its channels.
 
 ## Not covered by this driver
 
