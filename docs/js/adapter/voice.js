@@ -100,6 +100,7 @@ export function buildVoice({ v, S, call }) {
       voiceMode: v('vadEnabled', false) ? 'vad' : 'ptt',
       pttUiMode: v('vadEnabled', false) ? 'vad' : 'ptt',
       isSpeaking: v('pttState', 'idle') === 'live',
+      voicePttHold: v('voiceConnected', false) && !v('pttDisabled', false) && v('pttLabel', '') === 'Hold to talk',
       inputDeviceId: v('inputDeviceId', null),
       outputDeviceId: v('outputDeviceId', null),
       inputDevices: v('inputDevices', []),
