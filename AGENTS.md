@@ -25,7 +25,7 @@ Static GH-Pages app under `docs/`. Protocol logic is **`wireweave`**, loaded fro
 
 The inline importmap injector in `docs/nostr-chat/index.html` maps `wireweave` to
 
-`https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@d43c52709575b235b66b6a4c10199356bac4eaf9/src/index.js`
+`https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@9b62001dc54a1d6a0f74233097b48146dd462662/src/index.js`
 
 The entry is a commit SHA, never `@main` (a mixed-version tree broke boot). A wireweave push changes nothing in zellous until the pin moves at both sites: `docs/nostr-chat/index.html` (`scripts/ship/pin.mjs` rewrites it with the importmap integrity map) and `scripts/dev-server.mjs` `CDN_WIREWEAVE` (by hand); `pin-check.mjs` fails when any file disagrees. The bump procedure, the tradeoffs and `dev:local` are in `docs/RUNBOOK.md`.
 

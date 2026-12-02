@@ -6,6 +6,7 @@ import { unfurlText } from '../features/unfurl.js';
 import { toggleSaved } from '../features/saved.js';
 import { addReminder } from '../features/reminders.js';
 import { createDraftStore } from '../features/drafts.js';
+import { annotate, completionPeople, outgoingMentions } from '../features/mentions.js';
 import { reportFailure } from '../failure.js';
 
 const UNDO_MS = 6000;
@@ -36,6 +37,8 @@ const membershipView = (m, base) => {
 
 export function buildChat({ v, S, call }) {
   const drafts = createDraftStore();
+  const picks = new Map();
+  const mentionsFor = (key, text) => { const found = outgoingMentions(text, picks.get(key)); picks.delete(key); return found; };
   const draftKey = () => (window.state.nostrPubkey || '').slice(0, 16) + (window.state.homeMode ? '|dm|' + (v('activeDmPeer', null) || '') : '|ch|' + (window.state.currentServerId || '') + '|' + ((v('currentChannel', null) || {}).id || ''));
   const setDraft = (key, val) => { drafts.set(key, val); if (key === draftKey() && S.chatInputValue) S.chatInputValue.value = val; };
   const editFor = () => { const e = v('editTarget', null); return e && e.key === draftKey() ? e : null; };
@@ -80,7 +83,8 @@ export function buildChat({ v, S, call }) {
           const me = window.state && window.state.nostrPubkey;
           return ((window.chat && window.chat.messages) || []).filter((m) => m.type !== 'system' && m.userId !== me && m.timestamp / 1000 > since).slice(-20).map((m) => ({ id: m.id, name: nameOf(m.userId), content: m.content }));
         })(),
-        messages: (dm ? dm.messages : ((window.chat && window.chat.messages) || v('chatMessages', []))).filter((m) => !held.has(m.id)).filter((m) => !v('chatSearch', '') || String(m.content || '').toLowerCase().includes(String(v('chatSearch', '')).toLowerCase())).map((m) => {
+        mentionPeople: completionPeople(),
+        messages: annotate((dm ? dm.messages : ((window.chat && window.chat.messages) || v('chatMessages', []))).filter((m) => !held.has(m.id)).filter((m) => !v('chatSearch', '') || String(m.content || '').toLowerCase().includes(String(v('chatSearch', '')).toLowerCase())).map((m) => {
           const rx = window.nostrReactions && m.id ? window.nostrReactions.getFor(m.id) : [];
           const base = rx.length ? { ...m, reactions: rx.map((r) => ({ emoji: r.content, count: r.count, you: r.mine, users: r.users })) } : m;
           const mv = membershipView(m, base);
@@ -90,7 +94,7 @@ export function buildChat({ v, S, call }) {
           const t = window.nostrPolls.tally(p.id, p.options.length);
           window.nostrPolls.subscribe(p.id);
           return { ...base, poll: { id: p.id, question: p.question, options: p.options, counts: t.counts, total: t.total, mine: t.mine } };
-        }),
+        })),
         chatInputValue: (v('chatInputValue', ''), v('currentChannel', null), v('activeDmPeer', null), drafts.get(draftKey())),
         replyTarget: v('replyTarget', null),
         editTarget: editFor(),
@@ -125,7 +129,7 @@ export function buildChat({ v, S, call }) {
         if (editing) {
           if (S.editTarget) S.editTarget.value = null;
           setDraft(key, editing.before);
-          return window.chat.editMessage(editing.id, text).catch((e) => { setDraft(key, text); if (S.editTarget) S.editTarget.value = editing; throw e; });
+          return window.chat.editMessage(editing.id, text, { mentions: mentionsFor(key, text) }).catch((e) => { setDraft(key, text); if (S.editTarget) S.editTarget.value = editing; throw e; });
         }
         if (window.state.homeMode) {
           const peer = v('activeDmPeer', null);
@@ -133,7 +137,8 @@ export function buildChat({ v, S, call }) {
           window.dm.send(peer, text).then(() => setDraft(key, ''), (e) => window.ui.showToast('Could not send: ' + (e && e.message || 'unknown'), 4000, 'error'));
           return;
         }
-        return unfurlText(text).then((previews) => window.chat.send(text, previews.length ? { ...opts, previews } : opts)).then(() => { if (S.replyTarget) S.replyTarget.value = null; setDraft(key, ''); }); }),
+        const mentions = mentionsFor(key, text);
+        return unfurlText(text).then((previews) => window.chat.send(text, { ...opts, ...(previews.length ? { previews } : {}), ...(mentions.length ? { mentions } : {}) })).then(() => { if (S.replyTarget) S.replyTarget.value = null; setDraft(key, ''); }); }),
       retrySend: (id) => call(() => (window.state.homeMode ? window.dm.retry(id) : window.chat.retrySend(id))),
       toggleSave: (item) => call(() => toggleSaved(item)),
       markChannelRead: () => call(() => { const cur = window.state.currentChannel; if (cur) window.nostrUnread.markRead(cur.id); }),
@@ -154,6 +159,10 @@ export function buildChat({ v, S, call }) {
         held.set(id, setTimeout(() => publishDelete(id), UNDO_MS));
         heldChanged();
         window.ui.showToast('Message deleted', UNDO_MS, 'info', 'Relays may keep copies. Shift+delete skips this wait.', { label: 'Undo', onClick: () => undoDelete(id) });
+      }),
+      pickMention: (person) => call(() => {
+        const key = draftKey();
+        picks.set(key, [...(picks.get(key) || []).filter((p) => p.name !== person.name), { name: person.name, pubkey: person.pubkey }]);
       }),
       startEdit: (msg) => call(() => {
         if (!msg || !S.editTarget) return;

@@ -1,8 +1,8 @@
 import { registerModule } from '../registry.js';
 import { remindersFor } from '../../features/reminders.js';
 import { savedList } from '../../features/saved.js';
+import { isMentioned, mentionPeople } from '../../features/mentions.js';
 
-const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const MENTION_LIMIT = 50;
 
 registerModule({
@@ -12,11 +12,10 @@ registerModule({
 
     const mentions = () => {
       const me = state.nostrPubkey || null;
-      const name = me && ctx.chat ? ctx.chat.resolveProfile(me) : '';
-      if (!name) return [];
-      const re = new RegExp('(^|\\s)@' + escapeRegex(name) + '(?![\\w.-])', 'i');
+      if (!me) return [];
+      const people = mentionPeople();
       const everyoneRe = ctx.account && ctx.account.everyonePings() ? /(^|\s)@(everyone|here)(?![\w.-])/i : null;
-      return (state.chatMessages || []).filter((m) => re.test(String(m.content || '')) || (everyoneRe && everyoneRe.test(String(m.content || '')))).slice(-MENTION_LIMIT).reverse().map((m) => ({ id: m.id, who: m.username || m.userId, text: m.content }));
+      return (state.chatMessages || []).filter((m) => isMentioned(m.content, m.mentions, people) || (everyoneRe && everyoneRe.test(String(m.content || '')))).slice(-MENTION_LIMIT).reverse().map((m) => ({ id: m.id, who: m.username || m.userId, text: m.content }));
     };
 
     const flashMessage = (id) => {

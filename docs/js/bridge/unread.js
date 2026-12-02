@@ -1,4 +1,5 @@
-import { mentionsName, mentionsEveryone, alertHit } from '../features/notify.js';
+import { mentionsEveryone, alertHit } from '../features/notify.js';
+import { eventMentionsMe } from '../features/mentions.js';
 import { attentionCounts, dmUnreadByPeer, paintTitleAndBadge } from '../features/attention.js';
 import { notify } from '../features/desktop-notify.js';
 
@@ -26,10 +27,8 @@ export function installUnread(ww) {
     });
   });
   unread.setPingTest((event) => {
-    const me = state.nostrPubkey;
-    const name = me && window.chat ? window.chat.resolveProfile(me) : '';
     const alerts = String(state.pref_kw || '').split(',').map((w) => w.trim()).filter(Boolean);
-    return mentionsName(event.content, name) || mentionsEveryone(event.content) || alertHit(event.content, alerts);
+    return eventMentionsMe(event) || mentionsEveryone(event.content) || alertHit(event.content, alerts);
   });
   window.nostrUnread = {
     countsFor: () => unread.countsFor(),

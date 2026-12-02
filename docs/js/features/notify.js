@@ -2,18 +2,13 @@ let pingCtx = null;
 
 const escapeRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-export const mentionsName = (text, name) => {
-    if (!name) return false;
-    return new RegExp('(^|\\s)@' + escapeRe(name) + '(?![\\w.-])', 'i').test(String(text || ''));
-};
-
 export const alertHit = (text, words) => (words || []).some((w) => new RegExp('(^|\\W)' + escapeRe(w) + '(?!\\w)', 'i').test(String(text || '')));
 
 export const mentionsEveryone = (text) => /(^|\s)@(everyone|here)(?![\w.-])/i.test(String(text || ''));
 
-export const shouldPing = ({ text, fromSelf, soundOn, mentionsOnly, name, alerts, everyone = false }) => {
+export const shouldPing = ({ text, fromSelf, soundOn, mentionsOnly, mentioned, alerts, everyone = false }) => {
     if (fromSelf || !soundOn) return false;
-    return !mentionsOnly || mentionsName(text, name) || (everyone && mentionsEveryone(text)) || alertHit(text, alerts);
+    return !mentionsOnly || mentioned || (everyone && mentionsEveryone(text)) || alertHit(text, alerts);
 };
 
 export const playPing = () => {

@@ -1,6 +1,8 @@
 import { playPing, shouldPing } from '../features/notify.js';
+import { installMentions, isMentioned, noteBridged } from '../features/mentions.js';
 
 export function installChat(ww) {
+  installMentions(ww);
   const a = ww.auth;
   const msg = ww.message;
   window.message = {
@@ -22,6 +24,7 @@ export function installChat(ww) {
   const CHAT_MESSAGES_CAP = 500;
   chat.addEventListener('messages', (e) => {
     const list = e.detail.list || [];
+    noteBridged(list);
     const channel = chat.activeChannelId;
     if (channel !== _pingChannel) {
       _pingChannel = channel;
@@ -38,7 +41,7 @@ export function installChat(ww) {
           fromSelf: m.userId === me,
           soundOn: state.soundEnabled && !(state.mutedChannels || []).includes(channel) && !(window.nostrPresence && window.nostrPresence.statusOf(me).status === 'dnd'),
           mentionsOnly: state.pref_mentionsonly,
-          name: chat.resolveProfile(me),
+          mentioned: isMentioned(m.content, m.mentions),
           everyone: !!(window.nostrAccount && window.nostrAccount.everyonePings()),
           alerts: String(state.pref_kw || '').split(',').map((w) => w.trim()).filter((w) => w.length > 1)
         })) playPing();
@@ -110,7 +113,7 @@ export function installChat(ww) {
     },
     async loadHistory(channelId) { await ww.setCurrentChannel(channelId); },
     deleteMessage: (id) => chat.deleteMessage(id),
-    editMessage: (id, content) => chat.editMessage(id, content),
+    editMessage: (id, content, opts) => chat.editMessage(id, content, opts),
     resolveProfile: (pk) => chat.resolveProfile(pk),
     typingPubkeys: () => chat.typingPubkeys(),
     sendTyping: () => chat.sendTyping(),
