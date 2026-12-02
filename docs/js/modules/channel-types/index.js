@@ -30,7 +30,7 @@ registerModule({
 registerModule({
   id: 'type-forum', kind: 'channelType',
   channelType: {
-    type: 'forum', label: 'Forum', traits: { inRail: true, forumPosts: true, members: true },
+    type: 'forum', label: 'Forum', createOption: { label: 'Forum', order: 5 }, traits: { inRail: true, forumPosts: true, members: true },
     onOpen(channel, ctx) { if (ctx.forum) ctx.forum.loadChannel(channel.id, ctx.state.currentServerId); },
   },
   snapshot: (deps, f) => {
