@@ -784,3 +784,5 @@ Done 2: "An unauthorised play and an unauthorised edit are refused on both sende
 379.7 design 8098f7a light theme text. Witness: steps "light theme is readable" and "light settings are readable" (contrast below 3 fails). Red: 18 low contrast elements, mention chip 1.0, reply name 1.1.
 379.8 zellous dadb5d5 invite dialog names the owner and focuses Join. Witness: step "open invite link" note and screenshot. Red: raw server id shown, Cancel focused.
 379.9 design 0d1df67 rebuilt bundle; zellous 7ea425e the dogfood driver itself. Red for the driver: exit 1 when any step fails or the journey stops early.
+379.10 window on 2293e76 was red: sweep mobile 2/6, 3/6 and 5/6, "close tap: stays open" on the pins, inbox and roles popups; nothing was pushed. Suspected cause: the phone toast moved to the top in 379.6 covers the popup close control. Change: toasts go back above the composer while a popup or the search box is open. Rerun of exactly those three shards is the check.
+379.11 the rerun of sweep mobile 2/6, 3/6 and 5/6 with that change: SWEEP_OK 30, 33 and 33. Next window runs the driver and the full set on the committed tree.
