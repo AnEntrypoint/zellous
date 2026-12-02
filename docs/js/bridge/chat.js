@@ -23,6 +23,8 @@ export function installChat(ww) {
   let _pingSince = 0;
   let _pinged = new Set();
   const CHAT_MESSAGES_CAP = 500;
+  const CHAT_HISTORY_CAP = 3000;
+  chat.addEventListener('history', () => { state.historyVersion = (state.historyVersion || 0) + 1; });
   chat.addEventListener('messages', (e) => {
     const list = e.detail.list || [];
     noteBridged(list);
@@ -48,7 +50,8 @@ export function installChat(ww) {
         })) playPing();
       }
     }
-    state.chatMessages = list.length > CHAT_MESSAGES_CAP ? list.slice(list.length - CHAT_MESSAGES_CAP) : list;
+    const cap = chat.history && chat.history.olderLoaded ? CHAT_HISTORY_CAP : CHAT_MESSAGES_CAP;
+    state.chatMessages = list.length > cap ? list.slice(list.length - cap) : list;
     _updateChatMembers(list); if (window.ui) ui.render.all();
   });
   chat.addEventListener('typing', () => { state.typingVersion = (state.typingVersion || 0) + 1; });
@@ -105,6 +108,8 @@ export function installChat(ww) {
     get messages() { return state.chatMessages || []; },
     set messages(v) { state.chatMessages = v; },
     send: (c, opts) => chat.send(c, opts),
+    history: () => chat.history || null,
+    loadOlder: () => chat.loadOlder(),
     hasChannel: () => chat.hasChannel(),
     retrySend: (id) => chat.retrySend(id),
     sendAnnouncement: (t) => chat.send(t, { announcement: true }),

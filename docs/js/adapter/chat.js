@@ -66,6 +66,7 @@ export function buildChat({ v, S, call }) {
     snapshot(f) {
       const { dm, curr, pageData, lock } = f;
       v('heldDeletes', 0);
+      v('historyVersion', 0);
       return {
         pageHtml: pageData ? pageData.html : '',
         pageAuthor: pageData && pageData.author
@@ -83,6 +84,7 @@ export function buildChat({ v, S, call }) {
           const me = window.state && window.state.nostrPubkey;
           return ((window.chat && window.chat.messages) || []).filter((m) => m.type !== 'system' && m.userId !== me && m.timestamp / 1000 > since).slice(-20).map((m) => ({ id: m.id, name: nameOf(m.userId), content: m.content }));
         })(),
+        history: dm || !window.chat || !window.chat.history ? null : window.chat.history(),
         mentionPeople: completionPeople(),
         messages: annotate((dm ? dm.messages : ((window.chat && window.chat.messages) || v('chatMessages', []))).filter((m) => !held.has(m.id)).filter((m) => !v('chatSearch', '') || String(m.content || '').toLowerCase().includes(String(v('chatSearch', '')).toLowerCase())).map((m) => {
           const rx = window.nostrReactions && m.id ? window.nostrReactions.getFor(m.id) : [];
@@ -160,6 +162,7 @@ export function buildChat({ v, S, call }) {
         heldChanged();
         window.ui.showToast('Message deleted', UNDO_MS, 'info', 'Relays may keep copies. Shift+delete skips this wait.', { label: 'Undo', onClick: () => undoDelete(id) });
       }),
+      loadOlder: () => call(() => window.chat.loadOlder()),
       pickMention: (person) => call(() => {
         const key = draftKey();
         picks.set(key, [...(picks.get(key) || []).filter((p) => p.name !== person.name), { name: person.name, pubkey: person.pubkey }]);

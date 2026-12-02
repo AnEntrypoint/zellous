@@ -51,10 +51,13 @@ try {
   await go(B, 'side');
   const muted = await menu('Mute Server for 1 hour'); await wait(800);
   await S(B, () => window.chat.send('@keyboard tester while the server is muted')); await wait(6000);
-  const quiet = await A.page.evaluate(() => ({ title: document.title, pills: [...document.querySelectorAll('.ca-rail-servers a.active .count')].length, stored: Object.keys(JSON.parse(localStorage.getItem('zellous-server-mutes') || '{}')).length }));
+  const mentionsInTitle = () => A.page.evaluate(() => { const t = Number((/^\((\d+)\)/.exec(document.title) || [])[1] || 0); const dm = Number((document.querySelector('.ca-rail-servers a.ca-rail-home .count') || {}).textContent || 0); return { total: t, directMessages: dm, mentions: t - dm }; });
+  const quiet = await A.page.evaluate(() => ({ pills: [...document.querySelectorAll('.ca-rail-servers a.active .count')].length, stored: Object.keys(JSON.parse(localStorage.getItem('zellous-server-mutes') || '{}')).length }));
+  Object.assign(quiet, await mentionsInTitle());
   const unmuted = await menu('Unmute Server'); await wait(1500);
-  const loud = await A.page.evaluate(() => ({ title: document.title, pill: (document.querySelector('.ca-rail-servers a.active .count') || {}).textContent || '' }));
-  report(muted === true && quiet.stored === 1 && !quiet.title.startsWith('(') && quiet.pills === 0 && unmuted === true && loud.title.startsWith('(1) ') && loud.pill === '1', 'muting the server for an hour silences title and pill (' + JSON.stringify(quiet) + '), unmuting brings the mention back (' + JSON.stringify(loud) + ')' + (muted === true ? '' : ' menu: ' + muted));
+  const loud = await A.page.evaluate(() => ({ pill: (document.querySelector('.ca-rail-servers a.active .count') || {}).textContent || '' }));
+  Object.assign(loud, await mentionsInTitle());
+  report(muted === true && quiet.stored === 1 && quiet.mentions === 0 && quiet.pills === 0 && unmuted === true && loud.mentions === 1 && loud.pill === '1', 'muting the server for an hour silences title and pill (' + JSON.stringify(quiet) + '), unmuting brings the mention back (' + JSON.stringify(loud) + ')' + (muted === true ? '' : ' menu: ' + muted));
 
   await joinVoice(A); await wait(1500); await dismiss(); await blur();
   const mic = () => A.page.evaluate(() => ({ muted: !!window.nostrVoice.session().muted, deaf: !!window.nostrVoice.session().deafened }));
