@@ -16,8 +16,7 @@ registerModule({
     type: 'voice', label: 'Voice', searchGlyph: 'voice', createOption: { label: 'Voice', order: 2 }, traits: { inRail: true, voice: true, members: false },
     onOpen(channel, ctx) {
       if (!ctx.voice) return;
-      if (ctx.state.voiceConnected && ctx.state.voiceChannelName === channel.name) ctx.voice.disconnect();
-      else if (!ctx.state.voiceConnected) ctx.voice.connect(channel.name).catch((e) => ctx.toast('Voice connect failed: ' + ((e && e.message) || 'unknown error')));
+      if (!ctx.state.voiceConnected || ctx.state.voiceChannelName !== channel.name) ctx.voice.connect(channel.name).catch((e) => ctx.toast('Voice connect failed: ' + ((e && e.message) || 'unknown error')));
     },
   },
 });

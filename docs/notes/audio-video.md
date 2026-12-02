@@ -2,6 +2,12 @@
 
 How to reach them: the gear button in the voice room, or Settings, Voice and Audio, "Open voice and video settings". "Advanced voice settings" in that dialog holds everything below. Settings are stored on the device and travel with the settings export file. The audio values, ranges and measurements are in `voice-settings.md`.
 
+## Sharing your screen
+
+Join a voice room; the screen button sits beside the microphone in the room controls, and again in the "Voice Connected" bar above your name so it can be reached from a text channel. Starting a share replaces the camera; pressing the camera while sharing switches back to the camera. Viewers see the whole screen uncropped, can pin it or open it full screen. A browser without screen capture (phone browsers) shows a sentence saying so instead of the button; it can still watch. Clicking the voice room you are in, or the voice bar, shows the room: only the hang-up button leaves. Clicking a different voice room moves you there.
+
+Witness: `node scripts/ship/screen-share.mjs` and `VP=phone node scripts/ship/screen-share.mjs` (fake display source, local relay).
+
 ## Presets
 
 | Preset | What it sets |
@@ -15,7 +21,7 @@ Channel changes apply on rejoin; the dialog offers "Rejoin voice now".
 
 ## Other audio controls
 
-Input limiter, input gain, a clipping warning under the microphone test, a test sound on the chosen speaker (local only), and "Share sound with the screen". Shared sound is mixed into your voice stream, so the room and a Discord bridge hear it, also while your microphone is muted. It needs a joined microphone, and the browser decides whether the chosen screen or tab offers sound.
+Input limiter, input gain, a clipping warning under the microphone test, a test sound on the chosen speaker (local only), and "Share sound with the screen". It is off until you turn it on. Shared sound is mixed into your voice stream, so the room and a Discord bridge hear it; muting your microphone mutes it too, and with push to talk it is sent only while you talk. It needs a joined microphone, and the browser decides whether the chosen screen or tab offers sound.
 
 ## Camera and screen
 

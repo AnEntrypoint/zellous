@@ -1,4 +1,4 @@
-import { startRig, stopRig, bootRoom, closeAll, evalPoll, wait, report, failures, WITNESS_BASE } from './voice-room-rig.mjs';
+import { startRig, stopRig, bootRoom, closeAll, evalPoll, wait, report, failures, WITNESS_BASE, WORK } from './voice-room-rig.mjs';
 
 if (WITNESS_BASE) { console.log('VOICE_AV_NOT_RUN: local rig only'); process.exit(0); }
 const until = async (fn, limit = 20000) => { const t0 = Date.now(); let last; while (Date.now() - t0 < limit) { last = await fn(); if (last && last.ok !== false) return last; await wait(300); } return last && last.ok === false ? last : null; };
@@ -38,7 +38,7 @@ try {
   await pick(A, 'Camera resolution', '360');
   await check('the preview follows a change', () => A.page.evaluate(() => { const s = window.__preview.getSettings(); return { ok: s.width === 640, got: s.width + 'x' + s.height }; }));
   await pick(A, 'Camera resolution', '720');
-  await A.page.screenshot({ path: (process.env.SHOT_DIR || '.') + '/av-camera.png' }).catch(() => {});
+  await A.page.screenshot({ path: (process.env.SHOT_DIR || WORK) + '/av-camera.png' }).catch(() => {});
   await closeAdvanced(A);
   await check('closing the dialog stops the preview camera', () => A.page.evaluate(() => ({ ok: window.__preview.readyState === 'ended', got: window.__preview.readyState })));
 
@@ -99,19 +99,26 @@ try {
   await evalPoll(A.page, () => window.nostrVoice.settings.set({ inputGain: 1 }));
 
   const heard = () => evalPoll(hub.page, async (from) => { const peer = window.nostrVoice.session().peers.get(from); const r = peer.pc.getReceivers().find((x) => x.track.kind === 'audio'); const read = async () => { const s = [...(await r.getStats()).values()].find((x) => x.type === 'inbound-rtp'); return { e: s.totalAudioEnergy, d: s.totalSamplesDuration }; }; const a = await read(); await new Promise((done) => setTimeout(done, 2000)); const b = await read(); return Math.sqrt((b.e - a.e) / Math.max(0.001, b.d - a.d)); }, A.pubkey);
+  await evalPoll(A.page, () => window.nostrVoice.settings.set({ inputGain: 0 }));
   await evalPoll(A.page, () => window.nostrVoice.setMuted(true));
   await wait(1500);
   const silent = await heard();
+  report((await A.page.evaluate(() => window.nostrVoice.settings.get().screenAudio)) === false, 'av: shared screen sound is off until chosen');
   await inDialog(A, () => A.page.locator('.vx-adv input[aria-label="Share sound with the screen"]').click());
   await evalPoll(A.page, () => window.nostrVoice.setScreen(true));
   await wait(1500);
+  const whileMuted = await heard();
+  report(whileMuted < Math.max(0.005, silent * 5), 'av: muting the microphone mutes the shared screen sound (level ' + silent.toFixed(4) + ' to ' + whileMuted.toFixed(4) + ')');
+  await evalPoll(A.page, () => window.nostrVoice.setMuted(false));
+  await wait(1500);
   const shared = await heard();
   const state = await A.page.evaluate(() => ({ sharing: window.nostrVoice.session().sharingSound(), local: [...document.querySelectorAll('.ds-g3-vvideo')].filter((v) => v.srcObject && v.muted).map((v) => v.srcObject.getAudioTracks().length) }));
-  report(state.sharing && shared > Math.max(0.005, silent * 5) && state.local.every((n) => n === 0), 'av: shared screen sound reaches the room while the microphone is muted (level ' + silent.toFixed(4) + ' to ' + shared.toFixed(4) + ', sharing=' + state.sharing + ')');
+  report(state.sharing && shared > Math.max(0.005, silent * 5) && state.local.every((n) => n === 0), 'av: shared screen sound reaches the room once unmuted (level ' + silent.toFixed(4) + ' to ' + shared.toFixed(4) + ', sharing=' + state.sharing + ')');
   await evalPoll(A.page, () => window.nostrVoice.setScreen(false));
   await wait(1500);
   const after = await heard();
   report(after < Math.max(0.005, shared / 5), 'av: it stops with the share (level ' + after.toFixed(4) + ')');
+  await evalPoll(A.page, () => window.nostrVoice.settings.set({ inputGain: 1 }));
 
   const file = await A.page.evaluate(() => JSON.parse(window.nostrVoice.settings.exportFile()).settings);
   report(file.screenFps === 5 && file.videoCodec === 'VP9' && file.cameraResolution === 180, 'av: the settings file carries the video settings');

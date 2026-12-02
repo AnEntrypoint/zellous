@@ -33,6 +33,7 @@ export function installVoice(ww) {
     state.voiceVideos = next;
     setTimeout(() => document.querySelectorAll('[data-video-peer]').forEach((el) => { const s = next[el.dataset.videoPeer]; if (s && el.srcObject !== s) el.srcObject = s; }), 0);
   };
+  const incomingVideo = new Map();
   const pictureOf = (stream) => (stream ? new MediaStream(stream.getVideoTracks()) : null);
   const blockedAudio = new Set();
   const releaseBlockedAudio = () => {
@@ -71,10 +72,11 @@ export function installVoice(ww) {
         playOrWaitForGesture(peer.audioEl);
         applyOutputSettings();
       },
-      onVideoTrack: ({ peerPubkey, stream }) => { setVoiceVideo('nostr-' + peerPubkey.slice(0, 12), stream); },
+      onVideoTrack: ({ peerPubkey, stream }) => { const key = 'nostr-' + peerPubkey.slice(0, 12); incomingVideo.set(key, stream); setVoiceVideo(key, stream); },
     });
     voice.roles = ww.roles;
     if (ww.roles) ww.roles.addEventListener('updated', () => { if (voice._qualityPending) voice._onQualityEvent(voice._qualityPending); });
+    voice.addEventListener('local-video', (e) => setVoiceVideo('local', pictureOf(e.detail.stream)));
     voice.addEventListener('room-quality', () => { state.voiceSettingsVersion = (state.voiceSettingsVersion || 0) + 1; });
     voice.setDenoiserFactory(rnnoiseFactory);
     const pruneVoiceMedia = (liveIds) => {
@@ -90,7 +92,7 @@ export function installVoice(ww) {
     refreshParticipants = () => { const list = voice.getParticipants(); applyParticipants(list); publishSpeaking(list); };
     voice.addEventListener('state', (e) => { state.voiceConnectionState = e.detail.value === 'connected' ? 'connected' : e.detail.value === 'idle' ? 'disconnected' : e.detail.value; state.voiceConnected = e.detail.value === 'connected'; });
     let lastStructure = '';
-    const structureOf = (list) => JSON.stringify(list.map((p) => [p.key, p.identity, !!p.isMuted, !!p.isLocal, !!p.hasVideo, p.connectionQuality, p.pubkey]));
+    const structureOf = (list) => JSON.stringify(list.map((p) => [p.key, p.identity, !!p.isMuted, !!p.isLocal, !!p.hasVideo, !!p.screen, p.connectionQuality, p.pubkey]));
     const applyParticipants = (list) => {
       const key = structureOf(list);
       if (key === lastStructure) return false;
@@ -126,6 +128,7 @@ export function installVoice(ww) {
       }
       pruneVoiceMedia(new Set([...voice.remoteKeys(), ...list.flatMap((p) => [p.identity, p.key])]));
       const sharing = new Set(list.filter((p) => p.hasVideo).map((p) => p.key));
+      for (const key of sharing) if (incomingVideo.has(key) && !(state.voiceVideos || {})[key]) setVoiceVideo(key, incomingVideo.get(key));
       for (const key of Object.keys(state.voiceVideos || {})) if (key !== 'local' && key !== 'preview' && !sharing.has(key)) setVoiceVideo(key, null);
     });
     voice.addEventListener('connected', (e) => { state.voiceChannelName = e.detail.channelName; const list = voice.getParticipants(); applyParticipants(list); publishSpeaking(list); window.ui?.showToast?.('Voice connected', 2000); });
@@ -145,7 +148,7 @@ export function installVoice(ww) {
     for (const ev of ['hub-changed', 'hub-lost', 'connected', 'participants']) voice.addEventListener(ev, publishHub);
     voice.addEventListener('hub-changed', () => pruneVoiceMedia(new Set([...voice.remoteKeys(), ...voice.getParticipants().flatMap((p) => [p.identity, p.key])])));
     voice.addEventListener('media-warning', (e) => { const message = e.detail.message; if (message.startsWith(LISTEN_ONLY_PREFIX)) state.voiceListenOnly = true; window.ui?.showToast?.(message, 4500, 'error'); });
-    voice.addEventListener('disconnected', () => { state.voiceHubLine = ''; lastStructure = ''; speakingPending = ''; if (speakingTimer) { clearTimeout(speakingTimer); speakingTimer = null; } state.voiceListenOnly = false; state.voiceChannelName = ''; state.voiceParticipants = []; state.voiceSpeaking = ''; state.voiceDeafened = false; state.micMuted = false; pruneVoiceMedia(null); });
+    voice.addEventListener('disconnected', () => { incomingVideo.clear(); state.voiceHubLine = ''; lastStructure = ''; speakingPending = ''; if (speakingTimer) { clearTimeout(speakingTimer); speakingTimer = null; } state.voiceListenOnly = false; state.voiceChannelName = ''; state.voiceParticipants = []; state.voiceSpeaking = ''; state.voiceDeafened = false; state.micMuted = false; pruneVoiceMedia(null); });
     voice.addEventListener('mic', (e) => { state.micMuted = !!e.detail.muted; });
     let linkTimer = null;
     const stopLinks = () => { clearInterval(linkTimer); linkTimer = null; state.voiceLinks = null; };

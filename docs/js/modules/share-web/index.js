@@ -71,7 +71,8 @@ registerModule({
         sharePageHide: (on) => { hidden.value = !!on; },
         shareScreenToggle: () => ctx.guard(async () => {
           if (!voiceChannel()) throw new Error('Join a voice room or voice thread first');
-          await ctx.voice.setScreen(!screen.value);
+          const session = ctx.voice.session ? ctx.voice.session() : null;
+          await ctx.voice.setScreen(!(session && session.screenSharing));
           refresh();
         }),
       },
