@@ -1,4 +1,5 @@
 const OWNER_OFFLINE_COLOR = '#f0b232';
+const STAFF = { admin: { name: 'Admin', color: '#f23f43' }, moderator: { name: 'Moderator', color: '#23a55a' } };
 const uiMembers = {
   categories() {
     const voiceKeys = state.voiceConnected && window.__zellous.voice ? [...(window.__zellous.voice.session().sfu?.seen?.keys() || [])] : [];
@@ -17,15 +18,20 @@ const uiMembers = {
       name: m.username,
       nameColor: state.roleColorsEnabled !== false ? (selfColor(m.id) || (m.online === false && getRole(m.id) === 'owner' ? OWNER_OFFLINE_COLOR : null)) : null,
       suffix: getRole(m.id) === 'owner' ? 'owner' : null,
+      roles: STAFF[getRole(m.id)] ? [STAFF[getRole(m.id)]] : [],
       status: (() => { const st = window.nostrPresence ? window.nostrPresence.statusOf(m.id).status : 'online'; return m.online === false || st === 'invisible' ? 'offline' : st; })(),
       activity: (window.nostrPresence && window.nostrPresence.statusOf(m.id).custom) ? '💬 ' + window.nostrPresence.statusOf(m.id).custom : (m.id === state.nostrPubkey || voiceIds.has(m.id)) && state.voiceConnected && state.voiceChannelName ? '🔊 in ' + state.voiceChannelName : ((state.servers || []).find((x) => x && x.id === state.currentServerId) || {}).name ? 'Playing ' + ((state.servers || []).find((x) => x && x.id === state.currentServerId) || {}).name : '',
     });
 
     const owners = online.filter(m => getRole(m.id) === 'owner');
     const builders = online.filter(m => getRole(m.id) === 'editor');
-    const rest = online.filter(m => getRole(m.id) !== 'owner' && getRole(m.id) !== 'editor');
+    const admins = online.filter(m => getRole(m.id) === 'admin');
+    const moderators = online.filter(m => getRole(m.id) === 'moderator');
+    const rest = online.filter(m => !['owner', 'editor', 'admin', 'moderator'].includes(getRole(m.id)));
     const cats = [];
     if (owners.length) cats.push({ label: 'Owner', members: owners.map(toMember) });
+    if (admins.length) cats.push({ label: 'Admins', members: admins.map(toMember) });
+    if (moderators.length) cats.push({ label: 'Moderators', members: moderators.map(toMember) });
     if (builders.length) cats.push({ label: 'Builders', members: builders.map(toMember) });
     if (rest.length) cats.push({ label: 'Online', members: rest.map(toMember) });
     if (offline.length) cats.push({ label: 'Offline', members: offline.map(toMember) });
