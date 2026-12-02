@@ -76,17 +76,23 @@ try {
   const same = await A.page.evaluate(() => window.__same === true);
   report(!!clicked && clicked.channel === 'archive' && /needle delta/.test(clicked.text) && clicked.visible && same && A.context.pages().length === 1, 'clicking a posted message link opens and highlights it in place, without reloading: ' + JSON.stringify({ clicked, same }));
   await go(A, general);
-  await A.page.goto(link + '&local=1');
+  await A.page.goto(link + (process.env.WITNESS_BASE ? '' : '&local=1'));
   await A.page.waitForFunction(() => window.appReady === true, null, { timeout: 40000 });
   const booted = await waitFor(flashed, 40000);
   const bar = await A.page.evaluate(() => location.search);
   report(!!booted && booted.channel === 'archive' && /needle delta/.test(booted.text) && !/msg=/.test(bar), 'loading the page from a message link lands on the message and clears the address: ' + JSON.stringify({ booted, bar }));
   await dismiss(); await wait(2600);
 
-  await go(A, general);
+  await go(A, general); await go(B, general);
   const target = row(A.page, 'needle beta');
   await target.hover(); await target.locator('.ds-g3-bar [title="Add Reaction"]').click();
-  await A.page.locator('.ds-g3-rxpick .ds-g3-eq').pressSequentially('rofl', { delay: 25 });
+  await A.page.locator('.ds-g3-rxpick .ds-g3-eq').pressSequentially('ro', { delay: 25 });
+  await S(B, () => window.chat.send('arrives while the picker is open'));
+  await A.page.locator('.ds-g3-msg', { hasText: 'arrives while the picker is open' }).waitFor({ timeout: 20000 });
+  await wait(1500);
+  await A.page.keyboard.type('fl', { delay: 25 });
+  const held = await A.page.evaluate(() => { const i = document.querySelector('.ds-g3-rxpick .ds-g3-eq'); return { value: i && i.value, focused: !!i && document.activeElement === i }; });
+  report(held.value === 'rofl' && held.focused, 'a message arriving in the list leaves focus in an open picker: ' + JSON.stringify(held));
   const narrowed = await waitFor(async () => { const n = await A.page.evaluate(() => [...document.querySelectorAll('.ds-g3-rxpick [role=button]')].map((e) => e.textContent)); return n.length === 1 ? n : null; }, 5000);
   await A.page.locator('.ds-g3-rxpick .ds-g3-eq').press('Enter');
   const reacted = await waitFor(async () => A.page.evaluate(() => [...document.querySelectorAll('.ds-g3-rx [role=button]')].map((e) => e.textContent.trim()).find((t) => t.startsWith('🤣')) || null));
