@@ -1,5 +1,6 @@
 import { playPing, shouldPing } from '../features/notify.js';
 import { installMentions, isMentioned, noteBridged } from '../features/mentions.js';
+import { isServerMuted } from '../features/server-mute.js';
 
 export function installChat(ww) {
   installMentions(ww);
@@ -39,7 +40,7 @@ export function installChat(ww) {
         if (shouldPing({
           text: m.content,
           fromSelf: m.userId === me,
-          soundOn: state.soundEnabled && !(state.mutedChannels || []).includes(channel) && !(window.nostrPresence && window.nostrPresence.statusOf(me).status === 'dnd'),
+          soundOn: state.soundEnabled && !(state.mutedChannels || []).includes(channel) && !isServerMuted(state.currentServerId) && !(window.nostrPresence && window.nostrPresence.statusOf(me).status === 'dnd'),
           mentionsOnly: state.pref_mentionsonly,
           mentioned: isMentioned(m.content, m.mentions),
           everyone: !!(window.nostrAccount && window.nostrAccount.everyonePings()),

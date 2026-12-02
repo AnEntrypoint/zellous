@@ -1,7 +1,8 @@
 import { effect } from '@preact/signals';
 import { registerModule } from '../registry.js';
 
-const HOLD_KEY = 'Space';
+const DEFAULT_HOLD_KEY = 'Space';
+const holdKey = () => { const s = window.nostrVoice && window.nostrVoice.settings; return (s && s.get().pttKey) || DEFAULT_HOLD_KEY; };
 const MODE_EVENT = 'zellous:voice-mode';
 
 const typing = (el) => !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
@@ -84,8 +85,8 @@ registerModule({
 
     const listen = (target, type, fn) => { target.addEventListener(type, fn); ctx.onDispose(() => target.removeEventListener(type, fn)); };
     listen(document, MODE_EVENT, () => { if (connected) apply(); });
-    listen(window, 'keydown', (e) => { if (!connected || e.code !== HOLD_KEY || e.repeat || typing(e.target)) return; e.preventDefault(); holdStart(); });
-    listen(window, 'keyup', (e) => { if (e.code !== HOLD_KEY) return; holdEnd(); });
+    listen(window, 'keydown', (e) => { if (!connected || e.code !== holdKey() || e.repeat || typing(e.target)) return; e.preventDefault(); holdStart(); });
+    listen(window, 'keyup', (e) => { if (e.code !== holdKey()) return; holdEnd(); });
     listen(window, 'blur', () => holdEnd(true));
     listen(document, 'visibilitychange', () => { if (document.hidden) holdEnd(true); });
     ctx.onDispose(() => { if (releaseTimer) clearTimeout(releaseTimer); });

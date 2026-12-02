@@ -2,6 +2,7 @@ import { mentionsEveryone, alertHit } from '../features/notify.js';
 import { eventMentionsMe } from '../features/mentions.js';
 import { attentionCounts, dmUnreadByPeer, paintTitleAndBadge } from '../features/attention.js';
 import { notify } from '../features/desktop-notify.js';
+import { isServerMuted, setServerMute, watchMuteExpiry } from '../features/server-mute.js';
 
 export function installUnread(ww) {
   const unread = ww.unread;
@@ -11,7 +12,7 @@ export function installUnread(ww) {
     const muted = new Set(state.mutedChannels || []);
     const out = new Map();
     for (const e of unread.otherCounts()) {
-      if (muted.has(e.channelId)) continue;
+      if (muted.has(e.channelId) || isServerMuted(e.serverId)) continue;
       const sum = out.get(e.serverId) || { unread: 0, pings: 0 };
       sum.unread += e.unread;
       sum.pings += e.pings;
@@ -20,18 +21,20 @@ export function installUnread(ww) {
     return out;
   };
   const paint = () => {
-    const here = attentionCounts({ pings: unread.pingsFor(), counts: unread.countsFor(), muted: state.mutedChannels, dmByPeer: dmUnreadByPeer(state.dmMessages, state.activeDmPeer) });
+    const quiet = isServerMuted(state.currentServerId);
+    const here = attentionCounts({ pings: quiet ? {} : unread.pingsFor(), counts: quiet ? {} : unread.countsFor(), muted: state.mutedChannels, dmByPeer: dmUnreadByPeer(state.dmMessages, state.activeDmPeer) });
     for (const sum of others().values()) { here.unread += sum.unread; here.mentions += sum.pings; }
     paintTitleAndBadge(here);
   };
   const catchUp = () => { if (seen() && unread.activeChannelId) unread.catchUp(unread.activeChannelId); };
   unread.setSeenTest(seen);
+  const muteChanged = () => { state.unreadVersion = (state.unreadVersion || 0) + 1; paint(); };
   document.addEventListener('ds-thread-stick', (e) => { atBottom = !!e.detail.stick; catchUp(); });
   document.addEventListener('visibilitychange', () => { catchUp(); paint(); });
   unread.addEventListener('unread', () => { state.unreadVersion = (state.unreadVersion || 0) + 1; });
   unread.addEventListener('ping', (e) => {
     const { channelId, serverId, event } = e.detail;
-    if ((state.mutedChannels || []).includes(channelId)) return;
+    if ((state.mutedChannels || []).includes(channelId) || isServerMuted(serverId || state.currentServerId)) return;
     const channel = serverId ? null : (state.channels || []).find((c) => c.id === channelId);
     const server = serverId ? (state.servers || []).find((s) => s.id === serverId) : null;
     const who = window.chat ? window.chat.resolveProfile(event.pubkey) : event.pubkey.slice(0, 8);
@@ -55,6 +58,7 @@ export function installUnread(ww) {
     countsFor: () => unread.countsFor(),
     otherServers: () => others(),
     markServerRead: (id) => unread.markServerRead(id),
+    muteServer: (id, span) => { setServerMute(id, span); watchMuteExpiry(muteChanged); muteChanged(); },
     pingsFor: () => unread.pingsFor(),
     countFor: (id) => unread.countFor(id),
     markRead: (id) => unread.markRead(id),
@@ -62,4 +66,5 @@ export function installUnread(ww) {
     boundaryFor: (id) => unread.boundaryFor(id),
     paint
   };
+  watchMuteExpiry(muteChanged);
 }

@@ -1,5 +1,6 @@
 import { trait } from '../modules/registry.js';
 import { attentionCounts, dmUnreadByPeer } from '../features/attention.js';
+import { isServerMuted, mutedLabel, mutedUntil } from '../features/server-mute.js';
 const PAGE_CHANNEL_POSITION_BASE = 1000;
 const knownChannels = {};
 
@@ -24,9 +25,12 @@ export function buildRail({ v, S, call }) {
       const withUnread = (list) => list.map((c) => ({ ...c, unreadCount: unreadCounts[c.id] || 0, pingCount: pingCounts[c.id] || 0, muted: muted.includes(c.id) }));
       const here = (v('channels', []) || []).map((c) => c.id);
       const only = (map) => Object.fromEntries(Object.entries(map).filter(([id]) => here.includes(id)));
-      const attention = attentionCounts({ pings: only(pingCounts), counts: only(unreadCounts), muted, dmByPeer: dmUnreadByPeer(v('dmMessages', []), v('activeDmPeer', null)) });
+      const quiet = isServerMuted(f.sid);
+      const attention = attentionCounts({ pings: quiet ? {} : only(pingCounts), counts: quiet ? {} : only(unreadCounts), muted, dmByPeer: dmUnreadByPeer(v('dmMessages', []), v('activeDmPeer', null)) });
       const others = window.nostrUnread && window.nostrUnread.otherServers ? window.nostrUnread.otherServers() : new Map();
       return {
+        serverMutedUntil: mutedUntil(f.sid),
+        serverMutedLabel: mutedLabel(f.sid),
         homeUnread: attention.dms,
         channels: f.dm ? [] : withUnread([...v('channels', []).filter((c) => c && trait(c.type, 'inRail')), ...pageChannels()]),
         knownChannels: Object.entries(knownChannels).flatMap(([serverId, list]) => list.map((c) => ({ ...c, serverId }))),
@@ -40,6 +44,7 @@ export function buildRail({ v, S, call }) {
       };
     },
     actions: {
+      muteServer: (span) => call(() => window.nostrUnread.muteServer(window.state.currentServerId, span)),
       switchChannel: (ch) => call(() => {
         if (S.mobileMenuOpen) S.mobileMenuOpen.value = false;
         window.ui.actions.switchChannel(ch);

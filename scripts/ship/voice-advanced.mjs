@@ -49,7 +49,7 @@ try {
   await wait(3000);
 
   const d = await get(A);
-  const want = { bitrateKbps: 96, sampleRate: 48000, channelMode: 'stereo', fec: true, dtx: false, cbr: false, frameMs: 20, hubBitrateKbps: 128, hubStereo: true, hubFec: true, echoCancellation: true, noiseSuppression: 'browser', autoGain: true, inputGain: 1, vadThreshold: 0.15, pttReleaseMs: 150, masterVolume: 1, limiter: true, limiterThresholdDb: -3, jitterBufferMs: 60, soundboardVolume: 1, playbackQuality: 'balanced' };
+  const want = { bitrateKbps: 96, sampleRate: 48000, channelMode: 'stereo', fec: true, dtx: false, cbr: false, frameMs: 20, hubBitrateKbps: 128, hubStereo: true, hubFec: true, echoCancellation: true, noiseSuppression: 'browser', autoGain: true, inputGain: 1, vadThreshold: 0.15, pttKey: 'Space', pttReleaseMs: 150, masterVolume: 1, limiter: true, limiterThresholdDb: -3, jitterBufferMs: 60, soundboardVolume: 1, playbackQuality: 'balanced' };
   report(JSON.stringify(Object.keys(want).sort()) === JSON.stringify(Object.keys(d).sort()) && Object.entries(want).every(([k, v]) => d[k] === v), 'defaults: ' + JSON.stringify(d));
   const ti0 = await trackInfo(A);
   report(ti0.ctxRate === 48000, 'defaults: capture graph runs at ' + ti0.ctxRate + ' Hz, bus channels ' + ti0.busChannels + ', mic track ' + JSON.stringify(ti0.settings));
