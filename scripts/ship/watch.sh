@@ -32,7 +32,7 @@ log "watching $SHA design=${DESIGN:0:7} wireweave=${WW:0:7}"
 RUN_OK=0
 LAST_STATE=""
 for i in $(seq 1 270); do
-  RUNS=$($TO gh run list --workflow gh-pages.yml --commit "$SHA" --json databaseId,status,conclusion --jq '.[]|[.databaseId,.status,(.conclusion//"")]|@tsv' 2>/dev/null)
+  RUNS=$($TO gh run list --workflow gh-pages.yml --limit 30 --json databaseId,status,conclusion,headSha --jq ".[]|select(.headSha==\"$SHA\")|[.databaseId,.status,(.conclusion//\"\")]|@tsv" 2>/dev/null)
   if [ -n "$RUNS" ]; then
     STATE=$(echo "$RUNS" | tr '\t\n' ' ')
     if [ "$STATE" != "$LAST_STATE" ]; then log "runs: $STATE"; LAST_STATE=$STATE; fi
