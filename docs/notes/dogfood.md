@@ -32,11 +32,16 @@ Driver: `node scripts/ship/dogfood.mjs` (desktop) and `VP=phone node scripts/shi
 6. Leave Server did not ask in plain words and left an empty screen; it asks and lands on another server.
 7. The locked composer text was close to invisible.
 
+## Pass 4, 2026-12-02: full pass on the pass 3 tree plus a keyboard sweep (ledger 382)
+
+The pass 3 window ran every journey with no failed step (member 50/50 desktop and phone, owner 10/10 both). The added keyboard sweep found two stops with no focus ring, the composer and the search box; both have one now. Nothing above minor is left in what the driver covers and the screenshots reviewed.
+
 ## Remaining, all minor
 
 - The relay-down banner waits a few seconds before it shows; a message sent meanwhile already says it will retry.
 - The settings overlay stays dark in the light theme.
-- Below 640 px search results sit at the bottom of an otherwise empty list.
+- Search results sit at the bottom of an otherwise empty list.
+- The delete-undo and refused-clip toasts cover the controls under them while they show.
 - The set-up-your-profile toast stays 12 s over the bottom of the chat.
 - The theme swatches have no visible names, and the three dark ones look alike.
 - A touch profile card says "Click to add a note".

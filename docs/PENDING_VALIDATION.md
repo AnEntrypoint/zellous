@@ -801,3 +801,7 @@ Done 2: "An unauthorised play and an unauthorised edit are refused on both sende
 381.4 design 271a17c: light theme no longer darkens text inside settings, profile cards and the event dialog. Witness: step "every settings page fits and is readable". Red: hint and switch text at contrast 1.6, keybind keys 1.1; shipped since 8098f7a.
 381.5 design da61961: the narrow search box closes after a jump or when left empty. Witness: step "jump from a search result" on phone. Red: "the search box stayed open over the channel".
 381.6 design (phone switches, header name, locked composer) and zellous dogfood steps. Witness: "every settings page fits and is readable" (fails a switch under 40 px) and "header buttons and the locked composer fit on a long channel name". Red: screenshots set-voice.png and the announcements header of the earlier phone run (inbox button cut off, switches off the edge, composer text unreadable); the new checks were not run against the old code.
+381 window green: member dogfood 50/50 desktop and phone, owner 10/10 both, 17/17 legs, pushed d4acc1e (design b42781e); CI run 46901403351 succeeded, LIVE_PINS_MATCH, RESULT OK (.ship/d4acc1e.result).
+
+382. Dogfood pass 4, before its window. 
+382.1 design (composer and search focus rings) and zellous dogfood step "keyboard focus is visible on every stop" (70 Tab presses, desktop). Red: "textarea. message input ; input. Search messages". Green locally: 33 stops, 51/51.
