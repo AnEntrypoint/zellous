@@ -1,3 +1,4 @@
+import { connectionNote } from '../features/connection.js';
 export function buildSession({ v, call }) {
   const currentUser = () => {
     const pk = window.state && (window.state.userId || window.state.nostrPubkey);
@@ -9,7 +10,8 @@ export function buildSession({ v, call }) {
     snapshot: () => ({
       currentUser: currentUser(),
       userId: (window.state && (window.state.userId || window.state.nostrPubkey)) || null,
-      isConnected: v('isConnected', true) ? true : !!v('relayGrace', true),
+      isConnected: v('netOnline', true) && (v('isConnected', true) ? true : !!v('relayGrace', true)),
+      connectionNote: connectionNote(v),
     }),
     actions: {
       retryConnection: () => call(() => { window.nostrNet.reconnectAll(); window.ui.showToast('Reconnecting...'); }),

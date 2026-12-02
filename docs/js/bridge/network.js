@@ -10,6 +10,7 @@ export function installNetwork(ww) {
     publish: (event) => net.publish(event),
     isConnected: () => net.isConnected(),
     reconnectAll: () => net.heal(),
+    outboxCount: () => net.outboxCount(),
     get relays() { return new Map(net.relays); }
   };
   let relayGraceTimer = null;
@@ -37,5 +38,12 @@ export function installNetwork(ww) {
     else if (!relayGraceTimer) startRelayGrace();
     if (window.ui) ui.render.all();
   });
+  net.addEventListener('outbox', (e) => {
+    if (e.detail.error) reportFailure('Could not save unsent messages', e.detail.error);
+    else state.outboxVersion = (state.outboxVersion || 0) + 1;
+  });
+  state.netOnline = navigator.onLine !== false;
+  window.addEventListener('offline', () => { state.netOnline = false; });
+  window.addEventListener('online', () => { state.netOnline = true; net.heal(); });
   window.__debugNet = { get relays() { return net.status(); } };
 }
