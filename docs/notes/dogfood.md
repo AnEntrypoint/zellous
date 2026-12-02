@@ -22,12 +22,25 @@ Driver: `node scripts/ship/dogfood.mjs` (desktop) and `VP=phone node scripts/shi
 2. Phone: the invite confirmation was hidden behind the open drawer; the drawer closes.
 3. Start radio with no station failed with a message that did not say where to set one; it opens the radio settings.
 
+## Pass 3, 2026-12-02: messages away from the open channel, settings, phone layout (ledger 381)
+
+1. A new direct message from the conversation you last had open gave no badge, and a read receipt could be sent for it while you were elsewhere.
+2. The inbox only listed mentions from the open channel, so a mention elsewhere said "No mentions yet", and its rows could not be clicked.
+3. Light theme: text inside the settings overlay was dark on dark (a regression from the pass 1 light theme fix).
+4. Phone: voice setting switches were squeezed off the edge; a long channel name pushed the inbox button off the header.
+5. Phone: the search box stayed open over the app after jumping to a result.
+6. Leave Server did not ask in plain words and left an empty screen; it asks and lands on another server.
+7. The locked composer text was close to invisible.
+
 ## Remaining, all minor
 
 - The relay-down banner waits a few seconds before it shows; a message sent meanwhile already says it will retry.
 - The settings overlay stays dark in the light theme.
 - Below 640 px search results sit at the bottom of an otherwise empty list.
 - The set-up-your-profile toast stays 12 s over the bottom of the chat.
+- The theme swatches have no visible names, and the three dark ones look alike.
+- A touch profile card says "Click to add a note".
+- A refused soundboard clip's error toast can outlast the voice room.
 - Reply in Thread is offered only to the server owner; member threads need a schema decision.
 
 ## Not covered by this driver
