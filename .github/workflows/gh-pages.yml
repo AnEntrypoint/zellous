@@ -2,131 +2,26 @@ name: Deploy GH Pages
 
 on:
   push:
-    branches: [main, 'rehearsal/**']
+    branches: [main]
   workflow_dispatch:
     inputs:
       attempt:
         description: 'Attempt number, 2 is the self re-dispatch'
         default: '1'
       simulate:
-        description: 'none, retry (first deploy sees no artifact), redispatch (both in-run deploys see none) or red (the check job fails, to rehearse the red-main alert)'
+        description: 'none, retry (first deploy sees no artifact) or redispatch (both in-run deploys see none)'
         default: 'none'
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.ref == 'refs/heads/main' && 'pages' || format('rehearsal-{0}', github.ref) }}
+  group: pages
   cancel-in-progress: true
 
 jobs:
-  check:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          ref: ${{ github.sha }}
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 22
-      - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: node scripts/ship/pin-check.mjs
-      - run: node scripts/ship/vendor-manifest.mjs
-      - if: inputs.simulate == 'red'
-        run: echo "simulated red main" && exit 1
-      - id: pins
-        run: |
-          echo "design=$(grep -o 'design@[0-9a-f]\{40\}' docs/nostr-chat/index.html | sed -n 1p | cut -d@ -f2)" >> "$GITHUB_OUTPUT"
-          echo "wireweave=$(grep -o 'wireweave@[0-9a-f]\{40\}' docs/nostr-chat/index.html | sed -n 1p | cut -d@ -f2)" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          repository: AnEntrypoint/design
-          ref: ${{ steps.pins.outputs.design }}
-          path: _design
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          repository: AnEntrypoint/wireweave
-          ref: ${{ steps.pins.outputs.wireweave }}
-          path: _wireweave
-      - run: DESIGN_DIR="$PWD/_design" WIREWEAVE_DIR="$PWD/_wireweave" bash scripts/ship/lint.sh
-  witness:
-    name: witness ${{ matrix.name }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: kinds and roundtrip
-            run: node scripts/ship/kinds.mjs && node scripts/ship/roundtrip.mjs
-          - name: isolation
-            run: node scripts/ship/isolation.mjs
-          - name: redraw ui
-            run: REDRAW_PART=ui node scripts/ship/redraw.mjs
-          - name: redraw voice
-            run: REDRAW_PART=voice node scripts/ship/redraw.mjs
-          - name: sweep desktop 1/6
-            run: SWEEP_VP=desktop SWEEP_SHARD=1/6 node scripts/ship/sweep.mjs
-          - name: sweep desktop 2/6
-            run: SWEEP_VP=desktop SWEEP_SHARD=2/6 node scripts/ship/sweep.mjs
-          - name: sweep desktop 3/6
-            run: SWEEP_VP=desktop SWEEP_SHARD=3/6 node scripts/ship/sweep.mjs
-          - name: sweep desktop 4/6
-            run: SWEEP_VP=desktop SWEEP_SHARD=4/6 node scripts/ship/sweep.mjs
-          - name: sweep desktop 5/6
-            run: SWEEP_VP=desktop SWEEP_SHARD=5/6 node scripts/ship/sweep.mjs
-          - name: sweep desktop 6/6
-            run: SWEEP_VP=desktop SWEEP_SHARD=6/6 node scripts/ship/sweep.mjs
-          - name: sweep mobile 1/6
-            run: SWEEP_VP=mobile SWEEP_SHARD=1/6 node scripts/ship/sweep.mjs
-          - name: sweep mobile 2/6
-            run: SWEEP_VP=mobile SWEEP_SHARD=2/6 node scripts/ship/sweep.mjs
-          - name: sweep mobile 3/6
-            run: SWEEP_VP=mobile SWEEP_SHARD=3/6 node scripts/ship/sweep.mjs
-          - name: sweep mobile 4/6
-            run: SWEEP_VP=mobile SWEEP_SHARD=4/6 node scripts/ship/sweep.mjs
-          - name: sweep mobile 5/6
-            run: SWEEP_VP=mobile SWEEP_SHARD=5/6 node scripts/ship/sweep.mjs
-          - name: sweep mobile 6/6
-            run: SWEEP_VP=mobile SWEEP_SHARD=6/6 node scripts/ship/sweep.mjs
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          ref: ${{ github.sha }}
-          path: zellous
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 22
-      - id: pins
-        working-directory: zellous
-        run: |
-          echo "design=$(grep -o 'design@[0-9a-f]\{40\}' docs/nostr-chat/index.html | sed -n 1p | cut -d@ -f2)" >> "$GITHUB_OUTPUT"
-          echo "wireweave=$(grep -o 'wireweave@[0-9a-f]\{40\}' docs/nostr-chat/index.html | sed -n 1p | cut -d@ -f2)" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          repository: AnEntrypoint/design
-          ref: ${{ steps.pins.outputs.design }}
-          path: design
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          repository: AnEntrypoint/wireweave
-          ref: ${{ steps.pins.outputs.wireweave }}
-          path: wireweave
-      - run: npm ci --ignore-scripts --no-audit --no-fund
-        working-directory: zellous
-      - run: npm ci --ignore-scripts --no-audit --no-fund
-        working-directory: wireweave
-      - run: npx playwright install --with-deps chromium
-        working-directory: zellous
-      - run: ${{ matrix.run }}
-        working-directory: zellous
   build-and-deploy:
     if: github.ref == 'refs/heads/main'
-    needs: [check, witness]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -143,7 +38,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-      - run: npm ci --ignore-scripts --no-audit --no-fund
+          cache: npm
+      - run: npm ci --ignore-scripts --prefer-offline --no-audit --no-fund
       - run: npx --no-install flatspace build
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
@@ -191,8 +87,8 @@ jobs:
           fi
           exit 1
   main-status:
-    if: always() && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/rehearsal/'))
-    needs: [check, witness, build-and-deploy]
+    if: always() && github.ref == 'refs/heads/main'
+    needs: [build-and-deploy]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -208,7 +104,7 @@ jobs:
           SHA: ${{ github.sha }}
           REF_NAME: ${{ github.ref_name }}
         run: |
-          if [ "$REF_NAME" = main ]; then LABEL=red-main; WHAT="main is red"; else LABEL=red-rehearsal; WHAT="rehearsal branch $REF_NAME is red"; fi
+          LABEL=red-main; WHAT="main is red"
           case " $RESULTS " in
             *" failure "*) STATE=red ;;
             *" cancelled "*|*" skipped "*) STATE=none ;;
@@ -219,7 +115,7 @@ jobs:
           ISSUE=$(gh issue list --label "$LABEL" --state open --search "$REF_NAME in:title" --json number --jq '.[0].number // empty')
           if [ "$STATE" = red ]; then
             FAILED=$(gh run view "$RUN_ID" --json jobs --jq '[.jobs[]|select(.conclusion=="failure")|.name]|join(", ")')
-            BODY="Commit ${SHA:0:7} on $REF_NAME failed: $FAILED. Run: $RUN_URL. Pages still serves the last good deploy (deploy needs check and every witness leg). Read the job logs, fix forward or revert."
+            BODY="Commit ${SHA:0:7} on $REF_NAME failed: $FAILED. Run: $RUN_URL. Pages still serves the last good deploy. Read the job log, fix forward or revert."
             if [ -n "$ISSUE" ]; then gh issue comment "$ISSUE" --body "$BODY"; else gh issue create --label "$LABEL" --title "$WHAT at ${SHA:0:7}" --body "$BODY"; fi
           elif [ -n "$ISSUE" ]; then
             gh issue comment "$ISSUE" --body "$REF_NAME is green again at ${SHA:0:7}: $RUN_URL"

@@ -54,7 +54,7 @@ for i in $(seq 1 270); do
   sleep 8
 done
 [ "$RUN_OK" = 1 ] || { log "no successful pages run for $SHA after 36 minutes"; finish FAIL; }
-log "CI check, witness and deploy succeeded"
+log "CI build and deploy succeeded"
 if [ "$BRANCH" != main ]; then log "branch $BRANCH: nothing is deployed from it, no pin or live check"; finish OK; fi
 OK_PINS=0
 for i in $(seq 1 40); do

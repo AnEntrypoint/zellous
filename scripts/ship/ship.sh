@@ -36,10 +36,14 @@ refuse_unexpected_untracked "$ZELLOUS" "$SHIP_ADD_ZELLOUS"
 refuse_unexpected_untracked "$DESIGN" "$SHIP_ADD_DESIGN"
 (cd "$ZELLOUS" && node "$HERE/pin-check.mjs") || { echo "SHIP BLOCKED: wireweave or design pin differs between files"; exit 1; }
 bash "$HERE/lint.sh" || { echo "SHIP BLOCKED: undefined names"; exit 1; }
-if [ "${SHIP_LOCAL_WITNESS:-0}" = 1 ]; then
-  for w in kinds isolation redraw roundtrip sweep; do
-    (cd "$ZELLOUS" && node "$HERE/$w.mjs") || { echo "SHIP BLOCKED: local witness $w failed"; exit 1; }
-  done
+if [ "${SHIP_LOCAL_WITNESS:-1}" = 1 ]; then
+  GATE=${GATE_TICKET:-$ZELLOUS/../hyperagent/scripts/gate-ticket.cjs}
+  KEY=$(DESIGN_DIR="$DESIGN" bash "$HERE/witness.sh" --key)
+  if [ -f "$GATE" ]; then
+    DESIGN_DIR="$DESIGN" GATE_TREE="$KEY" GATE_EXPECT_MB=${GATE_EXPECT_MB:-3000} node "$GATE" run zellous-witness -- bash "$HERE/witness.sh" || { echo "SHIP BLOCKED: a witness leg failed (logs in $ZELLOUS/.ship/witness)"; exit 1; }
+  else
+    DESIGN_DIR="$DESIGN" bash "$HERE/witness.sh" || { echo "SHIP BLOCKED: a witness leg failed (logs in $ZELLOUS/.ship/witness)"; exit 1; }
+  fi
   stamp local-witnesses
 fi
 (cd "$ZELLOUS" && node "$HERE/vendor-manifest.mjs") || { echo "SHIP BLOCKED: docs/vendor differs from scripts/ship/vendor.sha256"; exit 1; }
