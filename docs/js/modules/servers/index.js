@@ -60,6 +60,7 @@ registerModule({
         inviteToServer: () => call(async () => {
           const sv = (state.servers || []).find((x) => x && x.id === state.currentServerId);
           if (!sv) return;
+          if (S.mobileMenuOpen) S.mobileMenuOpen.value = false;
           const link = location.origin + location.pathname + '?room=' + encodeURIComponent(sv.id);
           const copied = await navigator.clipboard.writeText(link).then(() => true, () => false);
           const post = ctx.membership ? { label: 'Post invite card here', onClick: () => call(() => ctx.membership.invite(sv.id, sv.name, sv.iconColor), 'Post invite') } : undefined;
