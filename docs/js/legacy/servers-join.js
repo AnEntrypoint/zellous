@@ -30,16 +30,19 @@ serverManager.showJoinPreview = function(serverId, onConfirm) {
   modal.innerHTML = '<div class="modal-box modal-box-380 modal-box-center">' +
     '<div class="modal-title">Join Server?</div>' +
     '<div class="modal-subtitle" id="joinPreviewName">' + escHtml(name) + '</div>' +
-    '<div class="modal-hint modal-hint-id">' + escHtml(serverId) + '</div>' +
+    '<div class="modal-hint modal-hint-id" id="joinPreviewAbout" title="' + escHtml(serverId) + '">Invited by link</div>' +
     '<div class="modal-actions"><button type="button" class="modal-btn secondary" id="joinPreviewCancel">Cancel</button><button class="modal-btn" id="joinPreviewConfirm">Join Server</button></div>' +
     '</div>';
   document.body.appendChild(modal);
-  ui.dialog.attach(modal);
+  ui.dialog.attach(modal, { focus: '#joinPreviewConfirm' });
   var parts = serverId.split(':');
   if (parts.length >= 2) {
     nostrNet.subscribe('preview-' + serverId, [{ kinds: [34550], '#d': [parts[1]], authors: [parts[0]] }], function(event) {
       var nameTag = event.tags.find(function(t) { return t[0] === 'name'; });
       if (nameTag) { var el = modal.querySelector('#joinPreviewName'); if (el) el.textContent = nameTag[1]; }
+      var aboutTag = event.tags.find(function(t) { return t[0] === 'about' || t[0] === 'description'; });
+      var about = modal.querySelector('#joinPreviewAbout');
+      if (about) about.textContent = (aboutTag && aboutTag[1]) ? aboutTag[1].slice(0, 200) : 'Run by ' + window.chat.resolveProfile(parts[0]);
     }, function() {});
   }
   modal.querySelector('#joinPreviewConfirm').addEventListener('click', async function() { modal.remove(); await onConfirm(); });
