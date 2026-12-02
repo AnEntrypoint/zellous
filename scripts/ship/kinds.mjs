@@ -23,7 +23,7 @@ try {
   await page.addInitScript(remapWebSockets, RPORT);
   await page.goto('http://127.0.0.1:' + PORT + '/nostr-chat/?local=1');
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 30000 });
-  await page.getByText('Continue without a backup').click().catch(() => {});
+  await page.locator('#frSkip').click().catch(() => {});
   await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
   await evalPoll(page, async () => { await window.__zellous.servers.create('gate-' + Date.now().toString(36)); });
   await waitInPage(page, () => !!window.state.currentServerId && !!document.querySelector('.ds-g3-comp textarea'), null, { what: 'created server open with composer' });

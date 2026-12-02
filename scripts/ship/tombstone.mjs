@@ -29,7 +29,7 @@ const boot = async (browser, storageState) => {
   await page.addInitScript(remap, RPORT);
   await page.goto('http://127.0.0.1:' + PORT + '/nostr-chat/?local=1');
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 30000 });
-  await page.getByText('Continue without a backup').click().catch(() => {});
+  await page.locator('#frSkip').click().catch(() => {});
   await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
   return { ctx, page };
 };

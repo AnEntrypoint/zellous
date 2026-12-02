@@ -112,6 +112,7 @@ registerModule({
           await disc.remove(cur.sid, cur.fields);
           edits.value = { ...edits.value, [cur.sid]: undefined };
         }),
+        discoverBrowse: () => call(() => disc.browse()),
         discoverSearch: (q) => call(() => { query.value = String(q || '').slice(0, 80); }),
       },
     };

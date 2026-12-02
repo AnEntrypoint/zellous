@@ -183,7 +183,7 @@ async function bootPage(browser, rig, name) {
   await page.addInitScript(remapWebSockets, rig.relayPort);
   await page.goto('http://127.0.0.1:' + rig.devPort + '/nostr-chat/?local=1');
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
-  await page.getByText('Continue without a backup').click().catch(() => {});
+  await page.locator('#frSkip').click().catch(() => {});
   await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
   await page.evaluate((n) => { window.__name = n; }, name);
   return page;

@@ -1,3 +1,4 @@
+import { stopMicTest } from '../features/mic-test.js';
 const rel = (ms) => (ms === null || ms === undefined ? '' : Math.round(ms) + ' ms');
 
 export function buildAccount({ v, S, call }) {
@@ -53,6 +54,7 @@ export function buildAccount({ v, S, call }) {
     const server = sid() ? { id: sid(), name: serverName(), ...(c.priv.perServer[sid()] || { nick: '', avatar: '' }) } : null;
     return {
       avatars, profileMeta, accountNames,
+      firstRunStep: v('firstRunStep', 0),
       account: {
         signedIn: true, pubkey: pk, npub: c.auth.npubEncode(pk),
         hasPrivkey: !!(window.auth && window.auth.nsecEncode && window.auth.nsecEncode()),
@@ -135,6 +137,8 @@ export function buildAccount({ v, S, call }) {
       accountForgetIdentity: (pk) => call(() => run('identity', async () => { core().forgetIdentity(pk); return true; }, 'Forgot that identity')),
       accountImportNew: (input) => call(() => run('identity', async () => { core().importAsNew(input); reload(); return true; }, 'Key imported. Reloading')),
       accountNewThrowaway: () => call(() => run('identity', async () => { core().newThrowaway(); reload(); return true; }, 'New identity created. Reloading')),
+      firstRunStep: (step) => call(() => { S.firstRunStep.value = step; }),
+      firstRunClose: () => call(() => { S.firstRunStep.value = 0; stopMicTest(); if (S.micTest) S.micTest.value = null; window.ui.showSetupToast(); }),
       setupOpen: (focus) => call(() => window.nostrSetup && window.nostrSetup.open(focus)),
       setupClose: () => call(() => { if (S.setupOpen) S.setupOpen.value = false; }),
       setupDismissForever: () => call(() => { window.nostrSetup.set({ dismissed: true }); if (S.setupOpen) S.setupOpen.value = false; }),

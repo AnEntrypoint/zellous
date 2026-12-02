@@ -53,7 +53,7 @@ try {
 
   await first.page.reload();
   await first.page.waitForFunction(() => window.appReady === true, null, { timeout: 30000 });
-  await first.page.getByText('Continue without a backup').click().catch(() => {});
+  await first.page.locator('#frSkip').click().catch(() => {});
   const restored = await untilTrue(async () => (await first.page.evaluate(() => window.state.nostrPubkey)) === bunker.userPk, 15000);
   check('reload restores the bunker session without prompting', restored >= 0, restored + ' ms');
   await wait(2000);

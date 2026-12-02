@@ -31,7 +31,7 @@ const boot = async (browser, { seed = null } = {}) => {
   page.on('pageerror', (e) => page.errs.push(e.message));
   await page.goto(url);
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 30000 });
-  await page.getByText('Continue without a backup').click().catch(() => {});
+  await page.locator('#frSkip').click().catch(() => {});
   await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
   return { ctx, page };
 };

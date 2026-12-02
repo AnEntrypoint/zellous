@@ -133,6 +133,7 @@ const state = {
   voiceHubLine: signal(''),
   voiceLinks: signal(null),
   noteVersion: signal(0),
+  firstRunStep: signal(0),
   micTest: signal(null),
 };
 

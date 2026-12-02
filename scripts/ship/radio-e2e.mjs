@@ -93,7 +93,7 @@ const client = async (label, keyHex) => {
   page.on('pageerror', (e) => console.log('RADIO_E2E pageerror ' + label + ' ' + e.message));
   await page.goto(pageUrl);
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 60000 });
-  await page.getByText('Continue without a backup').click({ timeout: 1500 }).catch(() => {});
+  await page.locator('#frSkip').click({ timeout: 1500 }).catch(() => {});
   await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
   await page.locator('#frSkip').click({ timeout: 1500 }).catch(() => {});
   const pubkey = await page.evaluate(() => window.state.nostrPubkey);

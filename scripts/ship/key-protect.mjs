@@ -17,7 +17,7 @@ const browser=await chromium.launch({...launchOptions});
 const ctx=await browser.newContext({viewport:{width:1440,height:900}});
 if(MODE==='local')await ctx.addInitScript(remapWebSockets,RPORT);
 const page=await ctx.newPage();const errs=[];page.on('pageerror',e=>errs.push(e.message));
-const boot=async()=>{await page.goto(url+(url.includes('?')?'&':'?')+'cb='+Date.now());await page.waitForFunction(()=>window.appReady===true,null,{timeout:60000});await page.getByText('Continue without a backup').click({timeout:2000}).catch(()=>{});await page.evaluate(()=>{window.stateSignals.setupOpen.value=false;});};
+const boot=async()=>{await page.goto(url+(url.includes('?')?'&':'?')+'cb='+Date.now());await page.waitForFunction(()=>window.appReady===true,null,{timeout:60000});await page.locator('#frSkip').click({timeout:2000}).catch(()=>{});await page.evaluate(()=>{window.stateSignals.setupOpen.value=false;});};
 try{
 await boot();
 const pk=await page.evaluate(()=>window.state.nostrPubkey);

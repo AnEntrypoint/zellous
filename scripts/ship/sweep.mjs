@@ -85,7 +85,7 @@ const SURFACES = [
   legacy('legacy-create-server', 'window.serverManager.showCreateModal()', '#serverCreateModal', { draft: { sel: '#serverCreateModal input', text: 'draftsrvname' } }),
   legacy('legacy-join-preview', "window.serverManager.showJoinPreview('0000000000000000000000000000000000000000000000000000000000000000:sweep', function() {})", '#serverJoinPreviewModal'),
   legacy('legacy-auth-modal', 'window.auth.showModal()', '#authModal'),
-  legacy('legacy-first-run-notice', "localStorage.removeItem('zellous-firstrun-key-notice'); window.ui.showFirstRunKeyNotice()", '#firstRunKeyNotice'),
+  ...[1, 2, 3].map((step) => ({ id: 'first-run/' + step, open: [{ focus: SHEAD, rail: true }, { signal: ['firstRunStep', step] }], root: '#firstRun', modal: true, focus: SHEAD, ...(step > 1 ? { navigates: ['Back'] } : {}) })),
 ];
 
 async function startRig() {
@@ -104,7 +104,7 @@ async function bootPage(browser, rig, viewport, touch) {
   await page.addInitScript(remapWebSockets, rig.relayPort);
   await page.goto('http://127.0.0.1:' + rig.devPort + '/nostr-chat/?local=1');
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
-  await page.getByText('Continue without a backup').click().catch(() => {});
+  await page.locator('#frSkip').click().catch(() => {});
   await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
   const sweepServer = 'sweep-' + Date.now().toString(36);
   await evalPoll(page, async (n) => { await window.__zellous.servers.create(n); }, sweepServer);
@@ -125,7 +125,7 @@ async function softReset(page) {
   await page.evaluate(() => {
     const S = window.stateSignals;
     for (const k of ['gameSurface']) if (S[k]) S[k].value = null;
-    for (const k of ['gamePrefOpen', 'gameServerCreateOpen', 'voiceSettingsOpen', 'settingsOpen', 'showAuthModal', 'threadPanelOpen', 'mobileMenuOpen', 'setupOpen']) if (S[k]) S[k].value = false;
+    for (const k of ['gamePrefOpen', 'gameServerCreateOpen', 'voiceSettingsOpen', 'settingsOpen', 'showAuthModal', 'threadPanelOpen', 'mobileMenuOpen', 'setupOpen', 'firstRunStep']) if (S[k]) S[k].value = false;
     document.querySelectorAll('.modal-overlay.open').forEach((m) => m.remove());
     if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   });

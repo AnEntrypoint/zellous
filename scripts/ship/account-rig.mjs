@@ -28,7 +28,7 @@ export const bootAccountPage = async (browser, { port, hosts, rest = 9, key = nu
   page.errs = []; page.on('pageerror', (e) => page.errs.push(e.message));
   await page.goto('http://127.0.0.1:' + port + '/nostr-chat/?local=1');
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 30000 });
-  await page.getByText('Continue without a backup').click().catch(() => {});
+  await page.locator('#frSkip').click().catch(() => {});
   await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
   return { ctx, page };
 };

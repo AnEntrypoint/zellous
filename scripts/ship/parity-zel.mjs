@@ -84,7 +84,7 @@ export async function bootZel(browser, rig, viewport, mobile) {
   page.on('pageerror', (e) => page.errs.push(e.message));
   await page.goto('http://127.0.0.1:' + rig.devPort + '/nostr-chat/?local=1');
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
-  await page.getByText('Continue without a backup').click().catch(() => {});
+  await page.locator('#frSkip').click().catch(() => {});
   await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
   const name = await evalPoll(page, (n) => window.auth.setDisplayName(n).then(() => true), PEOPLE.me.name);
   const sid = await evalPoll(page, async (def) => {

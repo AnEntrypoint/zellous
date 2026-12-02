@@ -85,29 +85,15 @@ ui.confirm = function({ title, message, confirmLabel = 'Confirm', danger = false
   });
 };
 
-ui.showFirstRunKeyNotice = function() {
+var userActed = false;
+['keydown', 'pointerdown'].forEach(function(type) { document.addEventListener(type, function() { userActed = true; }, { capture: true, once: true }); });
+
+ui.showFirstRun = function(now) {
   var flag = 'zellous-firstrun-key-notice';
-  try { if (localStorage.getItem(flag) === '1') return; } catch (_) {}
-  var modal = document.createElement('div');
-  modal.id = 'firstRunKeyNotice';
-  modal.className = 'modal-overlay open';
-  modal.innerHTML = '<div class="modal-box modal-box-440">' +
-    '<h2 class="modal-title">zellous made you an identity</h2>' +
-    '<p class="modal-note">To let you look around before signing in, zellous generated a Nostr key and saved it in this browser only. There is no password, no email and no recovery: clearing site data, a private window, or another device loses this identity and everything posted under it, permanently.</p>' +
-    '<div class="modal-actions"><button type="button" class="modal-btn secondary" id="frSkip">Continue without a backup</button><button type="button" class="modal-btn" id="frBackup">Back up key</button></div></div>';
-  document.body.appendChild(modal);
-  try { localStorage.setItem(flag, '1'); } catch (_) {}
-  var dismiss = function() {
-    modal.remove();
-    setTimeout(function() { if (ui.showSetupToast) ui.showSetupToast(); }, 400);
-  };
-  ui.dialog.attach(modal, { onClose: dismiss, focus: '#frBackup' });
-  modal.addEventListener('click', function(e) { if (e.target === modal) dismiss(); });
-  modal.querySelector('#frSkip').addEventListener('click', dismiss);
-  modal.querySelector('#frBackup').addEventListener('click', function() {
-    dismiss();
-    if (window.channelManager && window.channelManager.showKeyBackupModal) window.channelManager.showKeyBackupModal();
-  });
+  try { if (!now && localStorage.getItem(flag) === '1') return; localStorage.setItem(flag, '1'); } catch (_) {}
+  var open = function() { window.state.firstRunStep = 1; };
+  if (now || !userActed) return open();
+  ui.showToast('Welcome to zellous', 20000, null, 'Your key is saved only in this browser. Name yourself, back it up and test your microphone.', { label: 'Start', onClick: open });
 };
 
 ui.showSetupToast = function() {

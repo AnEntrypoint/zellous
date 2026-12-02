@@ -49,7 +49,7 @@ const sha = (s) => createHash('sha256').update(s).digest('hex');
 const wsInit = remapWebSockets;
 const ready = async (page) => {
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 30000 });
-  await page.getByText('Continue without a backup').click({ timeout: 2500 }).catch(() => {});
+  await page.locator('#frSkip').click({ timeout: 2500 }).catch(() => {});
   await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
 };
 const boot = async (browser) => {

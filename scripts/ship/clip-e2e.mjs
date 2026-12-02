@@ -44,7 +44,7 @@ const client = async (label, hex) => {
   const page = await context.newPage();
   await page.goto('http://127.0.0.1:5352/nostr-chat/?local=1&cb=' + Date.now());
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 60000 });
-  await page.getByText('Continue without a backup').click({ timeout: 1500 }).catch(() => {});
+  await page.locator('#frSkip').click({ timeout: 1500 }).catch(() => {});
   await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
   await page.locator('#frSkip').click({ timeout: 1500 }).catch(() => {});
   const pubkey = await page.evaluate(() => window.state.nostrPubkey);
