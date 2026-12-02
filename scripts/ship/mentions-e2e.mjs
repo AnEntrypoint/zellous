@@ -21,15 +21,20 @@ try {
   const names = ['long', 'long dong', 'Mary Jane Watson'];
   for (let i = 0; i < 3; i++) await S(peers[i], (n) => window.auth.setDisplayName(n), names[i]);
   await wait(2500);
+  const dismissFirstRun = () => Promise.all(peers.map((p) => p.page.evaluate(() => { const b = document.querySelector('#frSkip'); if (b) b.click(); return !!b; })));
+  await dismissFirstRun();
   for (const p of peers) await go(p, general);
   for (let i = 0; i < 3; i++) { await S(peers[i], (n) => window.chat.send('checking in as number ' + n), i + 1); await wait(900); }
   for (const p of peers) await waitFor(() => p.page.evaluate((n) => { const seen = new Set(window.chat.messages.map((m) => window.chat.resolveProfile(m.userId))); return n.every((x) => seen.has(x)); }, names), 25000);
 
+  await dismissFirstRun(); await wait(500);
   await box(C).fill(''); await box(C).pressSequentially('@long d', { delay: 40 }); await wait(500);
   const options = await C.page.evaluate(() => [...document.querySelectorAll('.ds-g3-ac-it')].map((e) => e.textContent.trim()));
-  await box(C).press('Tab'); await wait(300);
+  const typed = await box(C).inputValue();
+  await box(C).press('Tab');
+  await waitFor(async () => (await box(C).inputValue()) !== typed, 3000);
   const completed = await box(C).inputValue();
-  report(options.length === 1 && /long dong/.test(options[0]) && completed === '@long dong ', 'completion offers the whole two word name and inserts it: ' + JSON.stringify(options) + ' then "' + completed + '"');
+  report(options.length === 1 && /long dong/.test(options[0]) && completed === '@long dong ', 'completion offers the whole two word name and inserts it: typed "' + typed + '", offered ' + JSON.stringify(options) + ', Tab gave "' + completed + '"');
   await box(C).pressSequentially('hello from completion', { delay: 10 }); await box(C).press('Enter');
   const r1 = await both('hello from completion');
   const t1 = await tagsFor(B, 'hello from completion');
