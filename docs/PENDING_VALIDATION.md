@@ -805,3 +805,5 @@ Done 2: "An unauthorised play and an unauthorised edit are refused on both sende
 
 382. Dogfood pass 4, before its window. 
 382.1 design (composer and search focus rings) and zellous dogfood step "keyboard focus is visible on every stop" (70 Tab presses, desktop). Red: "textarea. message input ; input. Search messages". Green locally: 33 stops, 51/51.
+382.2 pass 4 window on the 382 tree was red in one leg, redraw-voice: click:192/200 and click-thread:96/100, 16 other legs ok, nothing pushed. 8 of 200 and 4 of 100 over 24 sidebar items fits one item missing every time. Rerun of that leg alone with a changed witness (redraw.mjs now names each missed target and what sits at the point), reason: find which item.
+382.3 that rerun: redraw-voice alone, gated, same app tree: 200/200 and 100/100, REDRAW_OK, no missed target to name. Cause of the red leg not identified; it is not explained by the changes in 382.1 as far as read, and it did not repeat. The missed-target line stays in redraw.mjs so a repeat names itself. Next: the whole window again on the tree with this witness change.

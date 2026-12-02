@@ -138,6 +138,7 @@ const clickResult = (page) => page.evaluate(() => { const { item, hit } = window
 
 async function clickTest(page, count, flapIndicators) {
   let landed = 0, targets = 0;
+  const missed = [];
   await page.evaluate(() => { window.__ct.active = true; });
   if (flapIndicators) await page.evaluate(() => { let on = false; window.__flap = setInterval(() => { on = !on; window.state.micMuted = on; window.state.voiceSpeaking = on ? 'local' : ''; }, 330); });
   for (let i = 0; i < count; i++) {
@@ -149,8 +150,10 @@ async function clickTest(page, count, flapIndicators) {
     await pause(MOUSE_HOLD_MS);
     await page.mouse.up();
     if (await clickResult(page)) landed++;
+    else missed.push(await page.evaluate(([x, y]) => { const say = (e) => e ? e.tagName + '.' + String(e.className).slice(0, 40) + ' ' + (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 30) : 'nothing'; const { item, hit } = window.__ct; return 'wanted ' + say(item) + (item && !item.isConnected ? ' (replaced)' : '') + ' got ' + say(hit) + ' at point ' + say(document.elementFromPoint(x, y)); }, [t.x, t.y]));
     await pause(CLICK_GAP_MS);
   }
+  if (missed.length) console.log('missed clicks: ' + JSON.stringify([...new Set(missed)].slice(0, 6)));
   await page.evaluate(() => { window.__ct.active = false; });
   if (flapIndicators) await page.evaluate(() => { clearInterval(window.__flap); });
   return { landed, attempts: count, targets };
