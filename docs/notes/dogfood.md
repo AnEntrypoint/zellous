@@ -43,17 +43,14 @@ The pass 3 window ran every journey with no failed step (member 50/50 desktop an
 3. No control opened the voice settings. The dialog and everything behind it had been unreachable; earlier witnesses opened it by writing state. Witnesses for a dialog must open it by clicking.
 4. Phone: large empty space above every setting in the advanced voice dialog.
 
+## Minor friction cleared (ledger 404)
+
+Search results start under the header, toasts show at the top of the window on desktop as on phones (they no longer sit over the composer and voice controls), the theme swatches are named, the profile note field says "Add a note", a refused clip's error leaves with the voice room, and Discover no longer lists threads among a server's channels.
+
 ## Remaining, all minor
 
 - The relay-down banner waits a few seconds before it shows; a message sent meanwhile already says it will retry.
 - The settings overlay stays dark in the light theme.
-- Search results sit at the bottom of an otherwise empty list.
-- The delete-undo and refused-clip toasts cover the controls under them while they show.
-- The set-up-your-profile toast stays 12 s over the bottom of the chat.
-- The theme swatches have no visible names, and the three dark ones look alike.
-- A touch profile card says "Click to add a note".
-- A refused soundboard clip's error toast can outlast the voice room.
-- Discover lists a server's threads among its channels.
 
 ## Not covered by this driver
 

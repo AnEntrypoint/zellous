@@ -17,7 +17,7 @@ registerModule({
         owner: ownerName(ownerOf(sv)),
         members: current ? members.length : null,
         online: current ? members.filter((m) => m.online).length : null,
-        channels: current ? v('channels', []).filter((c) => !ctx.trait(c.type, 'voice')).map((c) => c.name) : null,
+        channels: current ? v('channels', []).filter((c) => !ctx.trait(c.type, 'voice') && !c.parentChannelId && c.type !== 'category').map((c) => c.name) : null,
       };
     };
 
