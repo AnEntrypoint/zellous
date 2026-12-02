@@ -1,9 +1,11 @@
 import { playPing, shouldPing } from '../features/notify.js';
 import { installMentions, isMentioned, noteBridged } from '../features/mentions.js';
 import { isServerMuted } from '../features/server-mute.js';
+import { installMessageLinks } from '../features/message-link.js';
 
 export function installChat(ww) {
   installMentions(ww);
+  installMessageLinks();
   const a = ww.auth;
   const msg = ww.message;
   window.message = {
@@ -110,6 +112,7 @@ export function installChat(ww) {
     send: (c, opts) => chat.send(c, opts),
     history: () => chat.history || null,
     loadOlder: () => chat.loadOlder(),
+    watchServer: (serverId, channelIds, onChange) => chat.watchServer(serverId, channelIds, onChange),
     hasChannel: () => chat.hasChannel(),
     retrySend: (id) => chat.retrySend(id),
     sendAnnouncement: (t) => chat.send(t, { announcement: true }),

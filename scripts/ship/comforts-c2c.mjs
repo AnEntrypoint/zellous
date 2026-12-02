@@ -1,0 +1,114 @@
+import { startRig, stopRig, spawnPeer, makeServerWithVoice, joinServer, closeAll, evalPoll, wait, report, failures } from './voice-room-rig.mjs';
+
+const FILLER = 55;
+const waitFor = async (fn, ms = 25000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await fn().catch(() => null); if (v) return v; await wait(300); } return null; };
+await startRig();
+const A = await spawnPeer('A'); const B = await spawnPeer('B');
+const S = (p, fn, arg, ms) => evalPoll(p.page, fn, arg, ms);
+const dismiss = () => Promise.all([A, B].map((p) => p.page.evaluate(() => { const b = document.querySelector('#frSkip'); if (b) b.click(); })));
+const go = (p, name) => S(p, async (n) => { const c = window.state.channels.find((x) => x.name === n && x.type !== 'voice'); window.ui.actions.switchChannel(c); await new Promise((r) => setTimeout(r, 2500)); return c.id; }, name);
+const found = () => A.page.evaluate(() => ({ bar: (document.querySelector('.ds-g3-sres') || {}).textContent || '', rows: [...document.querySelectorAll('.ds-g3-sr')].map((r) => ({ who: r.querySelector('b').textContent, channel: r.querySelector('.ds-g3-sr-ch').textContent, text: (r.querySelector('.ds-g3-sr-t') || {}).textContent || '' })) }));
+const search = async (text) => { const box = A.page.locator('.ds-g3-srch input'); await box.fill(''); await box.pressSequentially(text, { delay: 25 }); };
+const flashed = () => A.page.evaluate(() => { const el = document.querySelector('.ds-g3-flash'); if (!el) return null; const r = el.getBoundingClientRect(); const t = document.querySelector('.chat-thread').getBoundingClientRect(); return { channel: window.state.currentChannel.name, text: el.querySelector('.ds-g3-tx').textContent, visible: r.top >= t.top - 4 && r.bottom <= t.bottom + 4 }; });
+const row = (page, text) => page.locator('.ds-g3-msg', { hasText: text }).last();
+const menu = async (p, text) => { await row(p.page, text).hover(); await row(p.page, text).locator('.ds-g3-bar [title="More"]').click(); await wait(300); return p.page.evaluate(() => [...document.querySelectorAll('.ds-g3-mmenu [role=menuitem]')].map((e) => e.textContent)); };
+
+try {
+  const sid = await makeServerWithVoice(A);
+  await S(A, () => window.channelManager.showCreateModal(null, null)); await wait(400);
+  await A.page.selectOption('#ccType', 'text'); await A.page.fill('#ccName', 'archive'); await A.page.locator('#ccSubmit').click(); await wait(3500);
+  await joinServer(B, sid); await dismiss();
+  const general = await S(A, () => window.state.channels.find((c) => c.type === 'text' && c.name !== 'archive').name);
+  await go(A, general); await go(B, 'archive');
+  await S(B, async (n) => {
+    const ww = window.__zellous.wireweave;
+    const channel = window.state.currentChannel; const server = window.state.currentServerId;
+    const data = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(server + ':' + channel.id))), (b) => b.toString(16).padStart(2, '0')).join('');
+    const base = Math.floor(Date.now() / 1000) - 4000;
+    const post = async (i, content) => { const ev = await ww.auth.sign({ kind: 42, created_at: base + i * 10, tags: [['e', data, '', 'root']], content }); ww.pool.publish(ev); await new Promise((r) => setTimeout(r, 150)); };
+    await post(0, 'needle alpha buried deep');
+    for (let i = 1; i <= n; i++) await post(i, 'filler line ' + i);
+  }, FILLER, 90000);
+  await go(B, general);
+  await S(B, () => window.chat.send('needle gamma with a report https://example.invalid/report.pdf'));
+  await wait(1500);
+  await S(A, () => window.chat.send('needle beta from the owner'));
+  await wait(2000); await dismiss();
+  const bName = await S(A, (pk) => window.chat.resolveProfile(pk), B.pubkey);
+
+  await search('needle');
+  const all = await waitFor(async () => { const v = await found(); return v.rows.length >= 3 && !/searching/.test(v.bar) ? v : null; });
+  report(!!all && all.rows.length === 3 && new Set(all.rows.map((r) => r.channel)).size === 2, 'typing searches every channel in the server without pressing Enter: ' + JSON.stringify(all || await found()));
+  await search('needle from:"' + bName + '"');
+  const from = await waitFor(async () => { const v = await found(); return v.rows.length === 2 ? v : null; });
+  report(!!from && from.rows.every((r) => r.who === bName), 'from: keeps one author: ' + JSON.stringify(from || await found()));
+  await search('has:file');
+  const file = await waitFor(async () => { const v = await found(); return v.rows.length === 1 ? v : null; });
+  report(!!file && /report\.pdf/.test(file.rows[0].text), 'has:file keeps messages with a file: ' + JSON.stringify(file || await found()));
+  await search('needle');
+  await waitFor(async () => (await found()).rows.length === 3);
+  await go(B, 'archive');
+  await S(B, () => window.chat.send('needle delta arriving while the search is open'));
+  const live = await waitFor(async () => { const v = await found(); return v.rows.length === 4 ? v : null; });
+  report(!!live, 'a match posted in another channel appears while the search is open: ' + (live ? live.rows.length : JSON.stringify(await found())) + ' rows');
+
+  await A.page.locator('.ds-g3-sr', { hasText: 'buried deep' }).click();
+  const jumped = await waitFor(flashed, 40000);
+  await wait(1500);
+  Object.assign(jumped || {}, await flashed());
+  const cleared = await A.page.evaluate(() => ({ results: document.querySelectorAll('.ds-g3-sr').length, box: document.querySelector('.ds-g3-srch input').value }));
+  report(!!jumped && jumped.channel === 'archive' && /buried deep/.test(jumped.text) && jumped.visible && !cleared.results && !cleared.box, 'a result opens its channel, loads older pages, scrolls to the message and highlights it: ' + JSON.stringify({ jumped, cleared }));
+
+  await wait(2600);
+  await A.page.evaluate(() => { window.__copied = ''; navigator.clipboard.writeText = (t) => { window.__copied = t; return Promise.resolve(); }; });
+  const items = await menu(A, 'needle delta');
+  await A.page.locator('.ds-g3-mmenu [role=menuitem]', { hasText: 'Copy Message Link' }).click(); await wait(500);
+  const link = await A.page.evaluate(() => window.__copied);
+  report(/\?server=.+&channel=.+&msg=[0-9a-f]{64}$/.test(link), 'the message menu copies a link to the message: ' + link.replace(/server=[^&]+/, 'server=…'));
+  await go(A, general);
+  await go(B, general);
+  await S(B, (t) => window.chat.send('look at this ' + t), link);
+  const anchor = A.page.locator('.ds-g3-msg a[href*="msg="]').last();
+  await anchor.waitFor({ timeout: 20000 });
+  await A.page.evaluate(() => { window.__same = true; });
+  await anchor.click();
+  const clicked = await waitFor(flashed);
+  const same = await A.page.evaluate(() => window.__same === true);
+  report(!!clicked && clicked.channel === 'archive' && /needle delta/.test(clicked.text) && clicked.visible && same && A.context.pages().length === 1, 'clicking a posted message link opens and highlights it in place, without reloading: ' + JSON.stringify({ clicked, same }));
+  await go(A, general);
+  await A.page.goto(link + '&local=1');
+  await A.page.waitForFunction(() => window.appReady === true, null, { timeout: 40000 });
+  const booted = await waitFor(flashed, 40000);
+  const bar = await A.page.evaluate(() => location.search);
+  report(!!booted && booted.channel === 'archive' && /needle delta/.test(booted.text) && !/msg=/.test(bar), 'loading the page from a message link lands on the message and clears the address: ' + JSON.stringify({ booted, bar }));
+  await dismiss(); await wait(2600);
+
+  await go(A, general);
+  const target = row(A.page, 'needle beta');
+  await target.hover(); await target.locator('.ds-g3-bar [title="Add Reaction"]').click();
+  await A.page.locator('.ds-g3-rxpick .ds-g3-eq').pressSequentially('rofl', { delay: 25 });
+  const narrowed = await waitFor(async () => { const n = await A.page.evaluate(() => [...document.querySelectorAll('.ds-g3-rxpick [role=button]')].map((e) => e.textContent)); return n.length === 1 ? n : null; }, 5000);
+  await A.page.locator('.ds-g3-rxpick .ds-g3-eq').press('Enter');
+  const reacted = await waitFor(async () => A.page.evaluate(() => [...document.querySelectorAll('.ds-g3-rx [role=button]')].map((e) => e.textContent.trim()).find((t) => t.startsWith('🤣')) || null));
+  report(!!narrowed && !!reacted, 'the reaction picker searches by name and Enter reacts with the first match: ' + JSON.stringify({ narrowed, reacted }));
+  await A.page.reload(); await A.page.waitForFunction(() => window.appReady === true, null, { timeout: 40000 }); await wait(2500); await dismiss();
+  await go(A, general);
+  await A.page.locator('.ds-g3-compbtn[aria-label*="moji"], .ds-g3-compbtn[title*="moji"]').first().click();
+  const recent = await waitFor(async () => A.page.evaluate(() => { const g = document.querySelector('.ds-g3-cpick [data-section=recent]'); return g ? g.textContent : null; }), 5000);
+  report(!!recent && recent.startsWith('🤣'), 'the composer picker lists recently used emoji first, kept across a reload: ' + recent);
+  await A.page.keyboard.press('Escape'); await wait(400);
+
+  const mine = await menu(A, 'needle beta');
+  await A.page.keyboard.press('Escape'); await wait(300);
+  await B.page.keyboard.press('Escape');
+  await go(B, general);
+  const theirs = await menu(B, 'needle beta');
+  await B.page.keyboard.press('Escape');
+  await menu(A, 'needle beta');
+  await A.page.locator('.ds-g3-mmenu [role=menuitem]', { hasText: 'Reply in Thread' }).click();
+  const thread = await waitFor(async () => A.page.evaluate(() => { const c = window.state.currentChannel; const first = [...document.querySelectorAll('.ds-g3-msg .ds-g3-tx')].map((e) => e.textContent).find((t) => /^Thread on a message by/.test(t)); return c && c.name.startsWith('thread: ') && first ? { name: c.name, parent: !!c.parentChannelId, first: first.slice(0, 40) } : null; }));
+  const seenByB = await waitFor(async () => B.page.evaluate(() => window.state.channels.some((c) => c.name.startsWith('thread: needle beta'))));
+  report(!!thread && thread.parent && !!seenByB && mine.some((t) => /Reply in Thread/.test(t)) && !theirs.some((t) => /Reply in Thread/.test(t)) && theirs.some((t) => /Copy Message Link/.test(t)), 'Reply in Thread creates a thread under the channel, posts a link back, and is offered only to the server owner: ' + JSON.stringify({ thread, seenByB: !!seenByB }));
+  console.log(failures.length ? 'COMFORTS_C2C_FAIL ' + failures.length : 'COMFORTS_C2C_OK');
+} finally { await closeAll([A, B]); stopRig(); }
+process.exit(failures.length ? 1 : 0);

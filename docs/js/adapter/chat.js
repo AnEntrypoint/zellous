@@ -8,8 +8,19 @@ import { addReminder } from '../features/reminders.js';
 import { createDraftStore } from '../features/drafts.js';
 import { annotate, completionPeople, outgoingMentions } from '../features/mentions.js';
 import { reportFailure } from '../failure.js';
+import { parseQuery, matches } from '../features/message-search.js';
+import { messageLink } from '../features/message-link.js';
+import { recentEmoji, noteEmoji } from '../features/recent-emoji.js';
 
 const UNDO_MS = 6000;
+const THREAD_TITLE_CHARS = 32;
+const THREAD_WAIT_MS = 8000;
+const openMessageChannel = async (channel) => {
+  window.ui.actions.switchChannel(channel);
+  const end = Date.now() + THREAD_WAIT_MS;
+  while (window.chat.activeChannelId !== channel.id && Date.now() < end) await new Promise((resolve) => setTimeout(resolve, 100));
+};
+
 const nameOf = (pk) => (window.chat && window.chat.resolveProfile(pk)) || String(pk || '').slice(0, 8);
 
 const lastJoinOf = (uid) => {
@@ -85,8 +96,10 @@ export function buildChat({ v, S, call }) {
           return ((window.chat && window.chat.messages) || []).filter((m) => m.type !== 'system' && m.userId !== me && m.timestamp / 1000 > since).slice(-20).map((m) => ({ id: m.id, name: nameOf(m.userId), content: m.content }));
         })(),
         history: dm || !window.chat || !window.chat.history ? null : window.chat.history(),
+        recentEmoji: recentEmoji(),
+        canThread: !dm && !!curr && trait(curr.type, 'history') && !curr.parentChannelId && String(window.state.currentServerId || '').split(':')[0] === window.state.nostrPubkey,
         mentionPeople: completionPeople(),
-        messages: annotate((dm ? dm.messages : ((window.chat && window.chat.messages) || v('chatMessages', []))).filter((m) => !held.has(m.id)).filter((m) => !v('chatSearch', '') || String(m.content || '').toLowerCase().includes(String(v('chatSearch', '')).toLowerCase())).map((m) => {
+        messages: annotate((dm ? dm.messages : ((window.chat && window.chat.messages) || v('chatMessages', []))).filter((m) => !held.has(m.id)).filter((m) => !dm || !v('chatSearch', '') || matches(m, parseQuery(v('chatSearch', '')), nameOf(m.userId))).map((m) => {
           const rx = window.nostrReactions && m.id ? window.nostrReactions.getFor(m.id) : [];
           const base = rx.length ? { ...m, reactions: rx.map((r) => ({ emoji: r.content, count: r.count, you: r.mine, users: r.users })) } : m;
           const mv = membershipView(m, base);
@@ -192,6 +205,31 @@ export function buildChat({ v, S, call }) {
           throw e;
         });
       },
+      noteEmoji: (emoji) => call(() => noteEmoji(emoji)),
+      copyMessageLink: (id) => call(() => {
+        const st = window.state;
+        const link = messageLink({ serverId: st.currentServerId, channelId: v('currentChannel', null).id, id });
+        return navigator.clipboard.writeText(link).then(() => window.ui.showToast('Message link copied', 2500, 'info'), (e) => reportFailure('Could not copy the link', e));
+      }),
+      replyInThread: ({ id, username, text }) => call(async () => {
+        const st = window.state;
+        const parent = v('currentChannel', null);
+        const serverId = st.currentServerId;
+        const plain = String(text || '').replace(/\s+/g, ' ').trim();
+        const title = 'thread: ' + (plain ? plain.slice(0, THREAD_TITLE_CHARS) : id.slice(0, 8));
+        const threads = window.__zellous.threads;
+        const existing = (st.channels || []).find((c) => c.parentChannelId === parent.id && c.name === title);
+        if (existing) { window.ui.actions.switchChannel(existing); return; }
+        const quote = 'Thread on a message by ' + username + ': ' + messageLink({ serverId, channelId: parent.id, id });
+        const created = await threads.create(parent.id, title);
+        if (!created) { window.ui.showToast('Could not create the thread', 3500, 'error'); return; }
+        const end = Date.now() + THREAD_WAIT_MS;
+        const listed = () => (window.state.channels || []).find((c) => c.id === created.id);
+        while (!listed() && Date.now() < end) await new Promise((resolve) => setTimeout(resolve, 100));
+        if (!listed() || window.state.currentServerId !== serverId) return;
+        await openMessageChannel(listed());
+        await window.chat.send(quote);
+      }),
       openThread: (id) => call(() => window.__zellous.threads && window.__zellous.threads.select(id)),
       selectThread: (id) => call(() => window.__zellous.threads && window.__zellous.threads.select(id)),
       createThread: () => call(() => {
