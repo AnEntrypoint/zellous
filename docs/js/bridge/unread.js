@@ -7,23 +7,44 @@ export function installUnread(ww) {
   const unread = ww.unread;
   let atBottom = true;
   const seen = () => !document.hidden && atBottom && !state.homeMode;
-  const paint = () => paintTitleAndBadge(attentionCounts({ pings: unread.pingsFor(), counts: unread.countsFor(), muted: state.mutedChannels, dmByPeer: dmUnreadByPeer(state.dmMessages, state.activeDmPeer) }));
+  const others = () => {
+    const muted = new Set(state.mutedChannels || []);
+    const out = new Map();
+    for (const e of unread.otherCounts()) {
+      if (muted.has(e.channelId)) continue;
+      const sum = out.get(e.serverId) || { unread: 0, pings: 0 };
+      sum.unread += e.unread;
+      sum.pings += e.pings;
+      out.set(e.serverId, sum);
+    }
+    return out;
+  };
+  const paint = () => {
+    const here = attentionCounts({ pings: unread.pingsFor(), counts: unread.countsFor(), muted: state.mutedChannels, dmByPeer: dmUnreadByPeer(state.dmMessages, state.activeDmPeer) });
+    for (const sum of others().values()) { here.unread += sum.unread; here.mentions += sum.pings; }
+    paintTitleAndBadge(here);
+  };
   const catchUp = () => { if (seen() && unread.activeChannelId) unread.catchUp(unread.activeChannelId); };
   unread.setSeenTest(seen);
   document.addEventListener('ds-thread-stick', (e) => { atBottom = !!e.detail.stick; catchUp(); });
   document.addEventListener('visibilitychange', () => { catchUp(); paint(); });
   unread.addEventListener('unread', () => { state.unreadVersion = (state.unreadVersion || 0) + 1; });
   unread.addEventListener('ping', (e) => {
-    const { channelId, event } = e.detail;
+    const { channelId, serverId, event } = e.detail;
     if ((state.mutedChannels || []).includes(channelId)) return;
-    const channel = (state.channels || []).find((c) => c.id === channelId);
+    const channel = serverId ? null : (state.channels || []).find((c) => c.id === channelId);
+    const server = serverId ? (state.servers || []).find((s) => s.id === serverId) : null;
     const who = window.chat ? window.chat.resolveProfile(event.pubkey) : event.pubkey.slice(0, 8);
     notify({
       id: event.id,
       createdAt: event.created_at,
-      title: who + ' in #' + (channel ? channel.name : 'a channel'),
+      title: serverId ? who + ' in ' + ((server && server.name) || 'another server') : who + ' in #' + (channel ? channel.name : 'a channel'),
       body: event.content,
-      onClick: () => { const next = (state.channels || []).find((c) => c.id === channelId); if (next) window.ui.actions.switchChannel(next); },
+      onClick: () => {
+        if (serverId) { state.homeMode = false; window.serverManager.switchTo(serverId); return; }
+        const next = (state.channels || []).find((c) => c.id === channelId);
+        if (next) window.ui.actions.switchChannel(next);
+      },
     });
   });
   unread.setPingTest((event) => {
@@ -32,6 +53,8 @@ export function installUnread(ww) {
   });
   window.nostrUnread = {
     countsFor: () => unread.countsFor(),
+    otherServers: () => others(),
+    markServerRead: (id) => unread.markServerRead(id),
     pingsFor: () => unread.pingsFor(),
     countFor: (id) => unread.countFor(id),
     markRead: (id) => unread.markRead(id),

@@ -25,12 +25,13 @@ export function buildRail({ v, S, call }) {
       const here = (v('channels', []) || []).map((c) => c.id);
       const only = (map) => Object.fromEntries(Object.entries(map).filter(([id]) => here.includes(id)));
       const attention = attentionCounts({ pings: only(pingCounts), counts: only(unreadCounts), muted, dmByPeer: dmUnreadByPeer(v('dmMessages', []), v('activeDmPeer', null)) });
+      const others = window.nostrUnread && window.nostrUnread.otherServers ? window.nostrUnread.otherServers() : new Map();
       return {
         homeUnread: attention.dms,
         channels: f.dm ? [] : withUnread([...v('channels', []).filter((c) => c && trait(c.type, 'inRail')), ...pageChannels()]),
         knownChannels: Object.entries(knownChannels).flatMap(([serverId, list]) => list.map((c) => ({ ...c, serverId }))),
         categories: v('categories', []),
-        servers: v('servers', []).map((sv) => ({ ...sv, isPublic: /^0{64}:public$/.test(sv.id), unreadCount: sv.id === f.sid ? attention.unread : 0, pingCount: sv.id === f.sid ? attention.mentions : 0 })),
+        servers: v('servers', []).map((sv) => ({ ...sv, isPublic: /^0{64}:public$/.test(sv.id), unreadCount: sv.id === f.sid ? attention.unread : (others.get(sv.id) || {}).unread || 0, pingCount: sv.id === f.sid ? attention.mentions : (others.get(sv.id) || {}).pings || 0 })),
         currentChannel: f.curr,
         currentServerId: f.sid,
         canManage: f.canManage,
