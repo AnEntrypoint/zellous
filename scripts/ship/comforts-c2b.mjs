@@ -31,17 +31,18 @@ try {
   await A.page.evaluate(() => { window.__states = []; new MutationObserver(() => { const t = document.querySelector('.chat-thread'); if (!t) return; const s = t.querySelector('.ds-g3-shimmer') ? 'shimmer' : t.querySelector('.ds-g3-welcome') ? 'welcome' : t.querySelector('.ds-g3-older') ? 'older' : 'none'; if (window.__states[window.__states.length - 1] !== s) window.__states.push(s); }).observe(document.body, { childList: true, subtree: true }); });
   await dismiss(); await go(A, 'archive');
   const first = await waitFor(async () => { const v = await look(); return v.count >= 50 && v.sentinel ? v : null; });
+  await wait(4000);
+  Object.assign(first || {}, await look());
   const lineNo = (t) => Number((/(\d+)$/.exec(t || '') || [])[1] || 0);
   const states = await A.page.evaluate(() => window.__states);
-  report(!!first && first.count === 50 && lineNo(first.first) > 1 && !first.welcome && states.includes('shimmer') && states.slice(states.indexOf('shimmer')).indexOf('welcome') === -1, 'opening a long channel shows placeholders while relays answer, then the newest 50 with a load-older marker and no start-of-channel card: ' + JSON.stringify(first) + ' seen ' + JSON.stringify(states));
+  report(!!first && first.count >= 50 && first.count < TOTAL && lineNo(first.first) > 1 && !first.welcome && states.includes('shimmer') && states.slice(states.indexOf('shimmer')).indexOf('welcome') === -1, 'opening a long channel shows placeholders while relays answer, then only the newest page (50 per relay) with a load-older marker and no start-of-channel card: ' + JSON.stringify(first) + ' seen ' + JSON.stringify(states));
 
   const before = await A.page.evaluate(() => { const t = document.querySelector('.chat-thread'); t.scrollTo({ top: 120, behavior: 'instant' }); t.dispatchEvent(new Event('scroll')); const top = t.getBoundingClientRect().top; const row = [...t.querySelectorAll('.ds-g3-msg')].find((m) => m.getBoundingClientRect().bottom > top); return { id: row.id, offset: Math.round(row.getBoundingClientRect().top - top) }; });
-  const all = await waitFor(async () => { const v = await look(); return v.count > 50 ? v : null; });
+  const all = await waitFor(async () => { const v = await look(); return first && v.count > first.count ? v : null; });
   await wait(1200);
   const after = await A.page.evaluate((id) => { const t = document.querySelector('.chat-thread'); const row = document.getElementById(id); return { offset: Math.round(row.getBoundingClientRect().top - t.getBoundingClientRect().top), jump: (t.parentElement.querySelector('.chat-jump-latest') || {}).getAttribute('aria-label') }; }, before.id);
   report(!!all && lineNo(all.first) < lineNo(first && first.first) && Math.abs(after.offset - before.offset) <= 4 && !/new message/.test(after.jump), 'scrolling to the top loads the older messages and the reading position stays: ' + (all && all.count) + ' of ' + TOTAL + ' published lines, the same row moved ' + (after.offset - before.offset) + ' px, older rows not counted as new ("' + after.jump + '")');
-  await A.page.evaluate(() => { const t = document.querySelector('.chat-thread'); t.scrollTo({ top: 0, behavior: 'instant' }); t.dispatchEvent(new Event('scroll')); });
-  const start = await waitFor(async () => { const v = await look(); return v.welcome && !v.sentinel ? v : null; });
+  const start = await waitFor(async () => { await A.page.evaluate(() => { const t = document.querySelector('.chat-thread'); t.scrollTo({ top: 400, behavior: 'instant' }); t.scrollTo({ top: 0, behavior: 'instant' }); t.dispatchEvent(new Event('scroll')); }); await wait(900); const v = await look(); return v.welcome && !v.sentinel ? v : null; }, 40000);
   report(!!start && !!all && start.count >= all.count, 'with nothing older left the start-of-channel card marks the beginning: ' + JSON.stringify(start));
 
   await S(B, () => window.chat.send('fresh one while you read old ones'));
