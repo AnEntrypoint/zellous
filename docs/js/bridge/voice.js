@@ -33,6 +33,7 @@ export function installVoice(ww) {
     state.voiceVideos = next;
     setTimeout(() => document.querySelectorAll('[data-video-peer]').forEach((el) => { const s = next[el.dataset.videoPeer]; if (s && el.srcObject !== s) el.srcObject = s; }), 0);
   };
+  const pictureOf = (stream) => (stream ? new MediaStream(stream.getVideoTracks()) : null);
   const blockedAudio = new Set();
   const releaseBlockedAudio = () => {
     AUDIO_GESTURE_EVENTS.forEach((type) => document.removeEventListener(type, releaseBlockedAudio));
@@ -204,8 +205,8 @@ export function installVoice(ww) {
     toggleMic() { const v = ensureVoice(); v.toggleMic(); state.micMuted = !!v.muted; if (v.roomId) playCue(v.muted ? 'mute' : 'unmute'); },
     switchInput,
     setMuted(want) { const v = ensureVoice(); v.setMuted(!!want); state.micMuted = !!v.muted; },
-    setScreen(on) { const v = ensureVoice(); return v.setScreen(!!on).then(() => setVoiceVideo('local', v.cameraStream || null)); },
-    setCamera(on) { const v = ensureVoice(); return v.setCamera(!!on).then(() => setVoiceVideo('local', v.cameraStream || null)); },
+    setScreen(on) { const v = ensureVoice(); return v.setScreen(!!on).then(() => setVoiceVideo('local', pictureOf(v.cameraStream))); },
+    setCamera(on) { const v = ensureVoice(); return v.setCamera(!!on).then(() => setVoiceVideo('local', pictureOf(v.cameraStream))); },
     requestTransmit() { const v = ensureVoice(); const live = v.requestTransmit(); state.micMuted = !!v.muted; return live; },
     releaseTransmit() { const v = ensureVoice(); v.releaseTransmit(); state.micMuted = !!v.muted; },
     anyRemoteSpeaking() { return voice ? voice.anyRemoteSpeaking() : false; },

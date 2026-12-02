@@ -61,6 +61,8 @@ export const createVoiceSettings = ({ ww, state, getVoice, applyOutput }) => {
 
   const api = {
     schema: vs.VOICE_SETTINGS,
+    presets: vs.VOICE_PRESETS,
+    usePreset(id) { const preset = vs.VOICE_PRESETS.find((p) => p.id === id); return preset ? api.set(preset.patch) : null; },
     defaults: () => vs.voiceDefaults(),
     get: () => ({ ...settings }),
     peers: () => ({ ...peers }),

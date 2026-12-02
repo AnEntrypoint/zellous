@@ -77,6 +77,40 @@ try {
   await check('and its sender carries the screen cap and motion preference', async () => { const own = (await senders(A)).find((s) => s.own); return own && { ok: own.max === 1200000 && own.degrade === 'maintain-framerate', got: 'maxBitrate=' + own.max + ' ' + own.degrade }; });
   await evalPoll(A.page, () => window.nostrVoice.setScreen(false));
 
+  const audioSender = () => A.page.evaluate(() => { const v = window.nostrVoice.session(); const peer = [...v.peers.values()][0]; const s = peer.pc.getSenders().find((x) => x.track && x.track.kind === 'audio'); return { max: s.getParameters().encodings[0].maxBitrate, sdp: peer.pc.localDescription.sdp }; });
+  await inDialog(A, () => A.page.locator('.vx-adv button[aria-label="Use the Low data preset"]').click());
+  await check('the low data preset reaches the sender and the offer', async () => { const s = await audioSender(); return { ok: s.max === 24000 && /usedtx=1/.test(s.sdp) && /a=ptime:60/.test(s.sdp), got: 'maxBitrate=' + s.max + ' dtx=' + /usedtx=1/.test(s.sdp) + ' ptime60=' + /a=ptime:60/.test(s.sdp) }; });
+  await inDialog(A, async () => { await A.page.locator('.vx-adv button[aria-label="Use the Music preset"]').click(); report((await A.page.locator('.vx-adv button[aria-label="Use the Music preset"]').getAttribute('aria-pressed')) === 'true', 'av: the preset in use is marked'); });
+  await check('the music preset turns processing off on the live microphone', () => A.page.evaluate(() => { const s = window.nostrVoice.session().localStream.getAudioTracks()[0].getSettings(); return { ok: s.echoCancellation === false && s.noiseSuppression === false && s.autoGainControl === false, got: 'ec=' + s.echoCancellation + ' ns=' + s.noiseSuppression + ' agc=' + s.autoGainControl }; }));
+  await check('and its bitrate', async () => { const s = await audioSender(); return { ok: s.max === 256000, got: 'maxBitrate=' + s.max }; });
+
+  const peaks = await evalPoll(A.page, async () => { const { createClipBus } = await import('/deps/wireweave/src/clip-bus.js'); const ctx = new AudioContext(); await ctx.resume(); const tone = ctx.createOscillator(); const src = ctx.createMediaStreamDestination(); const g = ctx.createGain(); g.gain.value = 0.5; tone.connect(g); g.connect(src); tone.start(); const bus = createClipBus(ctx, { micTrack: src.stream.getAudioTracks()[0], micGain: 4, monitor: false }); const an = ctx.createAnalyser(); an.fftSize = 2048; ctx.createMediaStreamSource(bus.stream).connect(an); const peak = async () => { await new Promise((r) => setTimeout(r, 700)); const a = new Float32Array(2048); an.getFloatTimeDomainData(a); return Math.max(...a.map(Math.abs)); }; const off = await peak(); bus.setMicLimiter(true); const on = await peak(); bus.dispose(); tone.stop(); await ctx.close(); return { off, on }; });
+  report(peaks.off > 0.95 && peaks.on < peaks.off * 0.9, 'av: the input limiter holds a loud microphone down (peak ' + peaks.off.toFixed(2) + ' to ' + peaks.on.toFixed(2) + ')');
+
+  await A.page.evaluate(() => { window.__tones = []; const make = AudioContext.prototype.createOscillator; AudioContext.prototype.createOscillator = function () { const o = make.call(this); window.__tones.push({ ctx: this, o }); return o; }; });
+  await inDialog(A, () => A.page.locator('.vx-adv button', { hasText: 'Play test sound' }).click());
+  await check('the speaker test plays one local tone and closes', () => A.page.evaluate(() => ({ ok: window.__tones.length === 1 && window.__tones[0].o.frequency.value === 440 && window.__tones[0].ctx.state === 'closed', got: window.__tones.length + ' tone, ' + (window.__tones[0] && window.__tones[0].ctx.state) })));
+
+  const testClip = async (gain) => { await evalPoll(A.page, (g) => window.nostrVoice.settings.set({ inputGain: g }), gain); await A.page.locator('.ds-g3-vctl button[aria-label="voice and video settings"]').click(); await A.page.locator('.vx-modal button', { hasText: 'Test microphone' }).click(); await wait(2500); const shown = await A.page.evaluate(() => { const e = document.querySelector('[data-mic-clip]'); return !!e && !e.hidden; }); await A.page.locator('.vx-modal button', { hasText: 'Stop test' }).click(); await A.page.locator('.vx-modal .vx-modal-foot button', { hasText: 'Save' }).click(); return shown; };
+  const quiet = await testClip(1); const loud = await testClip(4);
+  report(!quiet && loud, 'av: the microphone test warns of clipping only when the gain clips (gain 1: ' + quiet + ', gain 4: ' + loud + ')');
+  await evalPoll(A.page, () => window.nostrVoice.settings.set({ inputGain: 1 }));
+
+  const heard = () => evalPoll(hub.page, async (from) => { const peer = window.nostrVoice.session().peers.get(from); const r = peer.pc.getReceivers().find((x) => x.track.kind === 'audio'); const read = async () => { const s = [...(await r.getStats()).values()].find((x) => x.type === 'inbound-rtp'); return { e: s.totalAudioEnergy, d: s.totalSamplesDuration }; }; const a = await read(); await new Promise((done) => setTimeout(done, 2000)); const b = await read(); return Math.sqrt((b.e - a.e) / Math.max(0.001, b.d - a.d)); }, A.pubkey);
+  await evalPoll(A.page, () => window.nostrVoice.setMuted(true));
+  await wait(1500);
+  const silent = await heard();
+  await inDialog(A, () => A.page.locator('.vx-adv input[aria-label="Share sound with the screen"]').click());
+  await evalPoll(A.page, () => window.nostrVoice.setScreen(true));
+  await wait(1500);
+  const shared = await heard();
+  const state = await A.page.evaluate(() => ({ sharing: window.nostrVoice.session().sharingSound(), local: [...document.querySelectorAll('.ds-g3-vvideo')].filter((v) => v.srcObject && v.muted).map((v) => v.srcObject.getAudioTracks().length) }));
+  report(state.sharing && shared > Math.max(0.005, silent * 5) && state.local.every((n) => n === 0), 'av: shared screen sound reaches the room while the microphone is muted (level ' + silent.toFixed(4) + ' to ' + shared.toFixed(4) + ', sharing=' + state.sharing + ')');
+  await evalPoll(A.page, () => window.nostrVoice.setScreen(false));
+  await wait(1500);
+  const after = await heard();
+  report(after < Math.max(0.005, shared / 5), 'av: it stops with the share (level ' + after.toFixed(4) + ')');
+
   const file = await A.page.evaluate(() => JSON.parse(window.nostrVoice.settings.exportFile()).settings);
   report(file.screenFps === 5 && file.videoCodec === 'VP9' && file.cameraResolution === 180, 'av: the settings file carries the video settings');
   await A.page.reload(); await A.page.waitForFunction(() => window.appReady === true, null, { timeout: 40000 });

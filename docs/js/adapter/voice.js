@@ -1,7 +1,8 @@
 import { trait } from '../modules/registry.js';
 import { LEVEL_METER_CEILING } from '../voice-constants.js';
 import { reportFailure } from '../failure.js';
-import { startMicTest, stopMicTest, setMicLoopback } from '../features/mic-test.js';
+import { startMicTest, stopMicTest, setMicLoopback, setMicTestGain } from '../features/mic-test.js';
+import { playTestSound } from '../features/test-sound.js';
 
 const LEVEL_WORDS = { good: 'Good connection', fair: 'Fair connection', poor: 'Poor connection', unknown: 'Measuring connection' };
 const linkView = (l) => (l ? { level: l.level, text: l.rttMs == null ? LEVEL_WORDS.unknown : LEVEL_WORDS[l.level] + ' · ' + l.rttMs + ' ms · ' + l.lossPct + '% loss' + (l.viaHub ? ' (through the hub)' : '') } : null);
@@ -53,7 +54,7 @@ export function buildVoice({ v, S, call }) {
     const id = v('inputDeviceId', null);
     if (S.micTest) S.micTest.value = { loopback };
     return startMicTest({
-      loopback, sinkId: v('outputDeviceId', null),
+      loopback, sinkId: v('outputDeviceId', null), gain: st.inputGain,
       constraints: { echoCancellation: st.echoCancellation, noiseSuppression: st.noiseSuppression === 'browser', autoGainControl: st.autoGain, ...(id ? { deviceId: { exact: id } } : {}) },
     }).catch((e) => { endMicTest(); window.ui.showToast('Could not open the microphone: ' + (e && e.message || 'unknown error'), 5000, 'error'); });
   };
@@ -76,7 +77,8 @@ export function buildVoice({ v, S, call }) {
     const live = camera.track();
     const blurs = !!(live && live.getCapabilities && (live.getCapabilities().backgroundBlur || []).includes(true));
     const schema = st.schema.filter((d) => d.key !== 'backgroundBlur' || blurs).map((d) => (d.key === 'videoCodec' && sendable ? { ...d, options: d.options.filter(([value]) => value === 'auto' || sendable.has('video/' + value.toLowerCase())) } : d));
-    return { videoDevices: v('videoDevices', []), videoId: camera.deviceId(), preview: camera.previewing(), open: v('voiceAdvancedOpen', false), schema, defaults: st.defaults(), values: st.get(), peers, deviceKey: key, hasProfile: !!st.profiles()[key], profileCount: Object.keys(st.profiles()).length, inputDevices: v('inputDevices', []), outputDevices: v('outputDevices', []), inputId: v('inputDeviceId', null), outputId: v('outputDeviceId', null), connected: v('voiceConnected', false), room: lk.roomQuality ? lk.roomQuality() : null, canAdminRoom: !!(lk.canChangeRoomQuality && lk.canChangeRoomQuality()) };
+    setMicTestGain(st.get().inputGain);
+    return { presets: st.presets, videoDevices: v('videoDevices', []), videoId: camera.deviceId(), preview: camera.previewing(), open: v('voiceAdvancedOpen', false), schema, defaults: st.defaults(), values: st.get(), peers, deviceKey: key, hasProfile: !!st.profiles()[key], profileCount: Object.keys(st.profiles()).length, inputDevices: v('inputDevices', []), outputDevices: v('outputDevices', []), inputId: v('inputDeviceId', null), outputId: v('outputDeviceId', null), connected: v('voiceConnected', false), room: lk.roomQuality ? lk.roomQuality() : null, canAdminRoom: !!(lk.canChangeRoomQuality && lk.canChangeRoomQuality()) };
   };
 
   return {
@@ -138,6 +140,8 @@ export function buildVoice({ v, S, call }) {
       micTestStart: (on) => call(() => (on ? beginMicTest(false) : endMicTest())),
       micTestLoopback: (on) => call(() => { setMicLoopback(on); if (S.micTest && v('micTest', null)) S.micTest.value = { loopback: on }; }),
       voiceAdvancedClose: () => call(() => { window.nostrVoice.camera.preview(false); if (S.voiceAdvancedOpen) S.voiceAdvancedOpen.value = false; }),
+      voicePreset: (id) => call(() => window.nostrVoice.settings.usePreset(id)),
+      voiceTestSound: () => call(() => playTestSound(v('outputDeviceId', null)).catch((e) => { reportFailure('Could not play the test sound', e); window.ui.showToast('Could not play the test sound: ' + e.message, 5000, 'error'); })),
       voicePreview: (on) => call(() => window.nostrVoice.camera.preview(on)),
       videoFullscreen: (el) => call(() => el.requestFullscreen().catch((e) => { reportFailure('Could not go full screen', e); window.ui.showToast('Could not go full screen: ' + e.message, 4000, 'error'); })),
       voiceAdvancedSet: (key, value) => call(() => window.nostrVoice.settings.set({ [key]: value })),
