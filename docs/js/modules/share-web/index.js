@@ -29,7 +29,7 @@ registerModule({
       } else if (page.value) { page.value = null; hidden.value = false; }
       const session = ctx.voice && ctx.voice.session ? ctx.voice.session() : null;
       screen.value = !!(session && session.screenSharing);
-      const keys = Object.keys(ctx.state.voiceVideos || {});
+      const keys = Object.keys(ctx.state.voiceVideos || {}).filter((k) => k !== 'preview');
       if (keys.join() !== videos.value.join()) videos.value = keys;
     };
 

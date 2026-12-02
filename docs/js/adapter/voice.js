@@ -71,7 +71,12 @@ export function buildVoice({ v, S, call }) {
     void v('voiceSettingsVersion', 0);
     const key = st.deviceKey();
     const peers = v('voiceParticipants', []).filter((p) => !p.isLocal && p.pubkey).map((p) => ({ key: p.pubkey, name: p.identity, volume: st.peerVolume(p.pubkey) }));
-    return { open: v('voiceAdvancedOpen', false), schema: st.schema, defaults: st.defaults(), values: st.get(), peers, deviceKey: key, hasProfile: !!st.profiles()[key], profileCount: Object.keys(st.profiles()).length, inputDevices: v('inputDevices', []), outputDevices: v('outputDevices', []), inputId: v('inputDeviceId', null), outputId: v('outputDeviceId', null), connected: v('voiceConnected', false), room: lk.roomQuality ? lk.roomQuality() : null, canAdminRoom: !!(lk.canChangeRoomQuality && lk.canChangeRoomQuality()) };
+    const camera = lk.camera;
+    const sendable = typeof RTCRtpSender !== 'undefined' && RTCRtpSender.getCapabilities ? new Set(RTCRtpSender.getCapabilities('video').codecs.map((c) => c.mimeType.toLowerCase())) : null;
+    const live = camera.track();
+    const blurs = !!(live && live.getCapabilities && (live.getCapabilities().backgroundBlur || []).includes(true));
+    const schema = st.schema.filter((d) => d.key !== 'backgroundBlur' || blurs).map((d) => (d.key === 'videoCodec' && sendable ? { ...d, options: d.options.filter(([value]) => value === 'auto' || sendable.has('video/' + value.toLowerCase())) } : d));
+    return { videoDevices: v('videoDevices', []), videoId: camera.deviceId(), preview: camera.previewing(), open: v('voiceAdvancedOpen', false), schema, defaults: st.defaults(), values: st.get(), peers, deviceKey: key, hasProfile: !!st.profiles()[key], profileCount: Object.keys(st.profiles()).length, inputDevices: v('inputDevices', []), outputDevices: v('outputDevices', []), inputId: v('inputDeviceId', null), outputId: v('outputDeviceId', null), connected: v('voiceConnected', false), room: lk.roomQuality ? lk.roomQuality() : null, canAdminRoom: !!(lk.canChangeRoomQuality && lk.canChangeRoomQuality()) };
   };
 
   return {
@@ -89,6 +94,7 @@ export function buildVoice({ v, S, call }) {
       micMuted: v('micMuted', false),
       voiceDeafened: v('voiceDeafened', false),
       voiceSettingsOpen: v('voiceSettingsOpen', false),
+      mirrorLocalVideo: (v('voiceSettingsVersion', 0), !!(window.nostrVoice && window.nostrVoice.settings && window.nostrVoice.settings.get().mirrorPreview && !window.nostrVoice.screenSharing())),
       voiceMode: v('vadEnabled', false) ? 'vad' : 'ptt',
       pttUiMode: v('vadEnabled', false) ? 'vad' : 'ptt',
       isSpeaking: v('pttState', 'idle') === 'live',
@@ -121,6 +127,7 @@ export function buildVoice({ v, S, call }) {
           navigator.mediaDevices.enumerateDevices().then((devices) => {
             const withDefault = (list) => list.length ? list : [{ value: '', label: 'System default' }];
             if (S.inputDevices) S.inputDevices.value = withDefault(devices.filter(d => d.kind === 'audioinput').map(d => ({ value: d.deviceId, label: d.label || 'Microphone' })));
+            if (S.videoDevices) S.videoDevices.value = devices.filter(d => d.kind === 'videoinput').map((d, i) => ({ value: d.deviceId, label: d.label || 'Camera ' + (i + 1) }));
             if (S.outputDevices) S.outputDevices.value = withDefault(devices.filter(d => d.kind === 'audiooutput').map(d => ({ value: d.deviceId, label: d.label || 'Speaker' })));
           }).catch((e) => { if (window.ui?.showToast) window.ui.showToast('Could not list audio devices: ' + (e?.message || 'unknown error'), 'error'); });
         }
@@ -130,11 +137,13 @@ export function buildVoice({ v, S, call }) {
       voicePeerMute: (pubkey, on) => call(() => window.nostrVoice.settings.setPeerMuted(pubkey, on)),
       micTestStart: (on) => call(() => (on ? beginMicTest(false) : endMicTest())),
       micTestLoopback: (on) => call(() => { setMicLoopback(on); if (S.micTest && v('micTest', null)) S.micTest.value = { loopback: on }; }),
-      voiceAdvancedClose: () => call(() => { if (S.voiceAdvancedOpen) S.voiceAdvancedOpen.value = false; }),
+      voiceAdvancedClose: () => call(() => { window.nostrVoice.camera.preview(false); if (S.voiceAdvancedOpen) S.voiceAdvancedOpen.value = false; }),
+      voicePreview: (on) => call(() => window.nostrVoice.camera.preview(on)),
+      videoFullscreen: (el) => call(() => el.requestFullscreen().catch((e) => { reportFailure('Could not go full screen', e); window.ui.showToast('Could not go full screen: ' + e.message, 4000, 'error'); })),
       voiceAdvancedSet: (key, value) => call(() => window.nostrVoice.settings.set({ [key]: value })),
       voiceAdvancedReset: (key) => call(() => window.nostrVoice.settings.reset(key || null)),
       voiceAdvancedPeer: (key, value) => call(() => window.nostrVoice.settings.setPeerVolume(key, value)),
-      voiceAdvancedDevice: (kind, id) => call(() => applyVoicePatch(kind === 'input' ? { inputId: id } : { outputId: id })),
+      voiceAdvancedDevice: (kind, id) => call(() => kind === 'video' ? window.nostrVoice.camera.select(id) : applyVoicePatch(kind === 'input' ? { inputId: id } : { outputId: id })),
       voiceAdvancedProfile: (action) => call(() => { const st = window.nostrVoice.settings; if (action === 'save') st.saveProfile(); else st.deleteProfile(); }),
       voiceAdvancedExport: () => call(() => {
         const blob = new Blob([window.nostrVoice.settings.exportFile()], { type: 'application/json' });

@@ -55,6 +55,7 @@ export const mediaSignals = {
   liveVideoInterval: signal(null),
 
   inputDeviceId: signal(null),
+  videoDevices: signal([]),
   outputDeviceId: signal(null),
   inputDevices: signal([]),
   outputDevices: signal([]),

@@ -5,6 +5,7 @@ import { reportFailure } from '../failure.js';
 import { duckedVolume } from '../features/soundboard-listen.js';
 import { setElementGain, outputInfo, configureOutput } from '../features/output-bus.js';
 import { createVoiceSettings } from '../features/voice-settings.js';
+import { createCamera } from '../features/camera.js';
 import { rnnoiseFactory } from '../features/rnnoise-factory.js';
 
 const LISTEN_ONLY_PREFIX = 'joined listen-only';
@@ -124,7 +125,7 @@ export function installVoice(ww) {
       }
       pruneVoiceMedia(new Set([...voice.remoteKeys(), ...list.flatMap((p) => [p.identity, p.key])]));
       const sharing = new Set(list.filter((p) => p.hasVideo).map((p) => p.key));
-      for (const key of Object.keys(state.voiceVideos || {})) if (key !== 'local' && !sharing.has(key)) setVoiceVideo(key, null);
+      for (const key of Object.keys(state.voiceVideos || {})) if (key !== 'local' && key !== 'preview' && !sharing.has(key)) setVoiceVideo(key, null);
     });
     voice.addEventListener('connected', (e) => { state.voiceChannelName = e.detail.channelName; const list = voice.getParticipants(); applyParticipants(list); publishSpeaking(list); window.ui?.showToast?.('Voice connected', 2000); });
     const hubName = (pk) => pk === voice.auth.pubkey ? 'You' : (voice.participants.get('nostr-' + pk.slice(0, 12)) || {}).identity || pk.slice(0, 8);
@@ -165,6 +166,7 @@ export function installVoice(ww) {
       const named = (kind, fallback) => { const found = all.filter((d) => d.kind === kind).map((d) => ({ value: d.deviceId, label: d.label || fallback })); return found.length ? found : [{ value: '', label: 'System default' }]; };
       state.inputDevices = named('audioinput', 'Microphone');
       state.outputDevices = named('audiooutput', 'Speaker');
+      state.videoDevices = all.filter((d) => d.kind === 'videoinput').map((d, i) => ({ value: d.deviceId, label: d.label || 'Camera ' + (i + 1) }));
     },
     onLost: ({ kind, noun, label }) => {
       window.ui?.showToast?.(label + ' was disconnected. Switched to the default ' + noun + '.', 6000, 'info');
@@ -183,6 +185,7 @@ export function installVoice(ww) {
       const v = ensureVoice();
       v.serverId = state.currentServerId || '';
       v.setAudioSettings(voiceAPI.settings.get());
+      v.videoDeviceId = voiceAPI.camera.deviceId();
       v.setAudioConstraints({ deviceId: state.inputDeviceId || null });
       v.setForceRelay(!!state.forceTurnEnabled);
       if (typeof state.vadThreshold === 'number' && state.vadThreshold > 0) v.setMicSensitivity(Math.min(1, state.vadThreshold) * LEVEL_METER_CEILING);
@@ -216,5 +219,8 @@ export function installVoice(ww) {
   };
   voiceAPI.settings = createVoiceSettings({ ww, state, getVoice: () => voice, applyOutput: applyOutputSettings });
   voiceAPI.settings.init();
+  voiceAPI.camera = createCamera({ ww, state, getVoice: () => voice, setVideo: setVoiceVideo, settings: () => voiceAPI.settings.get() });
+  voiceAPI.settings.onChange(() => voiceAPI.camera.apply());
+  voiceAPI.screenSharing = () => !!(voice && voice.screenSharing);
   window.nostrVoice = voiceAPI;
 }
