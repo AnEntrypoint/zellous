@@ -57,10 +57,14 @@ registerModule({
           }
         }),
         wave: (pubkey) => call(() => ctx.membership && ctx.membership.wave(pubkey)),
-        inviteToServer: () => call(() => {
+        inviteToServer: () => call(async () => {
           const sv = (state.servers || []).find((x) => x && x.id === state.currentServerId);
-          if (sv && ctx.membership) return ctx.membership.invite(sv.id, sv.name, sv.iconColor);
-        }),
+          if (!sv) return;
+          const link = location.origin + location.pathname + '?room=' + encodeURIComponent(sv.id);
+          const copied = await navigator.clipboard.writeText(link).then(() => true, () => false);
+          const post = ctx.membership ? { label: 'Post invite card here', onClick: () => call(() => ctx.membership.invite(sv.id, sv.name, sv.iconColor), 'Post invite') } : undefined;
+          window.ui.showToast(copied ? 'Invite link copied' : 'Copy this invite link', 12000, copied ? null : 'error', copied ? 'Send it to anyone you want in ' + sv.name + '.' : link, post);
+        }, 'Invite'),
         joinInvite: (serverId, name, color) => ctx.guard(async () => {
           await ctx.servers.join(serverId, { name, iconColor: color });
         }),
