@@ -24,7 +24,7 @@ registerModule({
 
 registerModule({
   id: 'type-threaded', kind: 'channelType',
-  channelType: { type: 'threaded', label: 'Threaded', createOption: { label: 'Threaded', order: 3 }, traits: { threadParent: true, members: true } },
+  channelType: { type: 'threaded', label: 'Threaded', searchGlyph: '#', createOption: { label: 'Threaded', order: 3 }, traits: { inRail: true, history: true, composer: 'standard', split: true, threadParent: true, members: true } },
 });
 
 registerModule({

@@ -19,6 +19,7 @@ const openMessageChannel = async (channel) => {
   window.ui.actions.switchChannel(channel);
   const end = Date.now() + THREAD_WAIT_MS;
   while (window.chat.activeChannelId !== channel.id && Date.now() < end) await new Promise((resolve) => setTimeout(resolve, 100));
+  return window.chat.activeChannelId === channel.id;
 };
 
 const nameOf = (pk) => (window.chat && window.chat.resolveProfile(pk)) || String(pk || '').slice(0, 8);
@@ -97,7 +98,7 @@ export function buildChat({ v, S, call }) {
         })(),
         history: dm || !window.chat || !window.chat.history ? null : window.chat.history(),
         recentEmoji: recentEmoji(),
-        canThread: !dm && !!curr && trait(curr.type, 'history') && !curr.parentChannelId && String(window.state.currentServerId || '').split(':')[0] === window.state.nostrPubkey,
+        canThread: !dm && !!curr && trait(curr.type, 'history') && !curr.parentChannelId && !!window.channelManager && window.channelManager.canCreateThread(curr.id),
         mentionPeople: completionPeople(),
         messages: annotate((dm ? dm.messages : ((window.chat && window.chat.messages) || v('chatMessages', []))).filter((m) => !held.has(m.id)).filter((m) => !dm || !v('chatSearch', '') || matches(m, parseQuery(v('chatSearch', '')), nameOf(m.userId))).map((m) => {
           const rx = window.nostrReactions && m.id ? window.nostrReactions.getFor(m.id) : [];
@@ -227,7 +228,7 @@ export function buildChat({ v, S, call }) {
         const listed = () => (window.state.channels || []).find((c) => c.id === created.id);
         while (!listed() && Date.now() < end) await new Promise((resolve) => setTimeout(resolve, 100));
         if (!listed() || window.state.currentServerId !== serverId) return;
-        await openMessageChannel(listed());
+        if (!await openMessageChannel(listed())) { window.ui.showToast('The thread was made but did not open. Open it from the channel list.', 5000, 'error'); return; }
         await window.chat.send(quote);
       }),
       openThread: (id) => call(() => window.__zellous.threads && window.__zellous.threads.select(id)),
