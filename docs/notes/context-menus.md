@@ -9,6 +9,15 @@ Right-click, long-press on touch, or the keyboard menu key (also Shift+F10) on a
 - Moderators cannot use these: the receiving clients accept them from the owner and admins only.
 - People from Discord reach a voice room mixed into one bridge connection. Their menu says so and offers mute and volume for the whole bridge.
 
+## Channels, categories and servers
+
+The same gestures on a channel, a category header or a server icon open its menu (`docs/js/features/place-menus.js`); the legacy HTML menus are gone.
+
+- Channel and thread: Mark as read, Mute (1 hour, 8 hours, until tomorrow, until turned off) or Unmute with the end time, Notification settings, Copy link (`?server=&channel=`, opens that channel), Create invite (copies the server invite link), Channel settings; owners, admins and a thread's creator also Rename and Delete.
+- Category, including the default Text channels and Voice channels headers: Mark as read and Mute for every channel in it, Notification settings; owners and admins also Create channel, and on real categories Rename and Delete.
+- Server: Mark as read, Mute or Unmute, Notification settings, Copy invite link, Leave (not the public server); the owner also Edit server, Create page and Delete server.
+- Limits: mutes are kept on this device; Notification settings opens the app-wide Notifications page, there are no per-channel notification levels; a server has no member list to kick from (Ban and Timeout are the moderation actions); nicknames are published by their owner, so moderators cannot set them.
+
 A right-click or long-press on a message opens the message actions; a selection, link or picture keeps the browser menu.
 
 Witness: `node scripts/ship/context-menus.mjs` (`VP=phone` for long-press).

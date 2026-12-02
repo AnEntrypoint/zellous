@@ -62,27 +62,6 @@ html.ds-247420 button.modal-btn:focus-visible { outline: 2px solid var(--accent)
 }
 .modal-divider::before, .modal-divider::after { content: ''; flex: 1; height: 1px; background: var(--rule); }
 
-.context-menu {
-  position: fixed; z-index: 9995;
-  background: var(--bg-2);
-  border: 1px solid var(--rule);
-  border-radius: var(--r-1, 8px);
-  box-shadow: var(--shadow-2, 0 8px 24px rgba(0,0,0,.35));
-  padding: 4px; min-width: 180px; display: none;
-}
-.context-menu.open { display: block; }
-.context-menu.placed { top: var(--menu-y); left: var(--menu-x); z-index: 2500; }
-.context-menu-item {
-  display: flex; align-items: center; gap: 8px;
-  padding: 8px 12px; border-radius: 6px; cursor: pointer;
-  font-size: var(--fs-sm); color: var(--fg-2);
-  white-space: nowrap; outline: none;
-}
-.context-menu-item:hover,
-.context-menu-item:focus-visible { background: var(--bg-3); color: var(--fg); }
-.context-menu-item.danger { color: var(--warn); }
-.context-menu-item.danger:hover,
-.context-menu-item.danger:focus-visible { background: var(--warn); color: var(--warn-fg); }
 
 * { scrollbar-width: thin; scrollbar-color: var(--bg-4) transparent; }
 *::-webkit-scrollbar { width: 6px; height: 6px; }

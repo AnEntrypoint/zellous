@@ -1,3 +1,4 @@
+import { showServerMenu, showChannelMenu, showCategoryMenu } from '../features/place-menus.js';
 import { trait } from '../modules/registry.js';
 import { attentionCounts, dmUnreadByPeer } from '../features/attention.js';
 import { isServerMuted, mutedLabel, mutedUntil } from '../features/server-mute.js';
@@ -80,10 +81,10 @@ export function buildRail({ v, S, call }) {
         window.state.homeMode = false; window.serverManager.switchTo(id);
       }),
       createOrJoinServer: () => call(() => window.serverManager.showCreateOrJoinModal()),
-      channelContext: (id, x, y) => call(() => window.channelManager.showContextMenu(id, x, y)),
+      channelContext: (id, x, y) => call(() => showChannelMenu(id, x, y)),
       createChannel: () => call(() => window.channelManager.showCreateModal(null, null)),
       createCategory: () => call(() => window.channelManager.showCreateCategoryModal()),
-      categoryContext: (id, x, y) => call(() => window.channelManager.showCategoryContextMenu(id, x, y)),
+      categoryContext: (id, x, y, group) => call(() => showCategoryMenu(id, x, y, group)),
       reorderChannel: (id, arg) => call(() => {
         const channels = window.state.channels || [];
         if (!channels.some((c) => c.id === id)) return;
@@ -104,7 +105,7 @@ export function buildRail({ v, S, call }) {
         }
         return window.channelManager.reorderChannels(cat, ids);
       }, 'Reorder'),
-      serverContext: (id, x, y) => call(() => window.serverManager.showContextMenu(id, x, y)),
+      serverContext: (id, x, y) => call(() => showServerMenu(id, x, y)),
     },
   };
 }

@@ -7,56 +7,6 @@ function _invalidInput(el) {
   setTimeout(function() { el.classList.remove('input-invalid'); }, 500);
 }
 
-var _mkMenu = function(id, x, y, html, onAction) {
-  document.getElementById(id)?.remove();
-  var trigger = document.activeElement;
-  var menu = document.createElement('div');
-  menu.id = id; menu.className = 'context-menu open placed';
-  menu.style.setProperty('--menu-x', x + 'px');
-  menu.style.setProperty('--menu-y', y + 'px');
-  var menuLabel = id.replace(/ContextMenu$/, '').replace(/([a-z])([A-Z])/g, '$1 $2');
-  menu.setAttribute('role', 'menu');
-  menu.setAttribute('aria-label', (menuLabel.charAt(0).toUpperCase() + menuLabel.slice(1) || 'Context') + ' actions');
-  menu.innerHTML = html;
-  document.body.appendChild(menu);
-  var r = menu.getBoundingClientRect();
-  if (r.right > window.innerWidth) menu.style.setProperty('--menu-x', (window.innerWidth - r.width - 8) + 'px');
-  if (r.bottom > window.innerHeight) menu.style.setProperty('--menu-y', (window.innerHeight - r.height - 8) + 'px');
-  var items = menu.querySelectorAll('.context-menu-item');
-  items.forEach(function(it) { it.setAttribute('tabindex', '0'); it.setAttribute('role', 'menuitem'); });
-  menu.addEventListener('click', function(e) { var action = e.target.dataset.action; if (!action) return; closeMenu(); onAction(action, menu); });
-  menu.addEventListener('keydown', function(e) {
-    if (e.key === 'Enter' || e.key === ' ') {
-      if (e.target.classList && e.target.classList.contains('context-menu-item')) {
-        e.preventDefault();
-        var action = e.target.dataset.action;
-        closeMenu();
-        onAction(action, menu);
-      }
-      return;
-    }
-    if (e.key === 'Escape') { closeMenu(); return; }
-    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-    e.preventDefault();
-    var list = Array.prototype.slice.call(items);
-    var idx = list.indexOf(document.activeElement);
-    var next = e.key === 'ArrowDown' ? (idx + 1) % list.length : (idx - 1 + list.length) % list.length;
-    list[next]?.focus();
-  });
-  var closeMenu = function() {
-    menu.remove();
-    document.removeEventListener('click', close);
-    document.removeEventListener('keydown', onDocKeydown);
-    if (trigger && document.body.contains(trigger) && typeof trigger.focus === 'function') trigger.focus();
-  };
-  var close = function(e) { if (!menu.contains(e.target)) closeMenu(); };
-  var onDocKeydown = function(e) { if (e.key === 'Escape' && !menu.contains(document.activeElement)) closeMenu(); };
-  setTimeout(function() {
-    document.addEventListener('click', close);
-    document.addEventListener('keydown', onDocKeydown);
-    items[0]?.focus();
-  }, 0);
-};
 
 channelManager.showCreateModal = function(type, categoryId) {
   document.getElementById('channelCreateModal')?.remove();

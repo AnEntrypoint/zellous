@@ -1,0 +1,87 @@
+import { reportFailure } from '../failure.js';
+import { MUTE_SPANS, mutedUntil, mutedLabel, setChannelMutes, channelMuteLabel } from './server-mute.js';
+import { channelLink } from './message-link.js';
+
+const toast = (text, kind = 'info') => window.ui.showToast(text, 3000, kind);
+const run = (what, fn) => async () => { try { await fn(); } catch (e) { reportFailure(what, e); window.ui.showToast(what + ': ' + (e && e.message || 'unknown error'), 5000, 'error'); } };
+const copy = (text, said) => run('Could not copy', async () => { await navigator.clipboard.writeText(text); toast(said); });
+const confirmThen = (what, options, fn) => run(what, async () => { if (await window.ui.confirm({ danger: true, ...options })) await fn(); });
+const tidy = (items) => items.filter(Boolean).filter((it, i, all) => !it.separator || (i > 0 && i < all.length - 1 && !all[i - 1].separator));
+const show = (items, x, y, title) => window.__zellous.overlays.contextMenu.show(tidy(items), x, y, title);
+const inviteLink = (serverId) => location.origin + location.pathname + '?room=' + encodeURIComponent(serverId);
+const notificationSettings = { label: 'Notification settings', onSelect: () => { window.state.gamePrefTab = 'notifications'; window.state.gamePrefOpen = true; } };
+
+const muteItems = (label, muted, hint, apply) => (muted
+  ? { label: 'Unmute ' + label, onSelect: run('Could not unmute', async () => { apply(null); toast(label[0].toUpperCase() + label.slice(1) + ' unmuted'); }) }
+  : { label: 'Mute ' + label, items: MUTE_SPANS.map(([span, words]) => ({ label: words, onSelect: run('Could not mute', async () => { apply(span); toast('Muted ' + words.toLowerCase()); }) })) });
+
+const noteOf = (words) => (words ? { note: 'Muted ' + words } : null);
+const isMutedChannel = (id) => (window.state.mutedChannels || []).includes(id);
+const manages = (serverId) => !!serverId && !!window.serverRoles && (window.serverRoles.isOwner(serverId) || window.serverRoles.isAdmin(serverId));
+
+export function showServerMenu(serverId, x, y) {
+  const state = window.state;
+  const server = (state.servers || []).find((s) => s.id === serverId);
+  if (!server) return;
+  const manager = window.serverManager;
+  const owner = !!server.ownerId && server.ownerId === state.nostrPubkey;
+  const muted = mutedUntil(serverId) > 0;
+  show([
+    { label: 'Mark as read', onSelect: run('Could not mark it read', async () => { window.nostrUnread.markServerRead(serverId); toast('Marked as read'); }) },
+    muteItems('server', muted, '', (span) => window.nostrUnread.muteServer(serverId, span || 0)),
+    muted && noteOf(mutedLabel(serverId)),
+    notificationSettings,
+    { separator: true },
+    { label: 'Copy invite link', onSelect: copy(inviteLink(serverId), 'Invite link copied') },
+    owner && { label: 'Edit server', onSelect: () => manager.showEditModal(serverId) },
+    owner && { label: 'Create page', onSelect: () => manager.showCreatePageModal(serverId) },
+    !server.isPublic && { separator: true },
+    !server.isPublic && !owner && { label: 'Leave server', danger: true, onSelect: confirmThen('Could not leave', { title: 'Leave ' + server.name + '?', message: 'You can rejoin with an invite link.', confirmLabel: 'Leave' }, () => manager.leave(serverId)) },
+    !server.isPublic && owner && { label: 'Leave server', danger: true, onSelect: confirmThen('Could not leave', { title: 'Leave ' + server.name + '?', message: 'You own it. You can rejoin with an invite link.', confirmLabel: 'Leave' }, () => manager.leave(serverId)) },
+    owner && !server.isPublic && { label: 'Delete server', danger: true, onSelect: confirmThen('Could not delete it', { title: 'Delete ' + server.name + '?', message: 'This cannot be undone.', confirmLabel: 'Delete' }, () => manager.delete(serverId)) },
+  ], x, y, server.name);
+}
+
+export function showChannelMenu(channelId, x, y) {
+  const state = window.state;
+  const channel = (state.channels || []).find((c) => c.id === channelId);
+  if (!channel) return;
+  const serverId = state.currentServerId;
+  const manager = window.channelManager;
+  const canChange = manages(serverId) || (!!channel.createdBy && manager.canModerateThread(channelId));
+  const kind = channel.parentChannelId ? 'thread' : 'channel';
+  const muted = isMutedChannel(channelId);
+  show([
+    { label: 'Mark as read', onSelect: run('Could not mark it read', async () => { window.nostrUnread.markRead(channelId); toast('Marked as read'); }) },
+    muteItems(kind, muted, '', (span) => { setChannelMutes([channelId], span); window.nostrUnread.muteChanged(); }),
+    muted && noteOf(channelMuteLabel(channelId)),
+    notificationSettings,
+    { separator: true },
+    serverId && { label: 'Copy link', onSelect: copy(channelLink({ serverId, channelId }), 'Link copied') },
+    serverId && { label: 'Create invite', onSelect: copy(inviteLink(serverId), 'Invite link copied') },
+    { label: 'Channel settings', onSelect: () => manager.showSettingsModal(channelId) },
+    canChange && { label: 'Rename', onSelect: () => manager.showRenameModal(channelId, channel.name) },
+    canChange && { separator: true },
+    canChange && { label: 'Delete ' + kind, danger: true, onSelect: () => manager.showDeleteConfirm(channelId) },
+  ], x, y, '#' + channel.name);
+}
+
+export function showCategoryMenu(categoryId, x, y, group) {
+  const state = window.state;
+  const bare = (id) => String(id).split(':').pop();
+  const category = group ? { name: group.name } : (state.categories || []).find((c) => c.id === categoryId);
+  if (!category) return;
+  const ids = group ? group.channelIds : (state.channels || []).filter((c) => c.categoryId != null && bare(c.categoryId) === bare(categoryId)).map((c) => c.id);
+  const manager = window.channelManager;
+  const canChange = manages(state.currentServerId);
+  const muted = ids.length > 0 && ids.every(isMutedChannel);
+  show([
+    ids.length && { label: 'Mark as read', onSelect: run('Could not mark it read', async () => { ids.forEach((id) => window.nostrUnread.markRead(id)); toast('Marked as read'); }) },
+    ids.length && muteItems('category', muted, '', (span) => { setChannelMutes(ids, span); window.nostrUnread.muteChanged(); }),
+    notificationSettings,
+    canChange && { separator: true },
+    canChange && { label: 'Create channel', onSelect: () => manager.showCreateModal(group ? group.createType : null, group ? undefined : categoryId) },
+    canChange && !group && { label: 'Rename category', onSelect: () => manager.showRenameCategoryModal(categoryId, category.name) },
+    canChange && !group && { label: 'Delete category', danger: true, onSelect: () => manager.showDeleteCategoryConfirm(categoryId) },
+  ], x, y, category.name || 'Category');
+}

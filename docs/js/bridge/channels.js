@@ -42,10 +42,6 @@ export function installChannels(ww) {
     renameCategory: (id, n) => ch.renameCategory(id, n),
     deleteCategory: (id) => ch.deleteCategory(id),
     reorderChannels: (cat, ids) => ch.reorder(cat, ids),
-    reorderCategories: (ids) => ch.reorderCategories(ids),
-    hideContextMenu() {
-      document.getElementById('channelContextMenu')?.remove();
-      document.getElementById('categoryContextMenu')?.remove();
-    }
+    reorderCategories: (ids) => ch.reorderCategories(ids)
   };
 }
