@@ -1,5 +1,5 @@
 window.__wireweaveReady = (async () => {
-  const [bootStatus, network, auth, chat, unread, dm, channels, servers, governance, forum, media, voice, pinsBridge, eventsBridge, pollsBridge, selfRolesBridge, presenceBridge, membershipBridge, accountBridge, modulesBridge, failure] = await Promise.all([
+  const [bootStatus, network, auth, chat, unread, dm, channels, servers, governance, forum, media, voice, pinsBridge, eventsBridge, pollsBridge, selfRolesBridge, presenceBridge, membershipBridge, accountBridge, modulesBridge, shellBridge, failure] = await Promise.all([
     import('./bridge/boot-status.js'),
     import('./bridge/network.js'),
     import('./bridge/auth.js'),
@@ -20,6 +20,7 @@ window.__wireweaveReady = (async () => {
     import('./bridge/membership.js'),
     import('./bridge/account.js'),
     import('./bridge/modules.js'),
+    import('./bridge/shell.js'),
     import('./failure.js')
   ]);
   const mod = await bootStatus.loadProtocol();
@@ -82,6 +83,7 @@ window.__wireweaveReady = (async () => {
   document.addEventListener('nostr:login', () => { window.nostrNet.connect(); window.dm.subscribeAll(); });
   if (ww.auth.pubkey) window.dm.subscribeAll();
 
+  shellBridge.installShell();
   bootStatus.announceReady();
   return true;
 })();

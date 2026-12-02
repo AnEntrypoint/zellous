@@ -80,3 +80,6 @@ When wiring any adapter boolean the SDK's own render logic branches on (e.g. `mo
 - `docs/nostr-chat/index.html`: do not call `sdk.installStyles()`. It would stack a second kit CSS copy over the linked `247420.css` (`site/theme.mjs` calls it at build time, a different context).
 - `docs/nostr-chat/index.html`: `s.async = false` keeps order within a phase; the loader awaits `window.__wireweaveReady` first, because other modules monkey-patch the bridge managers at evaluation time.
 - `docs/nostr-chat/index.html`: the `window.X = null` placeholders (`window.nostrVoice = null` and the siblings) break the no-new-`window.X` rule. They stay because removing them changes behaviour.
+
+- **The service worker (`docs/nostr-chat/sw.js`) is network-first for this origin** and cache-first only for jsdelivr files named by a full commit or an exact version, so a deploy is never masked by the offline copy. It exists for installing and for starting with the network off; do not make same-origin files cache-first.
+- **The chat renders a window of the newest 300 rows** (design `community-app/messages.js`). Code that needs an older row in the DOM dispatches a bubbling `ds-show-message` event with `{ id }` first.

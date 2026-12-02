@@ -61,7 +61,8 @@ export async function openMessage({ serverId, channelId, id }) {
     if (present() || window.chat.history().complete) break;
     await window.chat.loadOlder();
   }
-  if (!present() || !await until(() => stale() || !!document.getElementById('m-' + id))) { toast('That message could not be found'); return; }
+  const shown = () => { if (document.getElementById('m-' + id)) return true; document.querySelector('.ca-app').dispatchEvent(new CustomEvent('ds-show-message', { bubbles: true, detail: { id } })); return false; };
+  if (!present() || !await until(() => stale() || shown())) { toast('That message could not be found'); return; }
   if (stale()) return;
   await wait(POLL_MS * 2);
   flashMessage(id);

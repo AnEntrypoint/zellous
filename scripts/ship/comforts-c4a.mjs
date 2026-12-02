@@ -23,6 +23,7 @@ try {
   report(!!os && calm, 'reduced motion and higher contrast follow the system until chosen: ' + JSON.stringify({ os, calm }));
 
   await A.page.evaluate(watch);
+  for (const p of [A, B]) await p.page.locator('#frSkip').click({ timeout: 4000 }).catch(() => {});
   await general(A); await general(B); await wait(2000);
   await say(B, 'first words from B');
   await say(A, 'clip https://example.org/clip.mp4');
