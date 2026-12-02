@@ -155,7 +155,7 @@ export function buildChat({ v, S, call }) {
         const mentions = mentionsFor(key, text);
         return unfurlText(text).then((previews) => window.chat.send(text, { ...opts, ...(previews.length ? { previews } : {}), ...(mentions.length ? { mentions } : {}) })).then(() => { if (S.replyTarget) S.replyTarget.value = null; setDraft(key, ''); }); }),
       retrySend: (id) => call(() => (window.state.homeMode ? window.dm.retry(id) : window.chat.retrySend(id))),
-      toggleSave: (item) => call(() => toggleSaved(item)),
+      toggleSave: (item) => call(() => toggleSaved({ ...reminderOrigin(), ...item })),
       markChannelRead: () => call(() => { const cur = window.state.currentChannel; if (cur) window.nostrUnread.markRead(cur.id); }),
       markUnread: (id) => call(() => {
         const list = (window.chat && window.chat.messages) || [];

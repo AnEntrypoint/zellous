@@ -13,6 +13,6 @@ export const savedList = () => read();
 export function toggleSaved(item) {
   const list = read();
   const i = list.findIndex((x) => x.id === item.id);
-  if (i >= 0) list.splice(i, 1); else list.unshift({ id: item.id, who: item.who, text: item.text });
+  if (i >= 0) list.splice(i, 1); else list.unshift({ id: item.id, who: item.who, text: item.text, serverId: item.serverId, channelId: item.channelId });
   write(list);
 }
