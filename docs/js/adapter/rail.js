@@ -64,6 +64,7 @@ export function buildRail({ v, S, call }) {
         window.state.categories = [];
         window.state.chatMessages = [];
         if (window.chat) window.chat.messages = [];
+        setTimeout(() => window.dm && window.dm.maybeSendReceipt(), 300);
       }),
       openServers: () => call(() => {
         if (S.mobileMenuOpen) S.mobileMenuOpen.value = false;

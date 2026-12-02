@@ -38,7 +38,7 @@ export function installDm(ww) {
   const sentUpTo = {};
   const maybeSendReceipt = () => {
     const peer = state.activeDmPeer;
-    if (!peer || document.visibilityState === 'hidden' || !window.nostrAccount || !window.nostrAccount.receiptsOn()) return;
+    if (!peer || !state.homeMode || document.visibilityState === 'hidden' || !window.nostrAccount || !window.nostrAccount.receiptsOn()) return;
     const latest = dmMessages.filter((m) => !m.mine && m.peer === peer).reduce((t, m) => Math.max(t, m.timestamp), 0);
     if (!latest || latest <= (sentUpTo[peer] || 0)) return;
     sentUpTo[peer] = latest;

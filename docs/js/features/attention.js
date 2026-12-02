@@ -13,11 +13,15 @@ export const markDmRead = (peer) => {
 
 export const dmUnreadByPeer = (messages, activePeer) => {
   const readAt = dmReadMap();
+  const watching = !document.hidden && !!(window.state && window.state.homeMode) ? activePeer : null;
   const out = new Map();
+  let seen = false;
   for (const m of messages || []) {
-    if (m.mine || (m.peer === activePeer && !document.hidden) || m.timestamp <= (readAt[m.peer] || 0)) continue;
+    if (m.mine || m.timestamp <= (readAt[m.peer] || 0)) continue;
+    if (m.peer === watching) { seen = true; continue; }
     out.set(m.peer, (out.get(m.peer) || 0) + 1);
   }
+  if (seen) markDmRead(watching);
   return out;
 };
 
