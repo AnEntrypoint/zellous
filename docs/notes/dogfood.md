@@ -1,6 +1,6 @@
 # Dogfood pass (UX comforts C5)
 
-Driver: `node scripts/ship/dogfood.mjs` (desktop) and `VP=phone node scripts/ship/dogfood.mjs` (390x780 touch). Local relay, local upload server, throwaway server and a silent friend peer; it refuses the deployed page because it drops its relay and plays room sounds. Each step is timed and screenshotted.
+Driver: `node scripts/ship/dogfood.mjs` (desktop) and `VP=phone node scripts/ship/dogfood.mjs` (390x780 touch). `node scripts/ship/dogfood-owner.mjs` walks an owner (create a server, invite, channels, server settings, own voice room, radio). Local relay, local upload server, throwaway servers and a silent friend peer; it refuses the deployed page because it drops its relay and plays room sounds. Each step is timed and screenshotted.
 
 ## Pass 1, 2026-12-02: friction found and fixed, ranked (ledger 379)
 
@@ -16,13 +16,20 @@ Driver: `node scripts/ship/dogfood.mjs` (desktop) and `VP=phone node scripts/shi
 10. The invite dialog showed a raw server id and focused Cancel.
 11. Phone: toasts covered the controls, the server strip read as disabled, the settings close button sat on the page picker.
 
+## Pass 2, 2026-12-02: the owner's journey (ledger 380)
+
+1. Invite People posted an invite card into the current channel without asking and gave no link; it now copies the link and offers the card.
+2. Phone: the invite confirmation was hidden behind the open drawer; the drawer closes.
+3. Start radio with no station failed with a message that did not say where to set one; it opens the radio settings.
+
 ## Remaining, all minor
 
 - The relay-down banner waits a few seconds before it shows; a message sent meanwhile already says it will retry.
 - The settings overlay stays dark in the light theme.
 - Below 640 px search results sit at the bottom of an otherwise empty list.
+- The set-up-your-profile toast stays 12 s over the bottom of the chat.
 - Reply in Thread is offered only to the server owner; member threads need a schema decision.
 
 ## Not covered by this driver
 
-Owner flows (creating a server and channels, radio with a stream address) are exercised by the ship witnesses, not by this journey. The Discord half of the journey belongs to the bridge. Real devices, real ears and a real phone back gesture need a person.
+Radio with a real stream address needs the bridge; deleting a server and moderation are exercised by the ship witnesses, not by these journeys. The Discord half of the journey belongs to the bridge. Real devices, real ears and a real phone back gesture need a person.

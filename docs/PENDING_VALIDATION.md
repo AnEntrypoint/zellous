@@ -786,3 +786,9 @@ Done 2: "An unauthorised play and an unauthorised edit are refused on both sende
 379.9 design 0d1df67 rebuilt bundle; zellous 7ea425e the dogfood driver itself. Red for the driver: exit 1 when any step fails or the journey stops early.
 379.10 window on 2293e76 was red: sweep mobile 2/6, 3/6 and 5/6, "close tap: stays open" on the pins, inbox and roles popups; nothing was pushed. Suspected cause: the phone toast moved to the top in 379.6 covers the popup close control. Change: toasts go back above the composer while a popup or the search box is open. Rerun of exactly those three shards is the check.
 379.11 the rerun of sweep mobile 2/6, 3/6 and 5/6 with that change: SWEEP_OK 30, 33 and 33. Next window runs the driver and the full set on the committed tree.
+
+380. Dogfood pass 2 (owner journey), before its window. Witness: node scripts/ship/dogfood-owner.mjs and VP=phone (10 steps each, exit 1 on any failure), plus the pass 1 driver and the 17 ship legs. Local runs before the window: 10/10 on both viewports.
+380.1 zellous 4c904a8 and the drawer commit after it: invite people copies the link and posts the card only when asked, with the phone drawer closed. Witness: step "invite people". Red: no clipboard text, no dialog and no toast, a card posted unasked; on phone the confirmation had display none behind the open drawer.
+380.2 design 6d890d3 start radio with no station opens the radio settings. Witness: step "start radio with no station opens the radio settings". Red: toast "Radio failed: set a station address before turning the radio on" with no way to it (and the step timed out on the pre-build bundle).
+380.3 zellous cf95c2d journey rig shared by both drivers.
+379.12 pass 1 window green on 1b3b4ab: dogfood 38/38 desktop and phone, 17/17 legs, pushed 84d8707; deploy succeeded and live pins match (.ship/84d8707.result).
