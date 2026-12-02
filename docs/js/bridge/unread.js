@@ -59,6 +59,7 @@ export function installUnread(ww) {
     otherServers: () => others(),
     markServerRead: (id) => unread.markServerRead(id),
     muteServer: (id, span) => { setServerMute(id, span); watchMuteExpiry(muteChanged); muteChanged(); },
+    muteChanged: () => { watchMuteExpiry(muteChanged); muteChanged(); },
     pingsFor: () => unread.pingsFor(),
     countFor: (id) => unread.countFor(id),
     markRead: (id) => unread.markRead(id),

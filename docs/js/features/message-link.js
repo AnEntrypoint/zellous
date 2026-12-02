@@ -13,12 +13,18 @@ export function messageLink({ serverId, channelId, id }) {
   return url.href;
 }
 
+export function channelLink({ serverId, channelId }) {
+  const url = new URL(location.pathname, location.origin);
+  url.search = new URLSearchParams({ server: serverId, channel: channelId }).toString();
+  return url.href;
+}
+
 export function parseMessageLink(href) {
   let url;
   try { url = new URL(href, location.href); } catch { return null; }
   if (url.origin !== location.origin || url.pathname !== location.pathname) return null;
   const [serverId, channelId, id] = PARAMS.map((p) => url.searchParams.get(p));
-  return serverId && channelId && /^[0-9a-f]{64}$/.test(id || '') ? { serverId, channelId, id } : null;
+  return serverId && channelId && (!id || /^[0-9a-f]{64}$/.test(id)) ? { serverId, channelId, id: id || null } : null;
 }
 
 export function flashMessage(id) {
@@ -53,6 +59,7 @@ export async function openMessage({ serverId, channelId, id }) {
   if (!await until(() => stale() || channel())) { toast('That channel is no longer there'); return; }
   if (stale()) return;
   if (!st.currentChannel || st.currentChannel.id !== channelId || window.chat.activeChannelId !== channelId) window.ui.actions.switchChannel(channel());
+  if (!id) return;
   const settled = () => window.chat.activeChannelId === channelId && window.chat.history() && !window.chat.history().loading && !window.chat.history().olderLoading;
   const present = () => (window.chat.messages || []).some((m) => m.id === id);
   for (let page = 0; page <= OLDER_PAGES; page++) {
