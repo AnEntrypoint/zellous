@@ -109,7 +109,7 @@ export function installChat(ww) {
     },
     async loadHistory(channelId) { await ww.setCurrentChannel(channelId); },
     deleteMessage: (id) => chat.deleteMessage(id),
-    editMessage() { if (window.ui?.showToast) ui.showToast('Nostr messages cannot be edited'); },
+    editMessage: (id, content) => chat.editMessage(id, content),
     resolveProfile: (pk) => chat.resolveProfile(pk),
     typingPubkeys: () => chat.typingPubkeys(),
     sendTyping: () => chat.sendTyping(),

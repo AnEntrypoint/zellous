@@ -6,7 +6,9 @@ import { unfurlText } from '../features/unfurl.js';
 import { toggleSaved } from '../features/saved.js';
 import { addReminder } from '../features/reminders.js';
 import { createDraftStore } from '../features/drafts.js';
+import { reportFailure } from '../failure.js';
 
+const UNDO_MS = 6000;
 const nameOf = (pk) => (window.chat && window.chat.resolveProfile(pk)) || String(pk || '').slice(0, 8);
 
 const lastJoinOf = (uid) => {
@@ -36,6 +38,23 @@ export function buildChat({ v, S, call }) {
   const drafts = createDraftStore();
   const draftKey = () => (window.state.nostrPubkey || '').slice(0, 16) + (window.state.homeMode ? '|dm|' + (v('activeDmPeer', null) || '') : '|ch|' + (window.state.currentServerId || '') + '|' + ((v('currentChannel', null) || {}).id || ''));
   const setDraft = (key, val) => { drafts.set(key, val); if (key === draftKey() && S.chatInputValue) S.chatInputValue.value = val; };
+  const editFor = () => { const e = v('editTarget', null); return e && e.key === draftKey() ? e : null; };
+  const endEdit = () => {
+    const e = v('editTarget', null);
+    if (!e) return;
+    if (S.editTarget) S.editTarget.value = null;
+    setDraft(e.key, e.before);
+  };
+  const held = new Map();
+  const heldChanged = () => { if (S.heldDeletes) S.heldDeletes.value += 1; };
+  const publishDelete = (id) => {
+    const entry = held.get(id);
+    if (entry) clearTimeout(entry);
+    held.delete(id);
+    return window.chat.deleteMessage(id)?.catch?.((e) => { reportFailure('Could not delete a message', e); window.ui.showToast('Delete failed: ' + (e && e.message || 'unknown'), 4000, 'error'); }).finally(heldChanged);
+  };
+  const undoDelete = (id) => { const entry = held.get(id); if (!entry) return; clearTimeout(entry); held.delete(id); heldChanged(); };
+  window.addEventListener('pagehide', () => { for (const id of [...held.keys()]) publishDelete(id); });
   const reminderOrigin = () => {
     const ch = window.state.homeMode ? null : v('currentChannel', null);
     return ch && ch.id ? { channelId: ch.id, channelName: ch.name, serverId: window.state.currentServerId } : {};
@@ -43,6 +62,7 @@ export function buildChat({ v, S, call }) {
   return {
     snapshot(f) {
       const { dm, curr, pageData, lock } = f;
+      v('heldDeletes', 0);
       return {
         pageHtml: pageData ? pageData.html : '',
         pageAuthor: pageData && pageData.author
@@ -60,7 +80,7 @@ export function buildChat({ v, S, call }) {
           const me = window.state && window.state.nostrPubkey;
           return ((window.chat && window.chat.messages) || []).filter((m) => m.type !== 'system' && m.userId !== me && m.timestamp / 1000 > since).slice(-20).map((m) => ({ id: m.id, name: nameOf(m.userId), content: m.content }));
         })(),
-        messages: (dm ? dm.messages : ((window.chat && window.chat.messages) || v('chatMessages', []))).filter((m) => !v('chatSearch', '') || String(m.content || '').toLowerCase().includes(String(v('chatSearch', '')).toLowerCase())).map((m) => {
+        messages: (dm ? dm.messages : ((window.chat && window.chat.messages) || v('chatMessages', []))).filter((m) => !held.has(m.id)).filter((m) => !v('chatSearch', '') || String(m.content || '').toLowerCase().includes(String(v('chatSearch', '')).toLowerCase())).map((m) => {
           const rx = window.nostrReactions && m.id ? window.nostrReactions.getFor(m.id) : [];
           const base = rx.length ? { ...m, reactions: rx.map((r) => ({ emoji: r.content, count: r.count, you: r.mine, users: r.users })) } : m;
           const mv = membershipView(m, base);
@@ -73,6 +93,7 @@ export function buildChat({ v, S, call }) {
         }),
         chatInputValue: (v('chatInputValue', ''), v('currentChannel', null), v('activeDmPeer', null), drafts.get(draftKey())),
         replyTarget: v('replyTarget', null),
+        editTarget: editFor(),
         threadPanelOpen: v('threadPanelOpen', false),
         activeThreadId: v('activeThreadId', null),
         threads: v('threads', []),
@@ -100,6 +121,12 @@ export function buildChat({ v, S, call }) {
           return;
         }
         const text = cmd.text;
+        const editing = editFor();
+        if (editing) {
+          if (S.editTarget) S.editTarget.value = null;
+          setDraft(key, editing.before);
+          return window.chat.editMessage(editing.id, text).catch((e) => { setDraft(key, text); if (S.editTarget) S.editTarget.value = editing; throw e; });
+        }
         if (window.state.homeMode) {
           const peer = v('activeDmPeer', null);
           if (!peer) { window.ui.showToast(LOCK_DM.toast, 3500, 'error'); return; }
@@ -120,12 +147,23 @@ export function buildChat({ v, S, call }) {
       setInput: (val) => { if (val && !window.state.homeMode && window.chat && window.chat.sendTyping) window.chat.sendTyping(); setDraft(draftKey(), val); },
       startReply: (msg) => call(() => { if (S.replyTarget) S.replyTarget.value = msg; }),
       cancelReply: () => call(() => { if (S.replyTarget) S.replyTarget.value = null; }),
-      deleteMessage: (id) => call(async () => {
-        const yes = await window.ui.confirm({ title: 'Delete this message?', message: 'Relays are not required to honor deletion, and other clients may already have cached it.', confirmLabel: 'Delete', danger: true });
-        if (!yes) return;
+      deleteMessage: (id, opts) => call(() => {
         if (S.replyTarget && S.replyTarget.value && S.replyTarget.value.id === id) S.replyTarget.value = null;
-        return window.chat.deleteMessage(id)?.catch?.((e) => window.ui && window.ui.showToast && window.ui.showToast('Delete failed: ' + (e && e.message || 'unknown'), 3000, 'error'));
+        if (opts && opts.fast) return publishDelete(id);
+        if (held.has(id)) return;
+        held.set(id, setTimeout(() => publishDelete(id), UNDO_MS));
+        heldChanged();
+        window.ui.showToast('Message deleted', UNDO_MS, 'info', 'Relays may keep copies. Shift+delete skips this wait.', { label: 'Undo', onClick: () => undoDelete(id) });
       }),
+      startEdit: (msg) => call(() => {
+        if (!msg || !S.editTarget) return;
+        const key = draftKey();
+        const current = editFor();
+        S.editTarget.value = { id: msg.id, key, before: current ? current.before : drafts.get(key) };
+        setDraft(key, msg.content);
+        setTimeout(() => { const box = document.querySelector('.ds-g3-comp textarea'); if (box) { box.focus(); box.setSelectionRange(box.value.length, box.value.length); } }, 50);
+      }),
+      cancelEdit: () => call(endEdit),
       resolveProfile: (id) => (window.chat && window.chat.resolveProfile && window.chat.resolveProfile(id)) || null,
       reactToMessage: (id, authorPubkey, emoji) => call(() => {
         if (!window.nostrReactions) return;

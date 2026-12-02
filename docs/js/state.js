@@ -90,6 +90,8 @@ const state = {
   voiceSettingsOpen: signal(false),
   voiceAdvancedOpen: signal(false),
   outboxVersion: signal(0),
+  editTarget: signal(null),
+  heldDeletes: signal(0),
   netOnline: signal(true),
   voiceSettingsVersion: signal(0),
   voiceBitrate: signal(typeof localStorage !== 'undefined' ? Number(localStorage.getItem('voiceBitrate') || 64) : 64),
