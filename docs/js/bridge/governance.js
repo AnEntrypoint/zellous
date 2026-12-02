@@ -20,6 +20,8 @@ export function installGovernance(ww) {
     subscribe: (sid) => bans.subscribe(sid),
     ban: (sid, pk) => bans.ban(sid, pk),
     timeout: (sid, pk, m) => bans.timeout(sid, pk, m),
+    unban: (sid, pk) => bans.unban(sid, pk),
+    clearTimeout: (sid, pk) => bans.clearTimeout(sid, pk),
     kickFromVoice: (sid, pk) => bans.kickFromVoice(sid, pk)
   };
 

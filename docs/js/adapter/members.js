@@ -2,11 +2,18 @@ import { trait } from '../modules/registry.js';
 import { levelFor, statsFor } from '../features/xp.js';
 import { noteFor, saveNote } from '../features/profile-notes.js';
 import { reportFailure } from '../failure.js';
+import { userMenuItems } from '../features/user-menu.js';
 
 const PUBKEY = /^[0-9a-f]{64}$/;
 const npubOf = (id) => (PUBKEY.test(id || '') ? window.__zellous.wireweave.auth.npubEncode(id) : '');
 
-export function buildMembers({ v, call }) {
+export function buildMembers({ v, S, call }) {
+  const deps = {
+    npubOf,
+    nameOf: (id) => window.chat.resolveProfile(id),
+    toggleMic: () => window.nostrVoice.toggleMic(),
+    toggleDeafen: () => window.nostrVoice.toggleDeafen(),
+  };
   return {
     snapshot: () => ({
       memberCategories: (window.__zellous.uiMembers && window.__zellous.uiMembers.categories && window.__zellous.uiMembers.categories()) || [],
@@ -22,7 +29,7 @@ export function buildMembers({ v, call }) {
       toggleMembers: () => call(() => window.ui.actions.toggleMembers()),
       saveProfileNote: (id, text) => call(() => { saveNote(id, text); window.state.noteVersion = (window.state.noteVersion || 0) + 1; }),
       copyNpub: (id) => call(() => navigator.clipboard.writeText(npubOf(id)).then(() => window.ui.showToast('Public key copied', 2500, 'info'), (e) => reportFailure('Could not copy the public key', e))),
-      memberMenu: (id, name, x, y) => call(() => window.__zellous.moderation.showMemberMenu(id, name, x, y)),
+      userMenu: (ref, x, y, extra) => call(() => window.__zellous.overlays.contextMenu.show(userMenuItems(ref, extra || {}, deps), x, y, ref.name)),
     },
   };
 }
