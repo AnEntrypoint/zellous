@@ -3,7 +3,6 @@ import './legacy-keys.js';
 
 export const prefSignals = {
   themePref: signal(typeof localStorage === 'undefined' ? 'ink' : localStorage.getItem('zellous-theme') === 'light' ? 'light' : (localStorage.getItem('zellous-g3-theme') || 'ink')),
-  notificationsEnabled: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-notifications') !== '0' : true),
   roleColorsEnabled: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-role-colors') !== '0' : true),
   messagePreviewEnabled: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-message-preview') !== '0' : true),
   soundEnabled: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-sound') !== '0' : true),
@@ -16,6 +15,7 @@ export const prefSignals = {
   pref_spoilers: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-spoilers') === '1' : false),
   pref_vcsounds: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-vcsounds') !== '0' : true),
   pref_sbsounds: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-sbsounds') !== '0' : true),
+  pref_desktop: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-desktop') === '1' : false),
   pref_mentionsonly: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-mentionsonly') === '1' : false),
   pref_devtraffic: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-devtraffic') === '1' : false),
   devTick: signal(0),

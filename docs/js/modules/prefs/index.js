@@ -1,8 +1,10 @@
 import { registerModule } from '../registry.js';
+import { askForNotifications } from '../../features/desktop-notify.js';
 
 const PREFS = [
   { key: 'compact', signal: 'pref_compact', store: 'zellous-pref-compact', def: false, radio: true },
   { key: 'h24', signal: 'pref_h24', store: 'zellous-pref-h24', def: false, label: '24-hour time', hint: '13:37 instead of 1:37 PM' },
+  { key: 'desktop', signal: 'pref_desktop', store: 'zellous-pref-desktop', def: false, label: 'Desktop notifications', hint: 'mentions, direct messages and alert words while this tab is in the background' },
   { key: 'sound', signal: 'soundEnabled', store: 'zellous-sound', def: true, label: 'Message sounds', hint: 'a soft ping when someone posts where you can hear it' },
   { key: 'motion', signal: 'pref_motion', store: 'zellous-pref-motion', def: false, label: 'Reduced motion', hint: 'stops animations: typing dots, the radio bars, flashes' },
   { key: 'ulinks', signal: 'pref_ulinks', store: 'zellous-pref-ulinks', def: false, label: 'Always underline links', hint: 'easier to tell links from text' },
@@ -20,7 +22,7 @@ const PREFS = [
   { key: 'devinspect', signal: 'pref_devinspect', store: 'zellous-pref-devinspect', def: false, label: 'Channel and member inspector', hint: 'channel and member ids with their status' },
 ];
 
-const PREF_GROUP = { rolecolors: 'access', motion: 'access', ulinks: 'access', sound: 'notif', mentionsonly: 'notif', vcsounds: 'voice', sbsounds: 'voice', previews: 'media', embeds: 'media', jumbo: 'media', spoilers: 'media', h24: 'lang', devmode: 'adv', devevents: 'adv', devinspect: 'adv', devtraffic: 'adv' };
+const PREF_GROUP = { desktop: 'notif', rolecolors: 'access', motion: 'access', ulinks: 'access', sound: 'notif', mentionsonly: 'notif', vcsounds: 'voice', sbsounds: 'voice', previews: 'media', embeds: 'media', jumbo: 'media', spoilers: 'media', h24: 'lang', devmode: 'adv', devevents: 'adv', devinspect: 'adv', devtraffic: 'adv' };
 
 const ROOT_CLASS = { motion: 'zellous-motion-reduced', ulinks: 'zellous-ulinks', spoilers: 'zellous-spoilers' };
 const rootClassPrefs = PREFS.filter((p) => ROOT_CLASS[p.key]);
@@ -74,6 +76,7 @@ registerModule({
             return;
           }
           const p = PREFS.find((x) => x.key === key);
+          if (key === 'desktop' && val) return askForNotifications(ctx.toast).then((ok) => persistBool(p.signal, p.store, ok));
           if (p) persistBool(p.signal, p.store, val);
           if (ROOT_CLASS[key]) applyRootClass(key, val);
         }),

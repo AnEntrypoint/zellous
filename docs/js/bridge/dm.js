@@ -1,4 +1,5 @@
 import { reportFailure } from '../failure.js';
+import { notify } from '../features/desktop-notify.js';
 
 export function installDm(ww) {
   const a = ww.auth;
@@ -131,6 +132,13 @@ export function installDm(ww) {
           if (!pending) openFile(id, parsedFile);
         } else dmMessages.push({ id, peer, from: rumor.pubkey, text: plaintext, timestamp: rumor.created_at * 1000, mine, ...(pending ? { wrapId: pending.wrapId, send: pending.send } : {}) });
         dmMessages.sort((x, y) => x.timestamp - y.timestamp);
+        if (!mine) notify({
+          id,
+          createdAt: rumor.created_at,
+          title: 'Message from ' + ((window.chat && window.chat.resolveProfile(peer)) || peer.slice(0, 8)),
+          body: parsedFile ? 'sent a file' : plaintext,
+          onClick: () => { state.homeMode = true; state.currentServerId = null; state.activeDmPeer = peer; },
+        });
         setTimeout(maybeSendReceipt, 400);
         if (dmMessages.length > DM_MESSAGES_CAP) dmMessages = dmMessages.slice(dmMessages.length - DM_MESSAGES_CAP);
         publish();

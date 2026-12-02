@@ -16,17 +16,12 @@ export function installChat(ww) {
   msg.addEventListener('messages', (e) => { state.messages = e.detail.list; if (window.ui) ui.render.messages?.(); });
 
   const chat = ww.chat;
-  let _lastChatMsgCount = 0;
   let _pingChannel = null;
   let _pingSince = 0;
   let _pinged = new Set();
   const CHAT_MESSAGES_CAP = 500;
   chat.addEventListener('messages', (e) => {
     const list = e.detail.list || [];
-    if (typeof document !== 'undefined' && document.hidden && list.length > _lastChatMsgCount) {
-      state.unreadCount = (state.unreadCount || 0) + (list.length - _lastChatMsgCount);
-    }
-    _lastChatMsgCount = list.length;
     const channel = chat.activeChannelId;
     if (channel !== _pingChannel) {
       _pingChannel = channel;

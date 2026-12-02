@@ -1,12 +1,7 @@
-const READ_KEY = 'zellous-dm-read';
-
-const readMap = () => { try { return JSON.parse(localStorage.getItem(READ_KEY) || '{}'); } catch (_) { return {}; } };
-
+import { markDmRead, dmUnreadByPeer } from '../features/attention.js';
 const markRead = (peer, bump) => {
   if (!peer) return;
-  const map = readMap();
-  map[peer] = Date.now();
-  try { localStorage.setItem(READ_KEY, JSON.stringify(map)); } catch (_) {}
+  markDmRead(peer);
   bump();
 };
 
@@ -19,12 +14,7 @@ export function dmSnapshot(v) {
     if (!e || m.timestamp > e.timestamp) byPeer.set(m.peer, { peer: m.peer, timestamp: m.timestamp, preview: m.file ? '\u{1F4CE} ' + m.file.name : m.text, unread: 0 });
   }
   v('dmReadVersion', 0);
-  const readAt = readMap();
-  const active0 = v('activeDmPeer', null);
-  for (const m of all) {
-    const e = byPeer.get(m.peer);
-    if (e && !m.mine && m.peer !== active0 && m.timestamp > (readAt[m.peer] || 0)) e.unread += 1;
-  }
+  for (const [peer, count] of dmUnreadByPeer(all, v('activeDmPeer', null))) { const e = byPeer.get(peer); if (e) e.unread = count; }
   const active = v('activeDmPeer', null);
   if (active && !byPeer.has(active)) byPeer.set(active, { peer: active, timestamp: Date.now(), preview: '' });
   const conversations = [...byPeer.values()].sort((a, b) => b.timestamp - a.timestamp)

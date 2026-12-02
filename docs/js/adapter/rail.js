@@ -1,4 +1,5 @@
 import { trait } from '../modules/registry.js';
+import { attentionCounts, dmUnreadByPeer } from '../features/attention.js';
 const PAGE_CHANNEL_POSITION_BASE = 1000;
 const knownChannels = {};
 
@@ -21,11 +22,15 @@ export function buildRail({ v, S, call }) {
       const pingCounts = (window.nostrUnread && window.nostrUnread.pingsFor) ? window.nostrUnread.pingsFor() : {};
       const muted = v('mutedChannels', []) || [];
       const withUnread = (list) => list.map((c) => ({ ...c, unreadCount: unreadCounts[c.id] || 0, pingCount: pingCounts[c.id] || 0, muted: muted.includes(c.id) }));
+      const here = (v('channels', []) || []).map((c) => c.id);
+      const only = (map) => Object.fromEntries(Object.entries(map).filter(([id]) => here.includes(id)));
+      const attention = attentionCounts({ pings: only(pingCounts), counts: only(unreadCounts), muted, dmByPeer: dmUnreadByPeer(v('dmMessages', []), v('activeDmPeer', null)) });
       return {
+        homeUnread: attention.dms,
         channels: f.dm ? [] : withUnread([...v('channels', []).filter((c) => c && trait(c.type, 'inRail')), ...pageChannels()]),
         knownChannels: Object.entries(knownChannels).flatMap(([serverId, list]) => list.map((c) => ({ ...c, serverId }))),
         categories: v('categories', []),
-        servers: v('servers', []).map((sv) => ({ ...sv, isPublic: /^0{64}:public$/.test(sv.id), unreadCount: sv.id === f.sid ? (v('channels', []) || []).reduce((n, c) => n + (unreadCounts[c.id] || 0), 0) : 0 })),
+        servers: v('servers', []).map((sv) => ({ ...sv, isPublic: /^0{64}:public$/.test(sv.id), unreadCount: sv.id === f.sid ? attention.unread : 0, pingCount: sv.id === f.sid ? attention.mentions : 0 })),
         currentChannel: f.curr,
         currentServerId: f.sid,
         canManage: f.canManage,

@@ -126,7 +126,6 @@ const state = {
   profilesVersion: signal(0),
   voiceListenOnly: signal(false),
   voiceHubLine: signal(''),
-  unreadCount: signal(0),
 };
 
 const _isSignal = (v) => v !== null && typeof v === 'object' && 'value' in v && typeof v.subscribe === 'function';

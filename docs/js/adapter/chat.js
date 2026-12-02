@@ -5,6 +5,7 @@ import { runCommand } from '../features/commands.js';
 import { unfurlText } from '../features/unfurl.js';
 import { toggleSaved } from '../features/saved.js';
 import { addReminder } from '../features/reminders.js';
+import { createDraftStore } from '../features/drafts.js';
 
 const nameOf = (pk) => (window.chat && window.chat.resolveProfile(pk)) || String(pk || '').slice(0, 8);
 
@@ -32,9 +33,9 @@ const membershipView = (m, base) => {
 };
 
 export function buildChat({ v, S, call }) {
-  const drafts = new Map();
-  const draftKey = () => (window.state.homeMode ? 'dm:' + (v('activeDmPeer', null) || '') : 'ch:' + ((v('currentChannel', null) || {}).id || ''));
-  const setDraft = (key, val) => { if (val) drafts.set(key, val); else drafts.delete(key); if (key === draftKey() && S.chatInputValue) S.chatInputValue.value = val; };
+  const drafts = createDraftStore();
+  const draftKey = () => (window.state.nostrPubkey || '').slice(0, 16) + (window.state.homeMode ? '|dm|' + (v('activeDmPeer', null) || '') : '|ch|' + (window.state.currentServerId || '') + '|' + ((v('currentChannel', null) || {}).id || ''));
+  const setDraft = (key, val) => { drafts.set(key, val); if (key === draftKey() && S.chatInputValue) S.chatInputValue.value = val; };
   const reminderOrigin = () => {
     const ch = window.state.homeMode ? null : v('currentChannel', null);
     return ch && ch.id ? { channelId: ch.id, channelName: ch.name, serverId: window.state.currentServerId } : {};
@@ -70,7 +71,7 @@ export function buildChat({ v, S, call }) {
           window.nostrPolls.subscribe(p.id);
           return { ...base, poll: { id: p.id, question: p.question, options: p.options, counts: t.counts, total: t.total, mine: t.mine } };
         }),
-        chatInputValue: (v('chatInputValue', ''), drafts.get(draftKey()) || ''),
+        chatInputValue: (v('chatInputValue', ''), v('currentChannel', null), v('activeDmPeer', null), drafts.get(draftKey())),
         replyTarget: v('replyTarget', null),
         threadPanelOpen: v('threadPanelOpen', false),
         activeThreadId: v('activeThreadId', null),

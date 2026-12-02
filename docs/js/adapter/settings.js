@@ -1,3 +1,4 @@
+import { askForNotifications } from '../features/desktop-notify.js';
 export function buildSettings({ v, S, call, applyTheme, persistBool }) {
   return {
     snapshot: () => ({
@@ -7,7 +8,7 @@ export function buildSettings({ v, S, call, applyTheme, persistBool }) {
         title: 'Preferences',
         rows: [
           { label: 'Theme', kind: 'select', value: v('themePref', 'ink'), options: [{ value: 'ink', label: 'Dark' }, { value: 'ash', label: 'Ash' }, { value: 'onyx', label: 'Onyx' }, { value: 'light', label: 'Light' }], onChange: applyTheme },
-          { label: 'Notifications', kind: 'toggle', value: v('notificationsEnabled', true), onChange: (val) => persistBool('notificationsEnabled', 'zellous-notifications', val) },
+          { label: 'Desktop notifications', kind: 'toggle', value: v('pref_desktop', false), onChange: (val) => (val ? askForNotifications((m, ms, kind) => window.ui.showToast(m, ms, kind)) : Promise.resolve(false)).then((ok) => persistBool('pref_desktop', 'zellous-pref-desktop', ok)) },
           { label: 'Message preview', kind: 'toggle', value: v('messagePreviewEnabled', true), onChange: (val) => persistBool('messagePreviewEnabled', 'zellous-message-preview', val) },
           { label: 'Sound', kind: 'toggle', value: v('soundEnabled', true), onChange: (val) => persistBool('soundEnabled', 'zellous-sound', val) },
         ],
