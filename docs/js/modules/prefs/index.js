@@ -1,16 +1,18 @@
 import { registerModule } from '../registry.js';
 import { askForNotifications } from '../../features/desktop-notify.js';
+import { prefersReducedMotion, prefersMoreContrast, applyTextScale, TEXT_SCALES, TEXT_SCALE_KEY } from '../../features/os-prefs.js';
 
 const PREFS = [
   { key: 'compact', signal: 'pref_compact', store: 'zellous-pref-compact', def: false, radio: true },
   { key: 'h24', signal: 'pref_h24', store: 'zellous-pref-h24', def: false, label: '24-hour time', hint: '13:37 instead of 1:37 PM' },
   { key: 'desktop', signal: 'pref_desktop', store: 'zellous-pref-desktop', def: false, label: 'Desktop notifications', hint: 'mentions, direct messages and alert words while this tab is in the background' },
   { key: 'sound', signal: 'soundEnabled', store: 'zellous-sound', def: true, label: 'Message sounds', hint: 'a soft ping when someone posts where you can hear it' },
-  { key: 'motion', signal: 'pref_motion', store: 'zellous-pref-motion', def: false, label: 'Reduced motion', hint: 'stops animations: typing dots, the radio bars, flashes' },
+  { key: 'motion', signal: 'pref_motion', store: 'zellous-pref-motion', def: prefersReducedMotion(), label: 'Reduced motion', hint: 'stops animations: typing dots, the radio bars, flashes' },
+  { key: 'contrast', signal: 'pref_contrast', store: 'zellous-pref-contrast', def: prefersMoreContrast(), label: 'Higher contrast', hint: 'brighter text and clearer edges' },
   { key: 'ulinks', signal: 'pref_ulinks', store: 'zellous-pref-ulinks', def: false, label: 'Always underline links', hint: 'easier to tell links from text' },
   { key: 'rolecolors', signal: 'roleColorsEnabled', store: 'zellous-role-colors', def: true, label: 'Show role colours on names', hint: 'off: every name in the chat is plain' },
   { key: 'previews', signal: 'messagePreviewEnabled', store: 'zellous-message-preview', def: true, label: 'Link previews', hint: 'a card under links, with YouTube thumbnails' },
-  { key: 'embeds', signal: 'pref_embeds', store: 'zellous-pref-embeds', def: true, label: 'Show pictures from links', hint: 'image links show the picture itself' },
+  { key: 'embeds', signal: 'pref_embeds', store: 'zellous-pref-embeds', def: true, label: 'Show pictures and media from links', hint: 'direct picture, video and audio links show inline' },
   { key: 'jumbo', signal: 'pref_jumbo', store: 'zellous-pref-jumbo', def: true, label: 'Big emoji', hint: 'a message of only emoji shows them large' },
   { key: 'spoilers', signal: 'pref_spoilers', store: 'zellous-pref-spoilers', def: false, label: 'Always reveal spoilers', hint: 'no click needed on ||hidden|| text' },
   { key: 'vcsounds', signal: 'pref_vcsounds', store: 'zellous-pref-vcsounds', def: true, label: 'Voice sounds', hint: 'a short cue when someone joins or leaves your voice room, and when you mute or deafen' },
@@ -22,9 +24,9 @@ const PREFS = [
   { key: 'devinspect', signal: 'pref_devinspect', store: 'zellous-pref-devinspect', def: false, label: 'Channel and member inspector', hint: 'channel and member ids with their status' },
 ];
 
-const PREF_GROUP = { desktop: 'notif', rolecolors: 'access', motion: 'access', ulinks: 'access', sound: 'notif', mentionsonly: 'notif', vcsounds: 'voice', sbsounds: 'voice', previews: 'media', embeds: 'media', jumbo: 'media', spoilers: 'media', h24: 'lang', devmode: 'adv', devevents: 'adv', devinspect: 'adv', devtraffic: 'adv' };
+const PREF_GROUP = { desktop: 'notif', rolecolors: 'access', motion: 'access', contrast: 'access', ulinks: 'access', sound: 'notif', mentionsonly: 'notif', vcsounds: 'voice', sbsounds: 'voice', previews: 'media', embeds: 'media', jumbo: 'media', spoilers: 'media', h24: 'lang', devmode: 'adv', devevents: 'adv', devinspect: 'adv', devtraffic: 'adv' };
 
-const ROOT_CLASS = { motion: 'zellous-motion-reduced', ulinks: 'zellous-ulinks', spoilers: 'zellous-spoilers' };
+const ROOT_CLASS = { motion: 'zellous-motion-reduced', contrast: 'zellous-contrast', ulinks: 'zellous-ulinks', spoilers: 'zellous-spoilers' };
 const rootClassPrefs = PREFS.filter((p) => ROOT_CLASS[p.key]);
 
 const MUTED_KEY = 'zellous-muted-channels';
@@ -36,6 +38,8 @@ registerModule({
     const storeText = (signal, key, text) => { if (S[signal]) S[signal].value = text; localStorage.setItem(key, text); };
     const applyRootClass = (key, on) => document.documentElement.classList.toggle(ROOT_CLASS[key], !!on);
     for (const p of rootClassPrefs) applyRootClass(p.key, v(p.signal, false));
+    applyTextScale(v('pref_textscale', '100'));
+    const setScale = (value) => { storeText('pref_textscale', TEXT_SCALE_KEY, value); applyTextScale(value); };
     const setMuted = (next) => { S.mutedChannels.value = next; localStorage.setItem(MUTED_KEY, JSON.stringify(next)); };
     const toggleIn = (list, id) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
@@ -53,6 +57,7 @@ registerModule({
         gamePrefKeywords: v('pref_kw', ''),
         gamePrefBanner: v('pref_banner', ''),
         gamePrefTab: v('gamePrefTab', 'account'),
+        textScale: v('pref_textscale', '100'),
         gamePrefName: (v('profilesVersion', 0), (state.nostrPubkey && ctx.chat) ? ctx.chat.resolveProfile(state.nostrPubkey) : 'You'),
         gamePrefServers: (v('servers', []) || []).length,
         gamePrefMuted: (v('mutedChannels', []) || []).map((id) => ({ id, name: ((v('channels', []) || []).find((c) => c && c.id === id) || { name: id }).name })),
@@ -66,12 +71,14 @@ registerModule({
         toggleMuteId: (id) => call(() => setMuted(toggleIn(S.mutedChannels.value || [], id))),
         toggleMuteChannel: () => call(() => { const cur = v('currentChannel', null); if (!cur || !S.mutedChannels) return; setMuted(toggleIn(S.mutedChannels.value || [], cur.id)); }),
         setGamePref: (key, val) => call(() => {
+          if (key === 'textscale') return TEXT_SCALES.includes(String(val)) ? setScale(String(val)) : undefined;
           if (key === 'kw') return storeText('pref_kw', 'zellous-pref-kw', String(val || '').slice(0, 200));
           if (key === 'banner') return storeText('pref_banner', 'zellous-pref-banner', String(val || ''));
           if (key === 'reset') {
             PREFS.forEach((p) => persistBool(p.signal, p.store, p.def));
             storeText('pref_kw', 'zellous-pref-kw', '');
             storeText('pref_banner', 'zellous-pref-banner', '');
+            setScale('100');
             for (const p of rootClassPrefs) applyRootClass(p.key, false);
             return;
           }

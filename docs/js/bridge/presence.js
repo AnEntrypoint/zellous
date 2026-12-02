@@ -1,4 +1,7 @@
+import { installAutoAway } from '../features/auto-away.js';
+
 export function installPresence(ww) {
+  installAutoAway();
   const presence = ww.presence;
   presence.addEventListener('updated', () => { state.presenceVersion = (state.presenceVersion || 0) + 1; });
   window.nostrPresence = {

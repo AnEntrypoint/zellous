@@ -132,6 +132,7 @@ const state = {
   voiceListenOnly: signal(false),
   voiceHubLine: signal(''),
   voiceLinks: signal(null),
+  noteVersion: signal(0),
   micTest: signal(null),
 };
 

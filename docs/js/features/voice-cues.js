@@ -1,4 +1,5 @@
 import { reportFailure } from '../failure.js';
+import { isDnd } from './quiet.js';
 
 const PEAK = 0.2;
 const FLOOR = 0.0001;
@@ -19,7 +20,7 @@ let ctx = null;
 
 export function playCue(name) {
   const cue = CUES[name];
-  if (!cue || typeof AudioContext === 'undefined' || !window.state.pref_vcsounds) return;
+  if (!cue || typeof AudioContext === 'undefined' || !window.state.pref_vcsounds || isDnd()) return;
   ctx = ctx || new AudioContext();
   if (ctx.state === 'suspended') ctx.resume().catch((e) => reportFailure('Voice sound could not start', e));
   let at = ctx.currentTime;
