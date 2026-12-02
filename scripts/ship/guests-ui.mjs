@@ -45,6 +45,28 @@ try {
   const noNpub = [...all, ...r].every((x) => !/npub1/.test(x.name || x.text || '') || !x.via);
   report(noNpub, 'guests: no npub shown for a guest');
 
+  const mutedAudio = () => B.page.evaluate(() => [...document.querySelectorAll('audio[data-voice-peer]')].map((e) => (e.muted || e.volume === 0 ? 1 : 0)));
+  const menuItems = () => B.page.locator('.ds-ep-ctxmenu .ds-ep-ctxmenu-label').allInnerTexts();
+  await B.page.locator('.ds-g3-vtile[data-via=discord]').first().click({ button: 'right' });
+  await B.page.locator('.ds-ep-ctxmenu').waitFor({ timeout: 5000 });
+  const offered = await menuItems(); const note = (await B.page.locator('.ds-ep-ctxmenu-note').allInnerTexts()).join(' ');
+  report(offered.includes('Copy name') && offered.includes('Mute the whole Discord bridge') && !offered.some((t) => /Ban|Server mute|Block|Mute for me/.test(t)) && /one by one/.test(note), 'guests: the tile menu offers the whole bridge and says why (' + offered.join(', ') + ')');
+  const before2 = await mutedAudio();
+  await B.page.locator('.ds-ep-ctxmenu-item', { hasText: 'Mute the whole Discord bridge' }).click();
+  await wait(500);
+  const during = await mutedAudio();
+  await B.page.locator('.ds-ep-ctxmenu-item', { hasText: 'Mute the whole Discord bridge' }).click();
+  await wait(500);
+  const after2 = await mutedAudio();
+  const sum = (a) => a.reduce((x, y) => x + y, 0);
+  report(before2.length > 1 && sum(before2) === 0 && sum(during) === 1 && sum(after2) === 0, 'guests: muting the bridge mutes one real audio element and unmuting restores it (' + [before2, during, after2].map((a) => a.join('')).join(' > ') + ')');
+  report(await B.page.locator('.ds-ep-ctxmenu input[type=range]').count() === 1, 'guests: and a volume slider for the whole bridge');
+  await B.page.keyboard.press('Escape');
+  await B.page.locator('.ca-rail-channels .vu[data-via=discord]').first().click({ button: 'right' });
+  await B.page.locator('.ds-ep-ctxmenu').waitFor({ timeout: 5000 });
+  report((await menuItems()).includes('Mute the whole Discord bridge'), 'guests: the sidebar row opens the same menu');
+  await B.page.keyboard.press('Escape');
+
   await publishAs(A, { kind: 20043, user: '111111111111111111', on: true });
   const on = await waitFor(() => talking(B, 'Dana (Discord)'), 3000, 100);
   report(on !== null, 'guests: the ring lights on the tile ' + on + ' ms after a start edge');
