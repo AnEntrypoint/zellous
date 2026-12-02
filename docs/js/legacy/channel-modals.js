@@ -126,9 +126,10 @@ channelManager.showContextMenu = function(channelId, x, y) {
   var isOwner = window.serverRoles && state.currentServerId &&
     (serverRoles.isOwner(state.currentServerId) || serverRoles.isAdmin(state.currentServerId));
   var items = '<div class="context-menu-item" data-action="settings">Channel Settings…</div>';
-  if (isOwner) {
+  var ownThread = !!ch.createdBy && channelManager.canModerateThread(channelId);
+  if (isOwner || ownThread) {
     items += '<div class="context-menu-item" data-action="rename">Rename</div>'
-      + '<div class="context-menu-item danger" data-action="delete">Delete Channel</div>';
+      + '<div class="context-menu-item danger" data-action="delete">' + (ch.parentChannelId ? 'Delete Thread' : 'Delete Channel') + '</div>';
   }
   _mkMenu('channelContextMenu', x, y, items,
     function(action) {

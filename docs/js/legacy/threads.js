@@ -52,12 +52,11 @@ const threadManager = {
 
   async create(parentChannelId, title) {
     if (!window.channelManager || !parentChannelId) return null;
-    const parent = (state.channels || []).find(c => c.id === parentChannelId);
     const name = title || `thread-${Date.now().toString(36)}`;
-    const created = await window.channelManager.create(name, 'threaded', parent?.categoryId ?? null, { parentChannelId });
+    const created = await window.channelManager.createThread(parentChannelId, name);
     if (!created) return null;
     const existing = this._threads.get(parentChannelId) || [];
-    existing.push({ id: created.id, title: name, author: state.userId || '', time: Date.now() });
+    if (!existing.find((x) => x.id === created.id)) existing.push({ id: created.id, title: name, author: state.userId || '', time: Date.now() });
     this._threads.set(parentChannelId, existing);
     this._syncOpenPanel();
     return created;
