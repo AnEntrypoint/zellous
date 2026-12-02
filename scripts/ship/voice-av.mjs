@@ -54,6 +54,8 @@ try {
   await inDialog(C, () => pick(C, 'Quality of video you receive', 'low'));
   await check('asking for low data makes the hub send that viewer a smaller picture', async () => { const toC = (await senders(hub)).find((s) => !s.own && s.to === C.pubkey); return toC && { ok: toC.scale === 3 && toC.max === 150000, got: 'scale=' + toC.scale + ' maxBitrate=' + toC.max }; });
   await check('and the viewer receives it smaller', async () => { const w = await received(C); return w && w < before ? { ok: true, got: before + ' to ' + w + ' px wide' } : null; }, 30000);
+  await inDialog(C, () => pick(C, 'Quality of video you receive', 'high'));
+  await check('asking for full quality keeps the resolution, within the hub cap', async () => { const toC = (await senders(hub)).find((s) => !s.own && s.to === C.pubkey); return toC && { ok: toC.scale === 1 && toC.max === 900000 && toC.degrade === 'maintain-resolution', got: 'scale=' + toC.scale + ' maxBitrate=' + toC.max + ' ' + toC.degrade }; });
   await inDialog(C, () => pick(C, 'Quality of video you receive', 'auto'));
   await check('going back to automatic lifts it', async () => { const toC = (await senders(hub)).find((s) => !s.own && s.to === C.pubkey); return toC && { ok: toC.scale === 1 && toC.max === 900000, got: 'scale=' + toC.scale + ' maxBitrate=' + toC.max }; });
 
