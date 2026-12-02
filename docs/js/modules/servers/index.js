@@ -96,7 +96,13 @@ registerModule({
           deleteOpen.value = false;
           if (S.gamePrefOpen) S.gamePrefOpen.value = false;
         }),
-        leaveServer: () => call(() => ctx.servers.leave(state.currentServerId)),
+        leaveServer: () => call(async () => {
+          const sv = (state.servers || []).find((x) => x && x.id === state.currentServerId);
+          if (!sv) return;
+          if (S.mobileMenuOpen) S.mobileMenuOpen.value = false;
+          const yes = await window.ui.confirm({ title: 'Leave ' + sv.name + '?', message: 'You can rejoin with an invite link.', confirmLabel: 'Leave', danger: true });
+          if (yes) await ctx.servers.leave(sv.id);
+        }, 'Leave server'),
       },
     };
   },

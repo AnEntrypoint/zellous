@@ -27,7 +27,11 @@ export function installServers(ww) {
     deleteForEveryone: (sid, channelIds) => srv.deleteForEveryone(sid, { channelIds }),
     watchTombstone: (sid) => srv.watchTombstone(sid),
     isDeleted: (sid) => srv.isDeleted(sid),
-    leave: (sid) => srv.leave(sid),
+    leave: async (sid) => {
+      await srv.leave(sid);
+      const next = srv.servers.find((x) => x.id === ZELLOUS_PUBLIC_SERVER_ID) || srv.servers[0];
+      if (!srv.currentServerId && next) await window.serverManager.switchTo(next.id);
+    },
     switchTo: async (sid) => {
       state.homeMode = false;
       document.getElementById('homeServer')?.classList.remove('active');
