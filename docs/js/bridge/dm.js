@@ -58,7 +58,7 @@ export function installDm(ww) {
       publish();
       return ev;
     },
-    async sendFile(peerPubkey, file, { onStage } = {}) {
+    async sendFile(peerPubkey, file, { onStage, onProgress, signal } = {}) {
       const stage = (s) => { if (onStage) onStage(s); };
       if (!peerPubkey) throw new Error('Pick a conversation first');
       if (!file || !file.size) throw new Error('that file is empty');
@@ -67,7 +67,8 @@ export function installDm(ww) {
       const enc = await ww.dmFile.encryptFile(new Uint8Array(await file.arrayBuffer()));
       stage('uploading');
       const blob = new File([enc.cipher], 'encrypted.bin', { type: 'application/octet-stream' });
-      const up = await ww.media.upload(blob);
+      const up = await ww.media.upload(blob, { onProgress, signal });
+      if (signal && signal.aborted) throw Object.assign(new Error('upload cancelled'), { name: 'AbortError' });
       stage('sending');
       const type = file.type || 'application/octet-stream';
       const name = file.name || 'file';
@@ -78,14 +79,15 @@ export function installDm(ww) {
       publish();
       return ev;
     },
-    async sendFiles(peer, files) {
+    async sendFiles(peer, files, opts = {}) {
       const toast = (msg, ms, kind) => { if (window.ui && window.ui.showToast) window.ui.showToast(msg, ms, kind); };
       if (!peer) { toast('Pick a conversation before attaching a file', 3500, 'error'); throw new Error('no conversation'); }
       const labels = { encrypting: 'Encrypting', uploading: 'Uploading', sending: 'Sending' };
       for (const file of Array.from(files)) {
         try {
-          await this.sendFile(peer, file, { onStage: (s) => toast(labels[s] + ' "' + file.name + '"\u2026', 2500, 'info') });
+          await this.sendFile(peer, file, { onStage: (s) => toast(labels[s] + ' "' + file.name + '"\u2026', 2500, 'info'), onProgress: opts.onProgress, signal: opts.signal });
         } catch (e) {
+          if (e && e.name === 'AbortError') throw e;
           reportFailure('Could not send "' + (file && file.name) + '"', e);
           toast('Could not send "' + (file && file.name) + '": ' + (e && e.message || 'unknown error'), 6000, 'error');
           throw e;

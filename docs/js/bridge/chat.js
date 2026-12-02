@@ -104,6 +104,7 @@ export function installChat(ww) {
     hasChannel: () => chat.hasChannel(),
     retrySend: (id) => chat.retrySend(id),
     sendAnnouncement: (t) => chat.send(t, { announcement: true }),
+    sendFile: (file, opts) => window.nostrMedia.sendMedia(file, opts),
     sendImage(file) {
       return window.nostrMedia.sendMedia(file).catch((e) => { window.ui?.showToast?.('Upload failed: ' + (e && e.message || 'unknown error'), 4000, 'error'); });
     },

@@ -1,0 +1,81 @@
+import { startRig, stopRig, spawnPeer, makeServerWithVoice, joinServer, closeAll, evalPoll, wait, report, failures } from './voice-room-rig.mjs';
+
+const waitFor = async (fn, ms = 15000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await fn(); if (v) return v; await wait(300); } return null; };
+const HOSTS = /(blossom\.nostr\.build|files\.sovbit\.host|nostrcheck\.me)\/upload/;
+
+await startRig();
+const A = await spawnPeer('A'); const B = await spawnPeer('B');
+const S = (p, fn, arg) => evalPoll(p.page, fn, arg);
+const go = (p, id) => S(p, async (i) => { const c = window.state.channels.find((x) => x.id === i); window.ui.actions.switchChannel(c); await new Promise((r) => setTimeout(r, 2500)); }, id);
+const cards = () => A.page.evaluate(() => [...document.querySelectorAll('.ds-g3-pstage')].map((c) => ({ name: c.querySelector('b').textContent, line: c.querySelector('.ds-g3-pstage-i span').textContent, send: (c.querySelector('.ds-g3-pstage-s') || {}).textContent || '' })));
+const bText = () => B.page.evaluate(() => document.querySelector('.chat-thread, main, body').innerHTML);
+let mode = 'ok';
+let uploads = 0;
+await A.page.route(HOSTS, async (route) => {
+  const method = route.request().method();
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'PUT, OPTIONS' };
+  if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+  if (mode === 'fail') return route.fulfill({ status: 500, headers: cors, body: 'no' });
+  if (mode === 'slow') await wait(6000);
+  uploads += 1;
+  return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ url: 'https://files.example.invalid/upload-' + uploads + '.bin' }) }).catch(() => {});
+});
+const pick = (names) => A.page.locator('.ds-g3-file').setInputFiles(names.map((n) => ({ name: n, mimeType: 'application/octet-stream', buffer: Buffer.alloc(4096, 7) })));
+
+try {
+  const sid = await makeServerWithVoice(A);
+  await joinServer(B, sid);
+  const chan = await S(A, () => window.state.channels.find((c) => c.type === 'text').id);
+  await go(A, chan); await S(B, (s) => window.serverManager.switchTo(s), sid); await wait(2000); await go(B, chan);
+
+  await pick(['one.bin', 'two.bin', 'three.bin']); await wait(500);
+  const c1 = await cards();
+  report(c1.length === 3 && c1[0].send === 'Send 3 files', 'three picked files are all staged (' + c1.map((c) => c.name).join(', ') + '), button "' + (c1[0] && c1[0].send) + '" (one file was kept before)');
+  await A.page.locator('[aria-label="remove two.bin"]').click(); await wait(400);
+  const c2 = await cards();
+  report(c2.length === 2 && !c2.some((c) => c.name === 'two.bin'), 'one file can be removed on its own: ' + c2.map((c) => c.name).join(', '));
+  mode = 'slow';
+  await A.page.locator('.ds-g3-pstage-s').click(); await wait(1500);
+  const c3 = await cards();
+  report(c3.length === 2 && /Uploading \d+%/.test(c3[0].line), 'while sending, the first file shows its upload state: "' + (c3[0] && c3[0].line) + '"');
+  await A.page.locator('[aria-label="cancel upload of one.bin"]').click();
+  const c4 = await waitFor(async () => { const c = await cards(); return c.length === 0 ? true : null; }, 25000);
+  await wait(2500);
+  const afterCancel = await bText();
+  report(!!c4 && /upload-\d+\.bin/.test(afterCancel) && (afterCancel.match(/upload-\d+\.bin/g) || []).length >= 1, 'cancelling the first upload drops it and the second still sends');
+  const countB = new Set((await bText()).match(/upload-\d+\.bin/g) || []).size;
+  report(countB === 1, 'B received exactly one message for the two files (the cancelled one never posted): ' + countB);
+  mode = 'fail';
+  await pick(['broken.bin']); await wait(400);
+  await A.page.locator('.ds-g3-pstage-s').click();
+  const failed = await waitFor(async () => { const c = await cards(); return c[0] && /failed:/.test(c[0].line) ? c : null; }, 20000);
+  report(!!failed && failed[0].send === 'Send', 'a failed upload stays staged with the reason: "' + (failed && failed[0].line.slice(0, 120)) + '"');
+  mode = 'ok';
+  await A.page.locator('.ds-g3-pstage-s').click();
+  const retried = await waitFor(async () => (await cards()).length === 0, 20000);
+  await wait(2500);
+  const countB2 = new Set((await bText()).match(/upload-\d+\.bin/g) || []).size;
+  report(!!retried && countB2 === 2, 'Send again succeeds and B receives it (' + countB2 + ' files in total)');
+  await A.page.setViewportSize({ width: 390, height: 844 }); await wait(800);
+  mode = 'ok';
+  await pick(['a-rather-long-file-name-that-must-not-push-the-page-sideways.bin', 'b.bin']); await wait(500);
+  await A.page.locator('.ds-g3-box textarea').fill('y'.repeat(300)); await wait(300);
+  const narrow = await A.page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, vw: innerWidth, cards: [...document.querySelectorAll('.ds-g3-pstage')].map((c) => { const r = c.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; }), counter: (() => { const e = document.querySelector('.ds-g3-cc'); const r = e.getBoundingClientRect(); return { text: e.textContent, right: Math.round(r.right) }; })() }));
+  report(narrow.scroll <= narrow.vw && narrow.cards.length === 2 && narrow.cards.every(([l, r]) => l >= 0 && r <= narrow.vw) && narrow.counter.right <= narrow.vw, 'at 390 px the staged files and the counter fit without sideways scroll: ' + JSON.stringify(narrow));
+  await A.page.locator('.ds-g3-box textarea').fill('');
+  await A.page.locator('.ds-g3-box textarea').press('Escape'); await wait(300);
+  await A.page.setViewportSize({ width: 1440, height: 900 }); await wait(500);
+  await A.page.unroute(HOSTS);
+  const bytes = Buffer.alloc(2 * 1024 * 1024); for (let i = 0; i < bytes.length; i += 4096) bytes.writeUInt32LE((Math.random() * 4294967295) >>> 0, i);
+  await A.page.locator('.ds-g3-file').setInputFiles([{ name: 'progress-probe.bin', mimeType: 'application/octet-stream', buffer: bytes }]); await wait(400);
+  await A.page.evaluate(() => { window.__seen = []; window.__tick = setInterval(() => { const s = document.querySelector('.ds-g3-pstage-i span'); if (s) window.__seen.push(s.textContent); }, 40); });
+  await A.page.locator('.ds-g3-pstage-s').click();
+  const sentReal = await waitFor(async () => (await cards()).length === 0, 60000);
+  const seen = await A.page.evaluate(() => { clearInterval(window.__tick); return [...new Set(window.__seen.map((t) => (/Uploading (\d+)%/.exec(t) || [])[1]).filter(Boolean).map(Number))]; });
+  await wait(2000);
+  const blob = (/https:\/\/[^"'\s<>]+\/[0-9a-f]{64}(\.[a-z0-9]+)?/.exec(await bText()) || [])[0];
+  if (blob) console.log('CLEANUP ' + await S(A, (u) => window.__zellous.wireweave.media.deleteBlob(u).then((r) => 'removed the probe file from ' + r.host, (e) => 'the host kept the probe file: ' + e.message), blob));
+  report(!!sentReal && seen.some((n) => n > 0), 'a real 2 MB upload reports its progress: percentages seen ' + seen.slice(0, 12).join(', '));
+  console.log(failures.length ? 'COMFORTS_C1D_FAIL ' + failures.length : 'COMFORTS_C1D_OK');
+} finally { await closeAll([A, B]); stopRig(); }
+process.exit(failures.length ? 1 : 0);
