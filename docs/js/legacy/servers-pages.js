@@ -3,7 +3,7 @@ serverManager.showCreatePageModal = function(serverId) {
   var modal = document.createElement('div');
   modal.id = 'pageCreateModal'; modal.className = 'modal-overlay open';
   modal.innerHTML = '<div class="modal-box modal-box-400"><div class="modal-title">Create Page</div>' +
-    '<div class="modal-error" id="pcErr" hidden></div><form id="pcForm" onsubmit="return false">' +
+    '<div class="modal-error" id="pcErr" hidden></div><form id="pcForm">' +
     '<div class="modal-field"><label class="modal-label">Page Title</label><input type="text" class="modal-input" id="pcTitle" placeholder="About" maxlength="60" autofocus></div>' +
     '<div class="modal-actions"><button type="button" class="modal-btn secondary" id="pcCancel">Cancel</button><button type="submit" class="modal-btn" id="pcSubmit">Create Page</button></div></form></div>';
   document.body.appendChild(modal);
@@ -28,7 +28,7 @@ serverManager.showEditPageModal = function(serverId, slug, title, html) {
   var modal = document.createElement('div');
   modal.id = 'pageEditModal'; modal.className = 'modal-overlay open';
   modal.innerHTML = '<div class="modal-box modal-box-520"><div class="modal-title">Edit Page</div>' +
-    '<div class="modal-error" id="peErr" hidden></div><form id="peForm" onsubmit="return false">' +
+    '<div class="modal-error" id="peErr" hidden></div><form id="peForm">' +
     '<div class="modal-field"><label class="modal-label">Page Title</label><input type="text" class="modal-input" id="peTitle" value="' + escHtml(title) + '" maxlength="60"></div>' +
     '<div class="modal-field"><label class="modal-label">Content</label><textarea class="modal-input modal-input-code" id="peHtml" rows="10" autofocus>' + escHtml(html) + '</textarea>' +
     '<div class="modal-hint">Paste text or HTML.</div></div>' +

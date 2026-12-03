@@ -31,6 +31,8 @@ add('keep-actions', 'keep-actions');
 add('bridge-role', 'bridge-role');
 add('thread-perms', 'thread-perms');
 add('page-share', 'page-share');
+add('csp-cdn', 'csp-live', [], { CSP_CDN: '1' });
+add('csp-red', 'csp-live', ['--red']);
 add('page-share-red', 'page-share', ['--red']);
 for (const mode of ['room3', 'video3', 'failover:close:3', 'failover:crash:3', 'failover:offline:3', 'failover:close:4', 'latejoin:close:3', 'latejoin:crash:3', 'rejoin:close:3', 'rejoin:crash:3', 'scale', 'clip', 'sbui', 'sbplus', 'sbsilence', 'sbblob', 'sbauth', 'sbmobile', 'radioui']) add('voice-' + mode.replace(/:/g, '-'), 'voice-room', [mode]);
 

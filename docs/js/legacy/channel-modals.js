@@ -3,7 +3,7 @@ channelManager.showRenameModal = function(channelId, currentName) {
   var modal = document.createElement('div');
   modal.id = 'channelRenameModal'; modal.className = 'modal-overlay open';
   modal.innerHTML = '<div class="modal-box modal-box-360"><div class="modal-title">Rename Channel</div>' +
-    '<form id="crForm" onsubmit="return false"><div class="modal-field"><label class="modal-label">Channel Name</label>' +
+    '<form id="crForm"><div class="modal-field"><label class="modal-label">Channel Name</label>' +
     '<input type="text" class="modal-input" id="crName" value="' + escHtml(currentName) + '" maxlength="40" autofocus></div>' +
     '<div class="modal-actions"><button type="button" class="modal-btn secondary" id="crCancel">Cancel</button><button type="submit" class="modal-btn">Save</button></div></form></div>';
   document.body.appendChild(modal);
@@ -31,7 +31,7 @@ channelManager.showNewForumPostModal = function() {
   var modal = document.createElement('div');
   modal.id = 'forumPostModal'; modal.className = 'modal-overlay open';
   modal.innerHTML = '<div class="modal-box modal-box-480"><div class="modal-title">New Forum Post</div>' +
-    '<div class="modal-error" id="fpErr" hidden></div><form id="fpForm" onsubmit="return false">' +
+    '<div class="modal-error" id="fpErr" hidden></div><form id="fpForm">' +
     '<div class="modal-field"><label class="modal-label">Title</label><input type="text" class="modal-input" id="fpTitle" placeholder="Post title" maxlength="120" autofocus></div>' +
     '<div class="modal-field"><label class="modal-label">Body</label><textarea class="modal-input" id="fpBody" rows="8" placeholder="Write your post..."></textarea></div>' +
     '<div class="modal-actions"><button type="button" class="modal-btn secondary" id="fpCancel">Cancel</button><button type="submit" class="modal-btn" id="fpSubmit">Post</button></div></form></div>';
@@ -56,7 +56,7 @@ channelManager.showCreateCategoryModal = function() {
   var modal = document.createElement('div');
   modal.id = 'categoryCreateModal'; modal.className = 'modal-overlay open';
   modal.innerHTML = '<div class="modal-box modal-box-360"><div class="modal-title">Create Category</div>' +
-    '<div class="modal-error" id="catErr" hidden></div><form id="catForm" onsubmit="return false">' +
+    '<div class="modal-error" id="catErr" hidden></div><form id="catForm">' +
     '<div class="modal-field"><label class="modal-label">Category Name</label><input type="text" class="modal-input" id="catName" placeholder="Category Name" maxlength="50" autofocus></div>' +
     '<div class="modal-actions"><button type="button" class="modal-btn secondary" id="catCancel">Cancel</button><button type="submit" class="modal-btn" id="catSubmit">Create Category</button></div></form></div>';
   document.body.appendChild(modal);
@@ -79,7 +79,7 @@ channelManager.showRenameCategoryModal = function(categoryId, currentName) {
   var modal = document.createElement('div');
   modal.id = 'categoryRenameModal'; modal.className = 'modal-overlay open';
   modal.innerHTML = '<div class="modal-box modal-box-360"><div class="modal-title">Rename Category</div>' +
-    '<form id="carForm" onsubmit="return false"><div class="modal-field"><label class="modal-label">Category Name</label>' +
+    '<form id="carForm"><div class="modal-field"><label class="modal-label">Category Name</label>' +
     '<input type="text" class="modal-input" id="carName" value="' + escHtml(currentName) + '" maxlength="50" autofocus></div>' +
     '<div class="modal-actions"><button type="button" class="modal-btn secondary" id="carCancel">Cancel</button><button type="submit" class="modal-btn">Save</button></div></form></div>';
   document.body.appendChild(modal);

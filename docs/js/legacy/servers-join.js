@@ -106,7 +106,7 @@ serverManager.showCreateOrJoinModal = function() {
     '<div class="modal-title">Add a server</div>' +
     '<button type="button" class="modal-btn block" id="createOrJoinCreateBtn">Create a new server</button>' +
     '<div class="modal-divider">or join one</div>' +
-    '<form id="joinServerForm" onsubmit="return false">' +
+    '<form id="joinServerForm">' +
       '<div class="modal-field"><label class="modal-label" for="joinServerId">Invite link or server ID</label>' +
         '<input type="text" class="modal-input" id="joinServerId" placeholder="pubkey:identifier" autocomplete="off" spellcheck="false"></div>' +
       '<div class="modal-actions">' +
@@ -139,7 +139,7 @@ serverManager.showCreateModal = function() {
   modal.innerHTML = '<div class="modal-box modal-box-400">' +
     '<div class="modal-title">Create a Server</div>' +
     '<div class="modal-subtitle">Give your server a name</div>' +
-    '<form id="createServerForm" onsubmit="return false">' +
+    '<form id="createServerForm">' +
       '<div class="modal-field"><label class="modal-label">Server Name</label>' +
         '<input type="text" class="modal-input" id="newServerName" placeholder="My Server" maxlength="40" autofocus></div>' +
       '<div class="modal-field"><label class="modal-label">Icon Color</label>' +

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PIN_LINE, pagePin, pinLine } from './pins.mjs';
+import { policyMatches } from './csp.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const FILES = ['docs/nostr-chat/index.html', 'docs/index.html', 'site/theme.mjs'];
@@ -25,5 +26,6 @@ for (const f of ['README.md', 'AGENTS.md', 'scripts/dev-server.mjs']) {
 }
 const integrity = (read('docs/nostr-chat/index.html').match(/sha384-[A-Za-z0-9+/=]+/g) || []).length;
 if (!integrity) { console.log('PIN_FAIL no sha384 integrity values in docs/nostr-chat/index.html'); failed = true; }
+if (!policyMatches(read('docs/nostr-chat/index.html'))) { console.log('PIN_FAIL the content security policy does not carry the hash of the import map: run node scripts/ship/pin.mjs ' + pagePin('design')); failed = true; }
 console.log(failed ? 'PIN_CHECK_FAILED' : 'PIN_CHECK_OK integrity values=' + integrity);
 process.exit(failed ? 1 : 0);

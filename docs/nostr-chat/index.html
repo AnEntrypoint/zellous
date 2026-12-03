@@ -2,155 +2,133 @@
 <html lang="en" data-theme="ink" class="ds-247420">
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self' https://cdn.jsdelivr.net/gh/AnEntrypoint/ 'sha256-2TFZYc4qBqKCyxmWInWfWbhLGbXc1JLcHZYs5lT6KRg=' 'wasm-unsafe-eval'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#3F8A4A" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#3F8A4A" media="(prefers-color-scheme: dark)">
   <meta name="description" content="Serverless voice and text chat over public Nostr relays. No backend, no account — your keys are your identity.">
   <title>Zellous - Nostr</title>
-  <script>
-    (function(){try{var t=localStorage.getItem('zellous-theme');if(t==='light')document.documentElement.setAttribute('data-theme','light');else document.documentElement.setAttribute('data-theme','ink');}catch(e){}})();
-  </script>
+  <script src="../js/page/theme.js"></script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="../assets/icon-192.png">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%233F8A4A'/><text x='50' y='72' font-size='60' font-weight='800' font-family='monospace' fill='%23F5F0E4' text-anchor='middle'>Z</text></svg>">
-  <script>
-document.currentScript.before(Object.assign(document.createElement('script'), {
-  type: 'importmap',
-  textContent: JSON.stringify({
-    imports: {
-      htm: '../vendor/htm.js',
-      preact: '../vendor/preact.mjs',
-      'preact/hooks': '../vendor/preact-hooks.mjs',
-      '@preact/signals': '../vendor/preact-signals.mjs',
-      '@preact/signals-core': '../vendor/signals-core.mjs',
-      'nostr-tools': '../vendor/nostr-tools/2.25.2.bundle.mjs',
-      'nostr-tools/nip46': '../vendor/nostr-tools/2.25.2.nip46.bundle.mjs',
-      'nostr-tools/nip49': '../vendor/nostr-tools/2.25.2.nip49.bundle.mjs',
-      'qrcode-generator': '../vendor/nostr-tools/qrcode-generator-1.4.4.mjs',
-      xstate: '../vendor/xstate.mjs',
-      wireweave: 'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/index.js',
-      'anentrypoint-design': 'https://cdn.jsdelivr.net/gh/AnEntrypoint/design@18c21faa17b1c589529f33ee64b870af7041e6df/dist/247420.js'
-    },
-    integrity: {
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/design@18c21faa17b1c589529f33ee64b870af7041e6df/dist/247420.js': 'sha384-Yayg3GM+eJcE9rYTj0zr9t55CZu8H+gBHxU/5TQCrkjtS28U2OB5Mi3geo3FtQH1',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/account.js': 'sha384-nkxh+6fceh5Gg8ef+IhNqJc2/6JyLAjZGW+QpnM3MFwsugZz0x7XZin7LsjNWofY',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/auth.js': 'sha384-v5b9YvmQhFLnzHaeXbl4bMCbRJ5IBtxi9P+AXJuXqpk2NnZ3f/cN8HlyryYhMr3/',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/bans.js': 'sha384-oXhWYjQdvQHOe+aPhfIjjVO05MxmRh1Cbs3Bx24IFXWuIH+NjYw4iFojfjuBCM2c',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/bridge-channels.js': 'sha384-AQwT8jFtNWcA02T8mahbt2z4jFKg4mGMzMc8zxMvA1ORIgONqr9ZlSEq8f1S8sql',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/capabilities/decide.js': 'sha384-xLaDv2gaf9JWWjvZ/LPK3Lm45+qsDLLME3RjPK18liQNf5OhjTksiK0flh41v2z8',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/capabilities/delegation.js': 'sha384-/hdYHKsi6TJUY5sCUfNMClYnaLQZL/lj/PqM6aLG9HkMfWU7oVGGDPorM44SyUwX',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/capabilities/health.js': 'sha384-aOSJG5OPSoTNHgQIpiWFkG/qx7BcW6cfVvgEf/DnLOspQUQTnuv+UIGRtKElWjSG',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/capabilities/index.js': 'sha384-b2gnovc37YFU3bugEgdeZisF4szD56eAQ2sj2h7IcTGUNw8wRke3Fvwr1U968Ocs',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/capabilities/records.js': 'sha384-xKkCPv+MpIGP4eAomvHEKT6iH0ij6L413HklVZM5mbE293OE1+J9nRzIcb4Vzcmx',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/channel-hex.js': 'sha384-++nTjYA987muExckSHy2kGSCrgm+FoPVUWBYShEKE42y1JyW+UH5GuECFQf3RxXU',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/channel-threads.js': 'sha384-j1z6DHOtbIuoy3zp8tdjormzEnDScm4GIAfA0OiNDfN5PzS31jCHFRWyf6V2H1kw',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/channels-normalize.js': 'sha384-JNFMcx0LagdHIFFUVflslo5nPElLihJkie92blEeQ/JR/M588IJw6pD2L+amcpi9',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/channels.js': 'sha384-VyNg/NW3d+iExVg/QthcJ4B1inDzTeZOw4qiz1U+LVWzAsXA5iNmcMr4LS0VR4P0',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/chat.js': 'sha384-EosUGdyUb9EYi4L8cmS52qzQqlAWDeH20BBWHX31XtrIGNYOE81VATkDGcvS3vdp',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/clip-bus.js': 'sha384-3Z4LIJdJ1TuVsnWhTc0cwV85HC/2h3Sc2lVlcMa+U/Px9Pp8/kCpgd42eZ/22MzJ',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/data.js': 'sha384-j7I0/zIzq+8m77pwK0F5c/nEPOrYZ3ddECWODye3vXWDYnpsb1sh3++EVpggoPKA',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/debug.js': 'sha384-QzGvy5qiRZDpNmrsX/gEbVkbj2tle9y8imFXgRg8ZpGPCGhA7Ol3D8uC86U777By',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/deletions.js': 'sha384-sHg3USVhnrVCdIsh1DFTgml7TMsjlHHeMbfavp9nYtt7vPu2kdsQGYOnaN6jQOoL',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/dm-file.js': 'sha384-+qE9fwvbAgVsK0lSORlfn1Ah/YlYjMLulFg/K1kTyiuzP9AoEhLE83we6yqT12a+',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/dm.js': 'sha384-6gRQLCOnafgVs+/mzKrUxqblh0G90+26AET3C1bTfDxnI2XUxti9XwT5FmgOfTOh',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/dtag.js': 'sha384-0wnwMQq8i2PX6HY4l2N41gE5WNwGnfr/JOF7JbprF7nv24RFdB08Isw6lJwJ6m9Z',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/events.js': 'sha384-FRYmgDYrJptqJvhTeLEKMSJ+WYJzC1FJbsBbopc6iml3I3rIDLXqeUQqKu0tSOm0',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/feedback-form.js': 'sha384-1c6/2cPFVcr1b5gqpPStDtEEE6lqrDba6tVsA3CtourKQn4Vgotvb/31DCYnWibr',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/feedback-tools.js': 'sha384-Uw1E+NoptYMDqAwNzmyAUglGet7i6fjZXc5jotMVqkwnvHHnhJUrnD0YoC6IV6Xd',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/feedback.js': 'sha384-Lr61fK8b0DmRH5cO1t1r+bhAghng6X9gjnmwflpZBqZo0Y6sJA6PDf2DoqijUWni',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/forum.js': 'sha384-akIPKnlTT7Ov0TGWDXOoM2nRKOakScEX3S08yQMQhSz3eRR37DAPExPJB4RB7zks',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/frame.js': 'sha384-27wG5w4QVS/isOV0RTqfFJfEDDk+chP9rMYldv87B2ZNWB3eTZrfe9DOMJMBbwtX',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/fsm.js': 'sha384-uvDmUjSReoxiAk5Z+t0RrUOSE5AK1N/hphWAp3yg36ELsON8K3tZfHxW9tjg4h7k',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/hub-election.js': 'sha384-TYBtF8F66uslsvVBqLukkxFqyl7Sw/usFlgbzqyORHR2awCxSNmiC8Wa32s9xLD+',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/hub-liveness.js': 'sha384-6piDlKad+13gv+SNlklgVzB3r05QIyExjm9+2iUw90tfNxUmr8PQTcOnWOfyQSev',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/index.js': 'sha384-tDgnhlBXfxoPbhLOAGwxrXI6UMY9gprzEElraWTfJ34plZVUncfGoFKPhHfSR68I',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/invites.js': 'sha384-pq5xWwlJy21lysOJK7gEb+Wg18sfgdrP9illJC7zFwUHvIvGhU+1PPzkhaDpxUpf',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/lane-host.js': 'sha384-7STxWqiVqPNYzqgeyEwutfwIfc0YDBiIotxwRmxuq2O4kwQoDMchOkdOom3WuXL9',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/media.js': 'sha384-ctyqsWH1/hyd+EOi3T6vP7UC3oPMnVVog412wXtbw9l1wL0QzalbhDsuMExn1V52',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/membership.js': 'sha384-fu1DQlEyiAayJ58Co+FN9uJm9tKvJ5mFQ5Y+we6biRt9+u/SzSVCOcQXIQLFYqys',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/mentions.js': 'sha384-3YLDGcpLqYhZEjH5dzy/4iNSVq5VDTd0Jwr9foqG1eerMdGYCs/7lOyMLl+fA/3N',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/message.js': 'sha384-d2bFpeYuhXvE7CMXzW111L/Waas/eCrOPmM8X7ei8N0q58+l9mXKgq8p/onyQdwA',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/modules/hello-room.js': 'sha384-KQI9Q9Qx6d6gayxRFDC/FixaJOa2Mv5zDX20AQ5BmwUY437e2jKQJ6rIS2otcmqh',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/modules/index.js': 'sha384-imyraxeZTWEqRvp5TywtgLhjAwmFDDkQGKo/6RjHZYlfxunLiWrBjK+nHvNslnqb',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/modules/page-share.js': 'sha384-u7OhmoQkf3uW+cW5J9+sNmtp0jahYEmmNOs4Scx9nwnCeg31Xj7jwxEAIN7AgoV4',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/modules/registry.js': 'sha384-eN5SuQUbSW54ou+p5uoE8pWVCRj9Ft4NcoUFkNwcEcV4JE1RNb3nt+0agHzcXG50',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/modules/servers-discovery.js': 'sha384-N6CUO2nzCy1zKUoDb82dmU9aV1Rz6a/vLT0uswsHjXw7AJMHYVjzzzR+TAaWdcgX',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/modules/sharesies.js': 'sha384-460yyBNeBI0GPB38gCaZiTZT/NRXfZD7VgoVk7D8zmd9YlYRDjh2qZ2d0jsJAvJW',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/modules/voice-rooms.js': 'sha384-MrfDxkyLwCHMnSMBxZQI3QMdPAISVFppHiVQUxftbRE+9vBl0PwsZqlL4sKmuInO',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/modules/voice-thread.js': 'sha384-3EQKt+12OnCA7xbDfmOoBPKxiRPhpaE5ppSJlNNRsRzb6+glCWs3LeQcaH8vzIPS',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/mutes.js': 'sha384-7bJ2XcR1sFhSirNjUdPodc20efIX2eR/GsQil/QHkrbkJ/PaN35Wm1cgscZimLu9',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/outbox.js': 'sha384-MCBzby3f8v6pppfGqJDDd5aoUTZ4mROQOT0gVL/SQWxXdpehh3q+ArEgKcx/XUlS',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/pages.js': 'sha384-heUuglezdlrTiCqlEr8M0X+W9PRkYa6nixGmOZI0Dgm4f4P04l0McgZJfGI++b3A',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/pins.js': 'sha384-E9VUhFK4nOuZhxpyGpSVXkOzhLXpk+yuNfnWjkh1WEItKieommCalqEBvZARvq05',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/policy/bits.js': 'sha384-mkUjf6uyKlQHK9ELGqtPtz5yI2XKjjrsYVI0X/qxzCOVkiUAZXbk9Cna0Ts4jevV',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/policy/decide.js': 'sha384-q33KxqhhheKg3w+l9v86QOJN7NuNvkTuon1kEaopY0+yggVx5FZ7ONBfvBc5BSll',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/policy/index.js': 'sha384-nGkqXlWEb7gw7MmkT0KG2cpwXuJ/0nOhyonRCAhjH8U8MfrKTNa/g9e8kdNslqpn',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/policy/lapse.js': 'sha384-l8/nj65luw7/NgJwkP2AFOrI5R7eyKe4eN5tofEWLin2BmE8d7067WBJUWgrKVIp',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/policy/resolve.js': 'sha384-GRpzkxs57Z4GNuunMNLjoNeirfO/K8wiMuIJYULJsUm1cnT5uFpRCGfCGf6XSLbh',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/policy/store.js': 'sha384-YMwZMYcP8uw9ieVBwrFett3mhMwiVTfpzrmKYn6AbUxkHkXB8fQja2qdfGOdSCk3',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/polls.js': 'sha384-VLuKoL+jmtEA8P4BuxTjZS6wobJ0jpm6Km1YtHZAzRou+OwbHMKbo6kZbgEczjVJ',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/presence.js': 'sha384-v+tjLdO4YEj+s9jmPe9AIuNWI7kwYl5x1TnV+aPfOC5wJrE6iuIPFeEIfdCve1ZK',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/profile.js': 'sha384-XZlia+ITrOhIrW/BzLZ9oZ/Jr8TAZTNxKfH77QT4yMITZ361ZsUYgGIzboY+Hgbe',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/reactions.js': 'sha384-oFpRJ0uj0MVixLsELSrVNFGpPepekmTueb/frvmpplwXQGXhaUnLmF2ZhjzP1K6q',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/relay-pool.js': 'sha384-2LLM62B7vyiYxsWiHuEE4J0oM08PNODBbor8j2xmpG1t7PtPh/VmlVifV+vaHnQi',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/remote-signer.js': 'sha384-fDwJCTou45ZuDqhggqV9vR1i0+Czr6ToI8Hqbr2pUByJvAHq+SDwE+0bgJpSba+r',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/roles.js': 'sha384-zR3wCQ1/oV57KhtkdoTovn7YNvoeAlnIlQyXSW6hl/w7+dsqi08tZXmr7mfaeCyn',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/safe-storage.js': 'sha384-rFqCbaH91jr20poje+PAYLR42P7jQSaqhBPN3IoB3OZIaUXMycWvtPUmCinCCpbs',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/selfroles.js': 'sha384-kULf4h72r9IoLjxYaj9nmPlfTETF8Ko8pE5RIvHBz8iVK6J95PxQCM7jGB5AKm5z',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/server-search.js': 'sha384-pYCnLagoZg3KLqHyCKgUP3Q2gvuWcNCfnjMnjJSozSe6PRyBTPU/9DF3sRpskaSU',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/servers.js': 'sha384-dZTjQFkUH9UaAABVXlB9+LsAveMVguoz2RFyklZS2nDPKzvMHj+BL+XRmUuXOYE7',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/settings.js': 'sha384-UGguoBATGgilqR45DhTL+Fg4Jl1397ocgddsBVf9rsPyciDfoWp0qnYtsV+jHLdl',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/soundboard-builtin.js': 'sha384-SCAg1wXlkpHNOLdE3oEBdsQBRbHfX6myh3E5mDORnRs376V1amxxPQdW1t5f3TyC',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/soundboard-schema.js': 'sha384-ZIAw0DbZ7hZK454xP2GsGxQeUYzbLcO0dpPddJKfxNgDnOuGsPjjwUPfNW+WWm+F',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/soundboard.js': 'sha384-nm8pA6xu4dPUfM2c0/QeYzs53ln7bZ6phxxapt2DVRB4B2DgNZ0PIDQSB9wytyGB',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/unread.js': 'sha384-jtzri/qFV7Zy2oaDMURYQQvrsQK67SdlL37sNH0F01I8zJojpCcJjfBQcVh6Uuyu',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/vad/clip-filter.js': 'sha384-yJmWysJ+abaqd3wCsD5m5MNW2AjfzTLYmDJxhYEmA2v8YyPa96vfvzVEns/FiBnu',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/vad/constants.js': 'sha384-LbHTVqtnjrVo45yFmaX+ViFpx3P8uQy9c/KsPQUqJRCS7uMdA3pf8aEyVihxttuI',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/vad/detector.js': 'sha384-XoDZFhSbRV74l8H+yEnN3HgZ6oREfqxXYzxTjel19fAIw0IxODl3Zd8pRHJbtV17',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/vad/frame-pipeline.js': 'sha384-eTgsuL4T6gjeNb0qYamsPRJ6vo7kzgaGzCVl67DwMYGU6aOwDUxIPCNtH6sJFFqD',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/vad/index.js': 'sha384-V+QlvOyTbpNj8ftIxoEmHR0QpHq3aUvJVyeyjA71TyVlxW/ufPOupw0SN6Ts+Tjw',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/vad/pitch.js': 'sha384-XmkMQaFa1JyW6H4mJHDxAfTpiSb6wTPUktWhGPV0/kqjDq/k0WpBtwlSgctggFWr',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/vad/rnnoise-loader.js': 'sha384-1L4QnO8bjfsp0RCiflGyUM/ajw+m4NbL1lQZ61od/Ac1vaivrmjQ3vztGShiBFob',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/vad/rnnoise-score.js': 'sha384-1AAVZ/tMQwK/XrpvZoOJD6E3BeLpmcaYDKGWwvllFnrm5uAjc4198BX/6hH65GYb',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/vad/segmenter.js': 'sha384-FpLwaUqCC7W+3EXH9oY3XQa+gbTk9lJAxpSk7sGYWFMAnaQNXnxkVmOPGHdGTbrK',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/vad/stream-tap.js': 'sha384-xYSrR3NrDINEpy2BAdjjgqHqY+DwTGDyE4HRySSEtlsaXD9u0E/mB08qvmqqO8jE',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/voice-activity.js': 'sha384-FDNmp2LIJLbha3XbYZLTisBGb7ONGAyGtOAnyfTqGI9KBbTfD6VXj22dzSjUqmH1',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/voice-bridge-limits-schema.js': 'sha384-r1mvZ0DDJWukRoWIOgleUAEC7uJNPSY6UhTZHFL5DzekpeY+lnSFFbLhyXSG4c2G',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/voice-clips.js': 'sha384-ucuGkNYwkK1/jWq+SxTzWnhYwQspuoOgUnZC4G3Nmy1kfnoz8NJr8mvjCRaDnTKu',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/voice-guests-schema.js': 'sha384-mAU+hK3zlhbsXGQis9x9AYqT9V/HGiHnD+v3cshxcmijFsouXUdwhhU2YiO2kT/+',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/voice-quality.js': 'sha384-8qEcehj/V/Sl1P1Bs5YqEiRLXlcfGAik42GBCHHs8OwzC+sQd7hHvaqq6DpTBH1i',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/voice-room-id.js': 'sha384-9fOpXkPQDrF49dvtoU1MXJ4FDWXdGY/aookc5T3qJU9okZLFATa/t20RPwkMTB0I',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/voice-segment-frames.js': 'sha384-b0AHIFlnpX8kADlb/2kDZMydWSRHJS8IAcgUIfO0ivvOpflJiFqzSXW02QmrGtcz',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/voice-settings.js': 'sha384-SO8S/lQPUGbBMp3fhFUmgdOzqc/HhRfWYokcPSi7Iz88HDIyuB5AZ/dQnU/0CcNT',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/voice-stats.js': 'sha384-UZoQ+nFKnATsrkGZ7qEHIHQZ15CesqIGkaDIc/gpkf/s33/yCY8z15oLRnClTu8v',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/voice-thread-audio.js': 'sha384-/eS8eMQDsZ/rB0kfYZcwmkAVDSYALHwpR4Z1xmhBLM8xhC3q8YX7nAxnTXET100r',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/voice-video.js': 'sha384-THT3Nvn8G1UihigY573e05HjDINc8AUkKFyDvROinjuifzpKO6+qbpBZpfnoZtn4',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/voice.js': 'sha384-ypxqHLA17r8ixiJie0saNabJ57QlFZYUY/T64hOW26kYB5k61OO7g5XApk/4DF2H',
-      'https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@1476f679af4fa5fcd729fdff01b9193b4acd334b/src/wireweave.js': 'sha384-M8P571lMfJGwJV4/2nDVD3nDKA0/nQQer8NRumS6L/b8hCfKHrU7l1/HRjzknFNV'
-    }
-  })
-}));
+  <script type="importmap">
+{
+  "imports": {
+    "htm": "../vendor/htm.js",
+    "preact": "../vendor/preact.mjs",
+    "preact/hooks": "../vendor/preact-hooks.mjs",
+    "@preact/signals": "../vendor/preact-signals.mjs",
+    "@preact/signals-core": "../vendor/signals-core.mjs",
+    "nostr-tools": "../vendor/nostr-tools/2.25.2.bundle.mjs",
+    "nostr-tools/nip46": "../vendor/nostr-tools/2.25.2.nip46.bundle.mjs",
+    "nostr-tools/nip49": "../vendor/nostr-tools/2.25.2.nip49.bundle.mjs",
+    "qrcode-generator": "../vendor/nostr-tools/qrcode-generator-1.4.4.mjs",
+    "xstate": "../vendor/xstate.mjs",
+    "wireweave": "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/index.js",
+    "anentrypoint-design": "https://cdn.jsdelivr.net/gh/AnEntrypoint/design@18c21faa17b1c589529f33ee64b870af7041e6df/dist/247420.js"
+  },
+  "integrity": {
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/design@18c21faa17b1c589529f33ee64b870af7041e6df/dist/247420.js": "sha384-Yayg3GM+eJcE9rYTj0zr9t55CZu8H+gBHxU/5TQCrkjtS28U2OB5Mi3geo3FtQH1",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/account.js": "sha384-nkxh+6fceh5Gg8ef+IhNqJc2/6JyLAjZGW+QpnM3MFwsugZz0x7XZin7LsjNWofY",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/auth.js": "sha384-v5b9YvmQhFLnzHaeXbl4bMCbRJ5IBtxi9P+AXJuXqpk2NnZ3f/cN8HlyryYhMr3/",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/bans.js": "sha384-oXhWYjQdvQHOe+aPhfIjjVO05MxmRh1Cbs3Bx24IFXWuIH+NjYw4iFojfjuBCM2c",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/bridge-channels.js": "sha384-AQwT8jFtNWcA02T8mahbt2z4jFKg4mGMzMc8zxMvA1ORIgONqr9ZlSEq8f1S8sql",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/capabilities/decide.js": "sha384-xLaDv2gaf9JWWjvZ/LPK3Lm45+qsDLLME3RjPK18liQNf5OhjTksiK0flh41v2z8",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/capabilities/delegation.js": "sha384-/hdYHKsi6TJUY5sCUfNMClYnaLQZL/lj/PqM6aLG9HkMfWU7oVGGDPorM44SyUwX",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/capabilities/health.js": "sha384-aOSJG5OPSoTNHgQIpiWFkG/qx7BcW6cfVvgEf/DnLOspQUQTnuv+UIGRtKElWjSG",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/capabilities/index.js": "sha384-b2gnovc37YFU3bugEgdeZisF4szD56eAQ2sj2h7IcTGUNw8wRke3Fvwr1U968Ocs",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/capabilities/records.js": "sha384-xKkCPv+MpIGP4eAomvHEKT6iH0ij6L413HklVZM5mbE293OE1+J9nRzIcb4Vzcmx",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/channel-hex.js": "sha384-++nTjYA987muExckSHy2kGSCrgm+FoPVUWBYShEKE42y1JyW+UH5GuECFQf3RxXU",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/channel-threads.js": "sha384-j1z6DHOtbIuoy3zp8tdjormzEnDScm4GIAfA0OiNDfN5PzS31jCHFRWyf6V2H1kw",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/channels-normalize.js": "sha384-JNFMcx0LagdHIFFUVflslo5nPElLihJkie92blEeQ/JR/M588IJw6pD2L+amcpi9",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/channels.js": "sha384-VyNg/NW3d+iExVg/QthcJ4B1inDzTeZOw4qiz1U+LVWzAsXA5iNmcMr4LS0VR4P0",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/chat.js": "sha384-EosUGdyUb9EYi4L8cmS52qzQqlAWDeH20BBWHX31XtrIGNYOE81VATkDGcvS3vdp",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/clip-bus.js": "sha384-3Z4LIJdJ1TuVsnWhTc0cwV85HC/2h3Sc2lVlcMa+U/Px9Pp8/kCpgd42eZ/22MzJ",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/data.js": "sha384-j7I0/zIzq+8m77pwK0F5c/nEPOrYZ3ddECWODye3vXWDYnpsb1sh3++EVpggoPKA",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/debug.js": "sha384-QzGvy5qiRZDpNmrsX/gEbVkbj2tle9y8imFXgRg8ZpGPCGhA7Ol3D8uC86U777By",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/deletions.js": "sha384-sHg3USVhnrVCdIsh1DFTgml7TMsjlHHeMbfavp9nYtt7vPu2kdsQGYOnaN6jQOoL",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/dm-file.js": "sha384-+qE9fwvbAgVsK0lSORlfn1Ah/YlYjMLulFg/K1kTyiuzP9AoEhLE83we6yqT12a+",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/dm.js": "sha384-6gRQLCOnafgVs+/mzKrUxqblh0G90+26AET3C1bTfDxnI2XUxti9XwT5FmgOfTOh",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/dtag.js": "sha384-0wnwMQq8i2PX6HY4l2N41gE5WNwGnfr/JOF7JbprF7nv24RFdB08Isw6lJwJ6m9Z",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/events.js": "sha384-FRYmgDYrJptqJvhTeLEKMSJ+WYJzC1FJbsBbopc6iml3I3rIDLXqeUQqKu0tSOm0",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/feedback-form.js": "sha384-1c6/2cPFVcr1b5gqpPStDtEEE6lqrDba6tVsA3CtourKQn4Vgotvb/31DCYnWibr",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/feedback-tools.js": "sha384-Uw1E+NoptYMDqAwNzmyAUglGet7i6fjZXc5jotMVqkwnvHHnhJUrnD0YoC6IV6Xd",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/feedback.js": "sha384-Lr61fK8b0DmRH5cO1t1r+bhAghng6X9gjnmwflpZBqZo0Y6sJA6PDf2DoqijUWni",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/forum.js": "sha384-akIPKnlTT7Ov0TGWDXOoM2nRKOakScEX3S08yQMQhSz3eRR37DAPExPJB4RB7zks",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/frame.js": "sha384-27wG5w4QVS/isOV0RTqfFJfEDDk+chP9rMYldv87B2ZNWB3eTZrfe9DOMJMBbwtX",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/fsm.js": "sha384-uvDmUjSReoxiAk5Z+t0RrUOSE5AK1N/hphWAp3yg36ELsON8K3tZfHxW9tjg4h7k",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/hub-election.js": "sha384-TYBtF8F66uslsvVBqLukkxFqyl7Sw/usFlgbzqyORHR2awCxSNmiC8Wa32s9xLD+",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/hub-liveness.js": "sha384-6piDlKad+13gv+SNlklgVzB3r05QIyExjm9+2iUw90tfNxUmr8PQTcOnWOfyQSev",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/index.js": "sha384-tDgnhlBXfxoPbhLOAGwxrXI6UMY9gprzEElraWTfJ34plZVUncfGoFKPhHfSR68I",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/invites.js": "sha384-pq5xWwlJy21lysOJK7gEb+Wg18sfgdrP9illJC7zFwUHvIvGhU+1PPzkhaDpxUpf",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/lane-host.js": "sha384-7STxWqiVqPNYzqgeyEwutfwIfc0YDBiIotxwRmxuq2O4kwQoDMchOkdOom3WuXL9",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/media.js": "sha384-ctyqsWH1/hyd+EOi3T6vP7UC3oPMnVVog412wXtbw9l1wL0QzalbhDsuMExn1V52",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/membership.js": "sha384-fu1DQlEyiAayJ58Co+FN9uJm9tKvJ5mFQ5Y+we6biRt9+u/SzSVCOcQXIQLFYqys",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/mentions.js": "sha384-3YLDGcpLqYhZEjH5dzy/4iNSVq5VDTd0Jwr9foqG1eerMdGYCs/7lOyMLl+fA/3N",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/message.js": "sha384-d2bFpeYuhXvE7CMXzW111L/Waas/eCrOPmM8X7ei8N0q58+l9mXKgq8p/onyQdwA",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/modules/hello-room.js": "sha384-KQI9Q9Qx6d6gayxRFDC/FixaJOa2Mv5zDX20AQ5BmwUY437e2jKQJ6rIS2otcmqh",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/modules/index.js": "sha384-imyraxeZTWEqRvp5TywtgLhjAwmFDDkQGKo/6RjHZYlfxunLiWrBjK+nHvNslnqb",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/modules/page-share.js": "sha384-u7OhmoQkf3uW+cW5J9+sNmtp0jahYEmmNOs4Scx9nwnCeg31Xj7jwxEAIN7AgoV4",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/modules/registry.js": "sha384-eN5SuQUbSW54ou+p5uoE8pWVCRj9Ft4NcoUFkNwcEcV4JE1RNb3nt+0agHzcXG50",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/modules/servers-discovery.js": "sha384-N6CUO2nzCy1zKUoDb82dmU9aV1Rz6a/vLT0uswsHjXw7AJMHYVjzzzR+TAaWdcgX",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/modules/sharesies.js": "sha384-460yyBNeBI0GPB38gCaZiTZT/NRXfZD7VgoVk7D8zmd9YlYRDjh2qZ2d0jsJAvJW",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/modules/voice-rooms.js": "sha384-MrfDxkyLwCHMnSMBxZQI3QMdPAISVFppHiVQUxftbRE+9vBl0PwsZqlL4sKmuInO",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/modules/voice-thread.js": "sha384-3EQKt+12OnCA7xbDfmOoBPKxiRPhpaE5ppSJlNNRsRzb6+glCWs3LeQcaH8vzIPS",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/mutes.js": "sha384-7bJ2XcR1sFhSirNjUdPodc20efIX2eR/GsQil/QHkrbkJ/PaN35Wm1cgscZimLu9",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/outbox.js": "sha384-MCBzby3f8v6pppfGqJDDd5aoUTZ4mROQOT0gVL/SQWxXdpehh3q+ArEgKcx/XUlS",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/pages.js": "sha384-heUuglezdlrTiCqlEr8M0X+W9PRkYa6nixGmOZI0Dgm4f4P04l0McgZJfGI++b3A",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/pins.js": "sha384-E9VUhFK4nOuZhxpyGpSVXkOzhLXpk+yuNfnWjkh1WEItKieommCalqEBvZARvq05",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/policy/bits.js": "sha384-mkUjf6uyKlQHK9ELGqtPtz5yI2XKjjrsYVI0X/qxzCOVkiUAZXbk9Cna0Ts4jevV",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/policy/decide.js": "sha384-q33KxqhhheKg3w+l9v86QOJN7NuNvkTuon1kEaopY0+yggVx5FZ7ONBfvBc5BSll",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/policy/index.js": "sha384-nGkqXlWEb7gw7MmkT0KG2cpwXuJ/0nOhyonRCAhjH8U8MfrKTNa/g9e8kdNslqpn",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/policy/lapse.js": "sha384-l8/nj65luw7/NgJwkP2AFOrI5R7eyKe4eN5tofEWLin2BmE8d7067WBJUWgrKVIp",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/policy/resolve.js": "sha384-GRpzkxs57Z4GNuunMNLjoNeirfO/K8wiMuIJYULJsUm1cnT5uFpRCGfCGf6XSLbh",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/policy/store.js": "sha384-YMwZMYcP8uw9ieVBwrFett3mhMwiVTfpzrmKYn6AbUxkHkXB8fQja2qdfGOdSCk3",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/polls.js": "sha384-VLuKoL+jmtEA8P4BuxTjZS6wobJ0jpm6Km1YtHZAzRou+OwbHMKbo6kZbgEczjVJ",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/presence.js": "sha384-v+tjLdO4YEj+s9jmPe9AIuNWI7kwYl5x1TnV+aPfOC5wJrE6iuIPFeEIfdCve1ZK",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/profile.js": "sha384-XZlia+ITrOhIrW/BzLZ9oZ/Jr8TAZTNxKfH77QT4yMITZ361ZsUYgGIzboY+Hgbe",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/reactions.js": "sha384-oFpRJ0uj0MVixLsELSrVNFGpPepekmTueb/frvmpplwXQGXhaUnLmF2ZhjzP1K6q",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/relay-pool.js": "sha384-2LLM62B7vyiYxsWiHuEE4J0oM08PNODBbor8j2xmpG1t7PtPh/VmlVifV+vaHnQi",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/remote-signer.js": "sha384-fDwJCTou45ZuDqhggqV9vR1i0+Czr6ToI8Hqbr2pUByJvAHq+SDwE+0bgJpSba+r",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/roles.js": "sha384-zR3wCQ1/oV57KhtkdoTovn7YNvoeAlnIlQyXSW6hl/w7+dsqi08tZXmr7mfaeCyn",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/safe-storage.js": "sha384-rFqCbaH91jr20poje+PAYLR42P7jQSaqhBPN3IoB3OZIaUXMycWvtPUmCinCCpbs",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/selfroles.js": "sha384-kULf4h72r9IoLjxYaj9nmPlfTETF8Ko8pE5RIvHBz8iVK6J95PxQCM7jGB5AKm5z",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/server-search.js": "sha384-pYCnLagoZg3KLqHyCKgUP3Q2gvuWcNCfnjMnjJSozSe6PRyBTPU/9DF3sRpskaSU",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/servers.js": "sha384-dZTjQFkUH9UaAABVXlB9+LsAveMVguoz2RFyklZS2nDPKzvMHj+BL+XRmUuXOYE7",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/settings.js": "sha384-UGguoBATGgilqR45DhTL+Fg4Jl1397ocgddsBVf9rsPyciDfoWp0qnYtsV+jHLdl",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/soundboard-builtin.js": "sha384-SCAg1wXlkpHNOLdE3oEBdsQBRbHfX6myh3E5mDORnRs376V1amxxPQdW1t5f3TyC",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/soundboard-schema.js": "sha384-ZIAw0DbZ7hZK454xP2GsGxQeUYzbLcO0dpPddJKfxNgDnOuGsPjjwUPfNW+WWm+F",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/soundboard.js": "sha384-nm8pA6xu4dPUfM2c0/QeYzs53ln7bZ6phxxapt2DVRB4B2DgNZ0PIDQSB9wytyGB",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/unread.js": "sha384-jtzri/qFV7Zy2oaDMURYQQvrsQK67SdlL37sNH0F01I8zJojpCcJjfBQcVh6Uuyu",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/vad/clip-filter.js": "sha384-yJmWysJ+abaqd3wCsD5m5MNW2AjfzTLYmDJxhYEmA2v8YyPa96vfvzVEns/FiBnu",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/vad/constants.js": "sha384-LbHTVqtnjrVo45yFmaX+ViFpx3P8uQy9c/KsPQUqJRCS7uMdA3pf8aEyVihxttuI",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/vad/detector.js": "sha384-XoDZFhSbRV74l8H+yEnN3HgZ6oREfqxXYzxTjel19fAIw0IxODl3Zd8pRHJbtV17",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/vad/frame-pipeline.js": "sha384-eTgsuL4T6gjeNb0qYamsPRJ6vo7kzgaGzCVl67DwMYGU6aOwDUxIPCNtH6sJFFqD",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/vad/index.js": "sha384-V+QlvOyTbpNj8ftIxoEmHR0QpHq3aUvJVyeyjA71TyVlxW/ufPOupw0SN6Ts+Tjw",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/vad/pitch.js": "sha384-XmkMQaFa1JyW6H4mJHDxAfTpiSb6wTPUktWhGPV0/kqjDq/k0WpBtwlSgctggFWr",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/vad/rnnoise-loader.js": "sha384-1L4QnO8bjfsp0RCiflGyUM/ajw+m4NbL1lQZ61od/Ac1vaivrmjQ3vztGShiBFob",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/vad/rnnoise-score.js": "sha384-1AAVZ/tMQwK/XrpvZoOJD6E3BeLpmcaYDKGWwvllFnrm5uAjc4198BX/6hH65GYb",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/vad/segmenter.js": "sha384-FpLwaUqCC7W+3EXH9oY3XQa+gbTk9lJAxpSk7sGYWFMAnaQNXnxkVmOPGHdGTbrK",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/vad/stream-tap.js": "sha384-p1W/0nbaZ0/cjz399c+gQw0kAE89vaU1gOwdFf3irINgwUzhxNYpvmEyPs9gzUam",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/voice-activity.js": "sha384-FDNmp2LIJLbha3XbYZLTisBGb7ONGAyGtOAnyfTqGI9KBbTfD6VXj22dzSjUqmH1",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/voice-bridge-limits-schema.js": "sha384-r1mvZ0DDJWukRoWIOgleUAEC7uJNPSY6UhTZHFL5DzekpeY+lnSFFbLhyXSG4c2G",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/voice-clips.js": "sha384-ucuGkNYwkK1/jWq+SxTzWnhYwQspuoOgUnZC4G3Nmy1kfnoz8NJr8mvjCRaDnTKu",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/voice-guests-schema.js": "sha384-mAU+hK3zlhbsXGQis9x9AYqT9V/HGiHnD+v3cshxcmijFsouXUdwhhU2YiO2kT/+",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/voice-quality.js": "sha384-8qEcehj/V/Sl1P1Bs5YqEiRLXlcfGAik42GBCHHs8OwzC+sQd7hHvaqq6DpTBH1i",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/voice-room-id.js": "sha384-9fOpXkPQDrF49dvtoU1MXJ4FDWXdGY/aookc5T3qJU9okZLFATa/t20RPwkMTB0I",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/voice-segment-frames.js": "sha384-b0AHIFlnpX8kADlb/2kDZMydWSRHJS8IAcgUIfO0ivvOpflJiFqzSXW02QmrGtcz",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/voice-settings.js": "sha384-SO8S/lQPUGbBMp3fhFUmgdOzqc/HhRfWYokcPSi7Iz88HDIyuB5AZ/dQnU/0CcNT",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/voice-stats.js": "sha384-UZoQ+nFKnATsrkGZ7qEHIHQZ15CesqIGkaDIc/gpkf/s33/yCY8z15oLRnClTu8v",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/voice-thread-audio.js": "sha384-/eS8eMQDsZ/rB0kfYZcwmkAVDSYALHwpR4Z1xmhBLM8xhC3q8YX7nAxnTXET100r",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/voice-video.js": "sha384-THT3Nvn8G1UihigY573e05HjDINc8AUkKFyDvROinjuifzpKO6+qbpBZpfnoZtn4",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/voice.js": "sha384-ypxqHLA17r8ixiJie0saNabJ57QlFZYUY/T64hOW26kYB5k61OO7g5XApk/4DF2H",
+    "https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@b7a6af2900d20ad006dc9956767137444392b06c/src/wireweave.js": "sha384-M8P571lMfJGwJV4/2nDVD3nDKA0/nQQer8NRumS6L/b8hCfKHrU7l1/HRjzknFNV"
+  }
+}
 </script>
-  <script>
-window.__zellous = {};
-window.nostrVoice = null;
-window.nostrNet = null;
-window.nostrBans = null;
-window.auth = null;
-window.serverManager = null;
-window.serverRoles = null;
-window.serverSettings = null;
-window.serverPages = null;
-window.channelManager = null;
-window.chat = null;
-window.message = null;
-window.nostrMedia = null;
-window.queue = null;
-window.getIcon = null;
-window.ui = null;
-window.nostrFsm = null;
-</script>
+  <script src="../js/page/globals.js"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/AnEntrypoint/design@18c21faa17b1c589529f33ee64b870af7041e6df/dist/247420.css" integrity="sha384-5gizjXjCFoVwXaaNCZp+sk+i1OrdIyLwy5Nr8uRALReZNHKEA/ORaDM3nWLsLxeH" crossorigin="anonymous">
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/modals.css">
@@ -182,34 +160,7 @@ window.nostrFsm = null;
     <div class="zb-error" id="zbError"></div>
     <button type="button" class="zb-retry" id="zbRetry">Retry</button>
   </div>
-  <script>
-    (function(){
-      var fill=document.getElementById('zbFill'),phase=document.getElementById('zbPhase'),err=document.getElementById('zbError'),box=document.getElementById('zellousBoot'),retryBtn=document.getElementById('zbRetry');
-      retryBtn?.addEventListener('click',function(){location.reload();});
-      var t0=performance.now(),events=[];
-      function log(name,extra){events.push({t:+(performance.now()-t0).toFixed(1),name:name,extra:extra||null});}
-      function setProgress(p,label){if(fill)fill.style.setProperty('--zb-progress',Math.max(0,Math.min(100,p))+'%');if(label&&phase)phase.textContent=label;log('progress',{p:p,label:label});}
-      var failedOnce=false;function fail(msg){if(failedOnce)return;failedOnce=true;if(box)box.classList.add('errored');var retried=false;try{retried=sessionStorage.getItem('zellous-boot-retry')==='1';}catch(x){}
-        if(err){err.textContent=msg+(retried?'':' Retrying once automatically…');if(retried){var btn=document.createElement('button');btn.type='button';btn.textContent='Reload';btn.className='zb-reload';btn.onclick=function(){try{sessionStorage.removeItem('zellous-boot-retry');}catch(x){}location.reload();};err.appendChild(btn);}}
-        if(phase)phase.textContent='boot failed';log('error',{msg:msg});console.error('[zellous boot]',msg,events);
-        if(!retried){try{sessionStorage.setItem('zellous-boot-retry','1');}catch(x){}setTimeout(function(){location.reload();},2500);}}
-      function done(){if(!box)return;box.classList.add('gone');setTimeout(function(){box&&box.parentNode&&box.parentNode.removeChild(box);},250);log('done');}
-      window.__boot={ progress:setProgress, fail:fail, done:done, events:events, t0:t0 };
-      window.__boot._watchdog=setTimeout(function(){if(!window.appReady)fail('Took longer than 25s — check console for module load failures.');},25000);
-      window.addEventListener('error',function(e){if(window.appReady)return;if(e&&e.message)fail(e.message);});
-      window.addEventListener('unhandledrejection',function(e){if(window.appReady)return;var m=e&&e.reason&&(e.reason.message||String(e.reason));if(m)fail(m);});
-      var lastRuntimeErrorToast=0;
-      function reportRuntimeError(msg){
-        if(!window.appReady||!window.ui||typeof window.ui.showToast!=='function')return;
-        var now=Date.now();if(now-lastRuntimeErrorToast<5000)return;lastRuntimeErrorToast=now;
-        window.ui.showToast('Something went wrong: '+(msg||'unknown error'),4000,'error');
-      }
-      window.addEventListener('error',function(e){if(!window.appReady)return;if(e&&e.message)reportRuntimeError(e.message);});
-      window.addEventListener('unhandledrejection',function(e){if(!window.appReady)return;var m=e&&e.reason&&(e.reason.message||String(e.reason));if(m)reportRuntimeError(m);});
-      log('boot-html');
-      setProgress(2,'starting');
-    })();
-  </script>
+  <script src="../js/page/boot.js"></script>
   <div id="app"></div>
 
 
@@ -247,245 +198,7 @@ window.nostrFsm = null;
 
   <input type="file" class="hidden-input" id="fileInput" tabindex="-1" aria-hidden="true" multiple autocomplete="off">
 
-  <script src="../msgpackr.min.js"></script>
-  <script type="module">
-    window.__boot?.progress(4, 'loading core libs');
-    import { effect } from '@preact/signals';
-
-    window.__effect = effect;
-
-    const { state, config } = await import('../js/state.js');
-    window.config = config;
-
-    import * as NostrTools from 'nostr-tools';
-    window.NostrTools = NostrTools;
-    window.NostrNip46 = await import('nostr-tools/nip46');
-    window.NostrNip49 = await import('nostr-tools/nip49');
-    window.QrCode = (await import('qrcode-generator')).default;
-
-    import { createMachine, createActor } from 'xstate';
-    window.XState = { createMachine, createActor };
-
-    try {
-      const sdk = await import('anentrypoint-design');
-      window.__sdk = { h: sdk.h, applyDiff: sdk.applyDiff, C: sdk.components, applyTheme: sdk.applyTheme };
-      try {
-        const resolved = import.meta.resolve ? import.meta.resolve('anentrypoint-design') : null;
-        console.info('[anentrypoint-design] resolved module URL:', resolved || '(import.meta.resolve unsupported in this browser)');
-      } catch (e) { console.info('[anentrypoint-design] could not resolve module URL:', e.message); }
-    } catch (e) {
-      console.error('SDK load failed', e);
-      window.__sdk = null;
-      window.__boot?.fail('Could not load the app UI (design SDK unreachable). Check your connection and reload.');
-      throw e;
-    }
-    window.__boot?.progress(7, 'core libs ready');
-
-    const base = new URL('../', import.meta.url).href;
-
-    const scripts = [
-      'js/wireweave-bridge.js',
-      'js/ui/colors.js',
-      'js/ui/ui.js',
-      'js/ui/dialog.js',
-      'js/ui/ui-actions.js',
-      'js/ui/ui-voice.js',
-      'js/ui/files.js',
-      'js/legacy/nostr-channels-ui.js',
-      'js/legacy/channel-modals.js',
-      'js/legacy/account-modals.js',
-      'js/legacy/threads.js',
-      'js/legacy/servers-pages.js',
-      'js/legacy/servers-edit.js',
-      'js/legacy/servers-join.js',
-      'js/legacy/moderation.js',
-      'js/ui/ui-shell.js',
-      'js/nostr-adapter.js',
-      'js/sdk-command-palette.js'
-    ];
-
-    function loadOne(src, onDone) {
-      return new Promise((resolve, reject) => {
-        const s = document.createElement('script');
-        s.src = base + src;
-        s.async = false;
-        const stallTimer = setTimeout(() => console.warn('[zellous boot] still waiting on', src, '(>8s)'), 8000);
-        s.onload = () => { clearTimeout(stallTimer); onDone && onDone(src); resolve(); };
-        s.onerror = () => { clearTimeout(stallTimer); reject(new Error('Failed to load ' + src)); };
-        document.head.appendChild(s);
-      });
-    }
-
-    const [bridgeSrc, ...rest] = scripts;
-    window.__boot?.progress(8, 'loading bridge');
-    await loadOne(bridgeSrc);
-    if (window.__wireweaveReady) await window.__wireweaveReady;
-    window.__boot?.progress(14, 'fetching modules');
-
-    const total = rest.length;
-    let done = 0;
-    await Promise.all(rest.map((src) => loadOne(src, () => {
-      done += 1;
-      const pct = 14 + Math.round((done / total) * 76);
-      window.__boot?.progress(pct, `loaded ${done}/${total}`);
-    })));
-    window.__boot?.progress(92, 'wiring signals');
-
-    Object.defineProperty(window, '__debug', {get: function(){ return {
-      get voice(){return window.nostrVoice&&window.nostrVoice.__debug;},
-      get net(){return window.__debugNet;},
-      get roles(){return window.serverRoles&&{store:Object.fromEntries(serverRoles._store),sub:serverRoles._sub};},
-      get settings(){return window.serverSettings&&{store:Object.fromEntries(serverSettings._store)};},
-      get media(){return window.nostrMedia&&{servers:nostrMedia._NIP96_SERVERS};},
-      get pages(){if(!window.serverPages)return null;var o={};serverPages._store.forEach(function(pages,srv){o[srv]=Array.from(pages.keys());});return o;}
-    };}, configurable: true});
-
-    effect(() => {
-      window.stateSignals.isSpeaking.value;
-      window.stateSignals.messages.value;
-      window.stateSignals.chatMessages.value;
-      window.stateSignals.fileList.value;
-      window.stateSignals.isAuthenticated.value;
-      window.stateSignals.currentUser.value;
-      window.stateSignals.isConnected.value;
-      window.stateSignals.isDeafened.value;
-      window.stateSignals.vadEnabled.value;
-      window.stateSignals.webcamEnabled.value;
-      window.stateSignals.masterVolume.value;
-      window.stateSignals.currentChannel.value;
-      window.stateSignals.voiceConnected.value;
-      window.stateSignals.voiceParticipants.value;
-      window.stateSignals.voiceConnectionState.value;
-      window.stateSignals.voiceConnectionQuality.value;
-      window.stateSignals.dataChannelAvailable.value;
-      window.stateSignals.channels.value;
-      window.stateSignals.categories.value;
-      window.stateSignals.collapsedCategories.value;
-      window.stateSignals.servers.value;
-      window.stateSignals.currentServerId.value;
-      window.stateSignals.roomMembers.value;
-      window.stateSignals.micMuted.value;
-      window.stateSignals.voiceDeafened.value;
-
-      if (window.ui?.render) {
-        try { window.ui.render.all?.(); } catch (e) {}
-      }
-    });
-    effect(() => {
-      const s = window.stateSignals;
-      void [s.unreadVersion.value, s.dmMessages.value, s.dmReadVersion.value, s.mutedChannels.value, s.activeDmPeer.value, s.homeMode && s.homeMode.value];
-      window.nostrUnread?.paint();
-    });
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && !window.stateSignals.isConnected.value) window.nostrNet?.reconnectAll?.();
-    });
-    window.addEventListener('online', () => { window.nostrNet?.reconnectAll?.(); });
-    window.appReady = true;
-    document.dispatchEvent(new CustomEvent('zellous:app-ready'));
-    window.__boot?.progress(100, 'ready');
-    requestAnimationFrame(() => {try{sessionStorage.removeItem('zellous-boot-retry');}catch(x){}window.__boot?.done();});
-    if (window.__boot?._watchdog) clearTimeout(window.__boot._watchdog);
-  </script>
-<script>
-async function initNostr() {
-  const roomParam = new URLSearchParams(location.search).get('room');
-
-  if (!window.__wireweaveReady) {
-    await new Promise(r => { const iv = setInterval(() => { if (window.__wireweaveReady) { clearInterval(iv); r(); } }, 50); });
-  }
-
-  nostrNet.connect();
-
-  const newKey = !auth.init();
-  if (newKey) {
-    auth.generateKey();
-    auth._afterLogin();
-    if (!roomParam) window.ui?.showFirstRun?.();
-  }
-
-  auth.bindUI();
-
-  serverManager.init();
-  if (roomParam) {
-    serverManager.showJoinPreview(roomParam, () => serverManager.join(roomParam), newKey ? () => window.ui?.showFirstRun?.(true) : null, window.__zellous.helpers.invites.param(location.href));
-  }
-  if (new URLSearchParams(location.search).get('create') === 'server' && window.serverManager?.showCreateModal) {
-    serverManager.showCreateModal();
-  }
-
-  window.zellousDebug = { state, auth, nostrNet, chat, channelManager, serverManager, queue, nostrVoice };
-
-  document.addEventListener('paste', function(e) {
-    if (!state.nostrPubkey || !state.currentChannelId) return;
-    var items = e.clipboardData && e.clipboardData.items;
-    if (!items) return;
-    for (var i = 0; i < items.length; i++) {
-      if (items[i].kind === 'file' && items[i].type.startsWith('image/')) {
-        e.preventDefault();
-        var file = items[i].getAsFile();
-        if (file && window.nostrMedia) nostrMedia.sendMedia(file).catch(function(err) { message.add('Upload failed: ' + err.message); });
-        break;
-      }
-    }
-  });
-}
-
-function _runWhenReady(fn) {
-  if (window.appReady) { fn(); return; }
-  const t = setInterval(() => { if (window.appReady) { clearInterval(t); fn(); } }, 50);
-}
-_runWhenReady(() => initNostr().catch(console.error));
-
-window.__zellous.embed = {
-  _listeners: new Map(),
-  isReady: false,
-  on(eventType, callback) {
-    if (!this._listeners.has(eventType)) this._listeners.set(eventType, []);
-    this._listeners.get(eventType).push(callback);
-  },
-  send(eventType, data = {}) {
-    if (window.parent !== window) {
-      window.parent.postMessage({ type: eventType, version: 1, data: data }, '*');
-    }
-  },
-  _emit(eventType, data) {
-    const callbacks = this._listeners.get(eventType) || [];
-    callbacks.forEach(cb => { try { cb(data); } catch(e) { console.error('Listener error:', e); } });
-  },
-  methods: {
-    joinRoom(roomId) { if (!window.__zellous.channels) return { error: 'Not ready' }; return { ok: true }; },
-    leaveRoom() { if (!window.__zellous.channels) return { error: 'Not ready' }; return { ok: true }; },
-    sendMessage(text, channelId) { if (!window.__zellous.chat) return { error: 'Not ready' }; return { ok: true }; },
-    getState() { return { isReady: window.appReady, user: window.__zellous.state?.currentUser, channel: window.__zellous.state?.currentChannel, voiceConnected: window.__zellous.state?.voiceConnected }; }
-  }
-};
-
-window.addEventListener('message', (e) => {
-  if (window.parent === window) return;
-  const { type, data, id } = e.data || {};
-  if (!type) return;
-  const srvId = state?.currentServerId;
-  const originAllowed = !srvId || !window.serverSettings || window.serverSettings.isOriginAllowed(srvId, e.origin);
-  if (!originAllowed) {
-    if (id) window.parent.postMessage({ type: 'error', id: id, error: 'Origin not allowed to embed this server' }, '*');
-    return;
-  }
-  if (window.__zellous.embed.methods[type]) {
-    try {
-      const result = window.__zellous.embed.methods[type](data);
-      if (id) window.parent.postMessage({ type: 'response', id: id, result: result }, '*');
-    } catch (err) {
-      if (id) window.parent.postMessage({ type: 'error', id: id, error: err.message }, '*');
-    }
-  }
-});
-
-_runWhenReady(() => {
-  if (window.__zellous.embed) {
-    window.__zellous.embed.isReady = true;
-    window.__zellous.embed.send('ready', { version: 1 });
-  }
-});
-</script>
+  <script type="module" src="../js/page/main.js"></script>
+<script src="../js/page/start.js"></script>
 </body>
 </html>

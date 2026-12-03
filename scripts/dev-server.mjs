@@ -6,6 +6,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import url from 'node:url';
 import { pagePin } from './ship/pins.mjs';
+import { writeImportmap } from './ship/csp.mjs';
 
 const ROOT = path.resolve(process.argv[2] ?? 'docs');
 const PORT = Number(process.env.PORT ?? process.argv[3] ?? 5175);
@@ -49,11 +50,11 @@ function mountFor(pathname) {
 }
 
 function localize(html) {
-  return html
-    .replace(/,\s*integrity: \{[^}]*\}/, '')
+  const local = html
     .replace(/\s+integrity="[^"]*"/g, '')
     .replace(/https:\/\/cdn\.jsdelivr\.net\/gh\/AnEntrypoint\/design@[^/\s"']+\//g, '/deps/design/')
     .split(CDN_WIREWEAVE).join('/deps/wireweave/');
+  return local.includes('<script type="importmap">') ? writeImportmap(local, (map) => { delete map.integrity; }) : local;
 }
 
 function send(res, code, body, headers = {}) {

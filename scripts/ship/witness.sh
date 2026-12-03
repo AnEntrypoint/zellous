@@ -7,7 +7,7 @@ WIREWEAVE=${WIREWEAVE_DIR:-$ZELLOUS/../wireweave}
 if [ "${1:-}" = --key ]; then
   {
     find docs/js docs/css docs/vendor scripts site package.json package-lock.json -type f -print0 | sort -z | xargs -0 sha256sum
-    sed -E 's/[0-9a-f]{40}//g; s/sha384-[A-Za-z0-9+\/=]+//g' docs/nostr-chat/index.html | sha256sum
+    sed -E 's/[0-9a-f]{40}//g; s/sha(256|384)-[A-Za-z0-9+\/=]+//g' docs/nostr-chat/index.html | sha256sum
     sha256sum "$DESIGN/dist/247420.js" "$DESIGN/dist/247420.css" | awk '{print $1}'
     find "$WIREWEAVE/src" -type f -print0 | sort -z | xargs -0 sha256sum | awk '{print $1}'
   } | sha256sum | cut -c1-16
@@ -27,6 +27,7 @@ run() {
 }
 T0=$(date +%s)
 run kinds "node scripts/ship/kinds.mjs"
+run csp "node scripts/ship/csp-live.mjs"
 run roundtrip "node scripts/ship/roundtrip.mjs"
 run isolation "node scripts/ship/isolation.mjs"
 run redraw-ui "REDRAW_PART=ui node scripts/ship/redraw.mjs"
@@ -41,4 +42,4 @@ wait
 TOTAL=$(ls "$OUT"/*.status | wc -l)
 BAD=$(grep -L '^ok$' "$OUT"/*.status | wc -l)
 echo "WITNESS legs=$TOTAL failed=$BAD elapsed=$(( $(date +%s) - T0 ))s"
-[ "$TOTAL" = 17 ] && [ "$BAD" = 0 ]
+[ "$TOTAL" = 18 ] && [ "$BAD" = 0 ]

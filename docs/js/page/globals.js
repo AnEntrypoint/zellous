@@ -1,0 +1,17 @@
+window.__zellous = {};
+window.nostrVoice = null;
+window.nostrNet = null;
+window.nostrBans = null;
+window.auth = null;
+window.serverManager = null;
+window.serverRoles = null;
+window.serverSettings = null;
+window.serverPages = null;
+window.channelManager = null;
+window.chat = null;
+window.message = null;
+window.nostrMedia = null;
+window.queue = null;
+window.getIcon = null;
+window.ui = null;
+window.nostrFsm = null;

@@ -15,7 +15,7 @@ channelManager.showCreateModal = function(type, categoryId) {
   var modal = document.createElement('div');
   modal.id = 'channelCreateModal'; modal.className = 'modal-overlay open';
   modal.innerHTML = '<div class="modal-box modal-box-400"><div class="modal-title">Create Channel</div>' +
-    '<div class="modal-error" id="ccErr" hidden></div><form id="ccForm" onsubmit="return false">' +
+    '<div class="modal-error" id="ccErr" hidden></div><form id="ccForm">' +
     '<div class="modal-field"><label class="modal-label">Channel Type</label><select class="modal-input" id="ccType">' + window.zModules.createOptions().map(function(o) { return '<option value="' + escHtml(o.value) + '">' + escHtml(o.label) + '</option>'; }).join('') + '</select></div>' +
     '<div class="modal-field"><label class="modal-label">Channel Name</label><input type="text" class="modal-input" id="ccName" placeholder="new-channel" maxlength="40" autofocus></div>' +
     '<div class="modal-field"><label class="modal-label">Category</label><select class="modal-input" id="ccCat"><option value="">No Category</option>' + catOpts + '</select></div>' +

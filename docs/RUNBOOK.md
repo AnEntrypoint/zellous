@@ -52,7 +52,7 @@ Operator procedures for the ship gate and the Pages deploy. The gate itself is d
 
 ### wireweave is pinned to a commit on jsdelivr's `/gh/` CDN
 
-The inline importmap injector in `docs/nostr-chat/index.html` maps the bare specifier `wireweave` to
+The import map in `docs/nostr-chat/index.html` maps the bare specifier `wireweave` to
 
 `https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@5cd114d30c4263d6345d7613ebb779590e640e76/src/index.js`
 
@@ -60,7 +60,7 @@ The inline importmap injector in `docs/nostr-chat/index.html` maps the bare spec
 
 **The entry is pinned to a commit SHA, not `@main`.** A mixed-version jsdelivr tree (wireweave `src/` files resolved from different commits) broke boot; the pin makes the loaded tree one fixed commit. A wireweave push does not change zellous until zellous bumps the pin.
 
-The wireweave pin is chosen in one place, the `wireweave:` entry of the injector's `imports` map in `docs/nostr-chat/index.html`. `scripts/dev-server.mjs` reads it from there, and `pin.mjs` writes the "Current pins" line of `README.md`. No other file holds a copy; `pin-check.mjs` fails if one does.
+The wireweave pin is chosen in one place, the `wireweave:` entry of the import map's `imports` in `docs/nostr-chat/index.html`. `scripts/dev-server.mjs` reads it from there, and `pin.mjs` writes the "Current pins" line of `README.md`. No other file holds a copy; `pin-check.mjs` fails if one does.
 
 **Bump procedure:**
 1. Commit and push `AnEntrypoint/wireweave` to `main`; take the full 40-character SHA.

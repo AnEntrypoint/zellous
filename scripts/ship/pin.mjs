@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PIN_LINE, pinLine } from './pins.mjs';
+import { writeImportmap } from './csp.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const read = (rel) => readFileSync(root + rel, 'utf8');
@@ -53,7 +54,7 @@ const jsHash = sri(jsBytes);
 const cssHash = sri(cssBytes);
 
 const integrity = { [designJs]: jsHash, ...wireweave };
-const integrityBlock = 'integrity: {\n' + Object.keys(integrity).sort().map((u) => `      '${u}': '${integrity[u]}'`).join(',\n') + '\n    }';
+const sorted = Object.fromEntries(Object.keys(integrity).sort().map((u) => [u, integrity[u]]));
 
 const cssLink = (html) => html.replace(
   /<link rel="stylesheet" href="https:\/\/cdn\.jsdelivr\.net\/gh\/AnEntrypoint\/design@(?:[0-9a-f]{40}|main)\/dist\/247420\.css"[^>]*>/,
@@ -65,7 +66,7 @@ const repin = (text) => text
 
 const write = (rel, text) => writeFileSync(root + rel, text);
 
-write('docs/nostr-chat/index.html', cssLink(repin(chat)).replace(/integrity: \{[\s\S]*?\n    \}/, () => integrityBlock));
+write('docs/nostr-chat/index.html', writeImportmap(cssLink(repin(chat)), (map) => { map.integrity = sorted; }));
 write('docs/index.html', cssLink(repin(read('docs/index.html'))));
 write('site/theme.mjs', repin(read('site/theme.mjs'))
   .replace(/const SDK_INTEGRITY = '[^']*';/, `const SDK_INTEGRITY = '${jsHash}';`));

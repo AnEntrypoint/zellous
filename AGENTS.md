@@ -16,14 +16,14 @@ Static GH-Pages app under `docs/`. Protocol logic is **`wireweave`**, loaded fro
 | zellous-side actions and state feeding the SDK | `docs/js/adapter/*.js` and `docs/js/nostr-adapter.js` (adapter contract), `docs/js/ui/ui-actions.js`, `docs/js/state.js`, `docs/css/base.css`, `modals.css`, `overlays.css` |
 | Protocol behaviour (Nostr events, voice signalling) | the `AnEntrypoint/wireweave` repo: push to `main`, then bump the pinned SHA in zellous at both sites (see the pin section). A wireweave push alone changes nothing in zellous. |
 | Expose or rename a window global | `docs/js/bridge/*.js` (each `install*` publishes its globals; `docs/js/wireweave-bridge.js` mirrors them under `window.__zellous`) |
-| Add a vendored dep (not wireweave) | copy the package's built file into `docs/vendor` by hand (from its npm tarball, noting the version in `docs/vendor/README.txt` or the file name), then an importmap entry in the inline injector in `docs/nostr-chat/index.html`, then `node scripts/ship/vendor-manifest.mjs write` |
+| Add a vendored dep (not wireweave) | copy the package's built file into `docs/vendor` by hand (from its npm tarball, noting the version in `docs/vendor/README.txt` or the file name), then an entry in the import map of `docs/nostr-chat/index.html` (then `pin.mjs`, which rewrites the policy hash), then `node scripts/ship/vendor-manifest.mjs write` |
 | Touch state | `docs/js/state.js` (single source of truth for signals) |
 | Improve an SDK component | the `AnEntrypoint/design` repo: `src/components/*.js` and the cssPart (`community.css`, `editor-primitives.css`, `app-shell.css`, `community-app.css`); re-export from `src/components.js`; run `node scripts/build.mjs`; commit the rebuilt `dist/247420.{js,css}` and push to `main`. zellous loads the bundle at a pinned SHA, so the change reaches it only when `sh scripts/ship/ship.sh` bumps the pin (see Kit consumption). |
 | Marketing landing | `docs/index.html` (live) and/or `site/` + `flatspace.config.mjs` (CI-built `dist/`) |
 
 ## wireweave is pinned to a commit on jsdelivr's `/gh/` CDN
 
-The inline importmap injector in `docs/nostr-chat/index.html` maps `wireweave` to
+The import map in `docs/nostr-chat/index.html` maps `wireweave` to
 
 `https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@<sha>/src/index.js`
 
@@ -44,7 +44,7 @@ The account settings panes (`design/src/components/game3-account.js` over `docs/
 ## Ship gate (`scripts/ship/`)
 
 Tooling, not tests: `sh scripts/ship/ship.sh "<message>"` is the only way to push a design and zellous change together; the per-script reference (every flag, budget and measurement) is `docs/notes/ship-gate.md`, operator procedures are `docs/RUNBOOK.md`.
-- Order: pin-check (`pin-check.mjs`), `lint.sh`, the browser witnesses (`witness.sh`, 17 legs, through the hyperagent gate ticket, skipped by the gate when the same inputs already passed), `vendor-manifest.mjs`, push design (the script first checks the design checkout exists and the wireweave pin is a full SHA, prints `DESIGN_PUSHED <sha>` with a rollback command, and gives every network call a timeout), wait for jsdelivr to serve the design and wireweave SHAs, `pin.mjs` (pins and integrity), push zellous, then start `watch.sh` detached and return: the CI build and deploy, the deployed pins and `live.mjs` are verified in the background and written to `.ship/<sha7>.result`. CI runs no checks: every check runs on this host before the push (`SHIP_LOCAL_WITNESS=0` skips the browser witnesses and is only for a change they do not read, such as prose). `SHIP_PUSH=0` commits without pushing so independent changes ship in one push. The flow, options and how to read a result are in `docs/RUNBOOK.md`. The script refuses untracked files not named in `SHIP_ADD_ZELLOUS` or `SHIP_ADD_DESIGN`, takes the git identity from `SHIP_GIT_NAME` and `SHIP_GIT_EMAIL` (default `git config`) and never force-pushes.
+- Order: pin-check (`pin-check.mjs`), `lint.sh`, the browser witnesses (`witness.sh`, 18 legs, through the hyperagent gate ticket, skipped by the gate when the same inputs already passed), `vendor-manifest.mjs`, push design (the script first checks the design checkout exists and the wireweave pin is a full SHA, prints `DESIGN_PUSHED <sha>` with a rollback command, and gives every network call a timeout), wait for jsdelivr to serve the design and wireweave SHAs, `pin.mjs` (pins and integrity), push zellous, then start `watch.sh` detached and return: the CI build and deploy, the deployed pins and `live.mjs` are verified in the background and written to `.ship/<sha7>.result`. CI runs no checks: every check runs on this host before the push (`SHIP_LOCAL_WITNESS=0` skips the browser witnesses and is only for a change they do not read, such as prose). `SHIP_PUSH=0` commits without pushing so independent changes ship in one push. The flow, options and how to read a result are in `docs/RUNBOOK.md`. The script refuses untracked files not named in `SHIP_ADD_ZELLOUS` or `SHIP_ADD_DESIGN`, takes the git identity from `SHIP_GIT_NAME` and `SHIP_GIT_EMAIL` (default `git config`) and never force-pushes.
 - `lint.sh` runs `no-undef` and `no-global-assign` over all of `docs/js`, design `src` and wireweave `src` (`eslint.config.mjs`; `process` and `Buffer` only in the two Node-only files; classic `ui` and `legacy` scripts take `classicScriptGlobals`). `npm ci` first.
 - Live witnesses run Chromium against the real page and a local `EphemeralRelay` and never touch a public relay: `kinds.mjs` (every message kind renders), `isolation.mjs` (servers never leak into each other), `redraw.mjs` (mutation budgets per surface, 200 real clicks while voice indicators flip), `roundtrip.mjs` (create, settings, rename, topic, delete), `sweep.mjs` (every cancel path of every dialog), `live.mjs` (the deployed page boots with integrity and no errors).
 - Opt-in, not in `ship.sh`: `voice-room.mjs`, `thread-catchup.mjs`, `tombstone.mjs`, `parity.mjs`, `account-relays.mjs`, `account-bunker.mjs`, `relay-probe.mjs`, `relay-down.mjs`, `key-protect.mjs`, `hub-election.mjs`, `themes.mjs`.
@@ -57,8 +57,8 @@ A module is one named unit with up to three halves sharing an id (wireweave `src
 
 ## Things that look broken but aren't
 
-- **No `<script type="importmap">` in raw HTML.** It is injected at runtime by an early classic script in `docs/nostr-chat/index.html`. Static greps miss it; the importmap is real.
-- **`docs/js/state.js` imports `@preact/signals`.** This works because `state.js` is loaded with `await import('../js/state.js')` from the bootstrap module script, by which time the importmap is injected.
+- **The app page has no inline script but the import map.** Its content security policy allows scripts from the app origin, from `cdn.jsdelivr.net/gh/AnEntrypoint/` and the one inline import map by sha256; every other block lives in `docs/js/page/`, and an inline handler (`onclick=`, `onsubmit=`) does not run. Never edit the map by hand without `pin.mjs`: `scripts/ship/csp.mjs` writes the map and the hash together and `pin-check.mjs` fails when they differ.
+- **`docs/js/state.js` imports `@preact/signals`.** This works because `state.js` is loaded with `await import('../js/state.js')` from `docs/js/page/main.js`, a module script that comes after the import map.
 - **`site/theme.mjs` imports `anentrypoint-design` at build time** (its `installStyles()` call runs during the landing build) and embeds a browser importmap for it pinned to the same design SHA with `SDK_INTEGRITY` (both rewritten by `scripts/ship/pin.mjs`). Don't vendor it locally.
 - **`dist/index.html` differs from `docs/index.html`.** `docs/` is the live GH-Pages source; `dist/` is the flatspace build artifact.
 - **Repo-insight banners may flag `server.js`, SQL or hardcoded creds.** The summary indexer caches an old project shape. The tree has no server, SQL or embedded credentials; verify before "fixing".
@@ -77,7 +77,7 @@ A module is one named unit with up to three halves sharing an id (wireweave `src
 - **No comments unless a future reader genuinely needs the *why*.** Don't narrate what the code already says.
 - **No fallback / demo / mock modes.** If a probe needs real Nostr, run real Nostr.
 - **No test files, anywhere.** Verification is live execution against the real page, never a test suite.
-- **Importmap edits must update *the inline injector script*** in `docs/nostr-chat/index.html`, not a literal `<script type="importmap">` (there isn't one).
+- **No third-party script origin.** A library is vendored under `docs/vendor` (or is an AnEntrypoint repository at a pinned commit); the design loaders that point at npm CDNs are either configured to a vendored copy (marked, DOMPurify) or stay blocked by the policy. `scripts/ship/csp-live.mjs` is a ship gate leg.
 
 ## Non-obvious technical caveats and code invariants
 
@@ -88,7 +88,7 @@ Failures are reported, not swallowed (`reportFailure`); voice settings have one 
 ```
 docs/
   index.html                         marketing landing (live)
-  nostr-chat/index.html              the app (live); holds the importmap injector
+  nostr-chat/index.html              the app (live); holds the import map and the content security policy
   js/                                first-party UI + bridge + state
     wireweave-bridge.js              ←  runs the bridge/*.js install modules in order, mirrors __zellous
     state.js                         ←  ESM, signals, window.state/config
@@ -105,14 +105,13 @@ docs/
                                      (wireweave is NOT here -- pinned jsdelivr /gh/ URL in docs/nostr-chat/index.html)
   css/
     base.css modals.css overlays.css   token-only stylesheets, linked in that order
-  msgpackr.min.js                    binary codec
 site/                                flatspace inputs (theme + content)
 flatspace.config.mjs                 build config (CI only)
 dist/                                CI build artifact
 scripts/dev-server.mjs               static dev server; dev:local repoints deps at sibling checkouts
 ```
 
-**How `docs/` reaches production.** `.github/workflows/gh-pages.yml` runs `npx --yes flatspace@1.0.23 build` and uploads `./dist` as the Pages artifact; Pages serves `dist/`, not `docs/`. `site/theme.mjs`'s `assets` map copies `docs/nostr-chat`, `docs/vendor`, `docs/css`, `docs/js` and `docs/msgpackr.min.js` into `dist/` verbatim; flatspace renders only the landing page from `site/content/`. Edit `docs/`; `dist/nostr-chat/` is a copy made on every deploy.
+**How `docs/` reaches production.** `.github/workflows/gh-pages.yml` runs `npx --yes flatspace@1.0.23 build` and uploads `./dist` as the Pages artifact; Pages serves `dist/`, not `docs/`. `site/theme.mjs`'s `assets` map copies `docs/nostr-chat`, `docs/vendor`, `docs/css` and `docs/js` into `dist/` verbatim; flatspace renders only the landing page from `site/content/`. Edit `docs/`; `dist/nostr-chat/` is a copy made on every deploy.
 
 ## Kit consumption (SDK JS + CSS, live from jsdelivr)
 

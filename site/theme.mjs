@@ -171,7 +171,6 @@ export default {
     '../docs/css': 'css',
     '../docs/js': 'js',
     '../docs/assets': 'assets',
-    '../docs/msgpackr.min.js': 'msgpackr.min.js',
   },
   render: async (ctx) => {
     const site = ctx.readGlobal('site') || {};

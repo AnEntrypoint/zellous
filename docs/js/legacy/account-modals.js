@@ -81,7 +81,7 @@ channelManager.showProfileModal = function() {
   modal.id = 'profileModal'; modal.className = 'modal-overlay open';
   modal.innerHTML = '<div class="modal-box"><div class="modal-title">Display name</div>' +
     '<div class="modal-subtitle">Shown to everyone instead of your key. Published to relays.</div>' +
-    '<form id="profileForm" onsubmit="return false">' +
+    '<form id="profileForm">' +
     '<div class="modal-field"><label class="modal-label" for="profileName">Name</label>' +
     '<input type="text" class="modal-input" id="profileName" maxlength="40" autocomplete="off" value="' + escHtml(cur) + '" autofocus></div>' +
     '<div class="modal-actions"><button type="button" class="modal-btn secondary" id="profileCancel">Cancel</button><button type="submit" class="modal-btn" id="profileSave">Save</button></div>' +
@@ -105,7 +105,7 @@ channelManager.showNewDmModal = function() {
   modal.id = 'newDmModal'; modal.className = 'modal-overlay open';
   modal.innerHTML = '<div class="modal-box"><div class="modal-title">New message</div>' +
     '<div class="modal-subtitle">Messages are end-to-end encrypted between you and them.</div>' +
-    '<form id="newDmForm" onsubmit="return false">' +
+    '<form id="newDmForm">' +
     '<div class="modal-field"><label class="modal-label" for="newDmPeer">Their public key (npub)</label>' +
     '<input type="text" class="modal-input" id="newDmPeer" placeholder="npub1..." autocomplete="off" spellcheck="false" autofocus>' +
     '<div id="newDmOwnNpub" class="dm-own-npub"></div></div>' +

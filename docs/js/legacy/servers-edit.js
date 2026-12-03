@@ -6,7 +6,7 @@ serverManager.showEditModal = function(serverId) {
   modal.id = 'serverEditModal'; modal.className = 'modal-overlay open';
   modal.innerHTML = '<div class="modal-box modal-box-400">' +
     '<div class="modal-title">Edit Server</div>' +
-    '<form id="editServerForm" onsubmit="return false">' +
+    '<form id="editServerForm">' +
       '<div class="modal-field"><label class="modal-label">Server Name</label>' +
         '<input type="text" class="modal-input" id="editServerName" value="' + escHtml(srv.name) + '" maxlength="40" autofocus></div>' +
       '<div class="modal-field"><label class="modal-label">Icon Color</label>' +
