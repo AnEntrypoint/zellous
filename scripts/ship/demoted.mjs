@@ -101,7 +101,10 @@ try {
   check('the timed-out member cannot get a message to the owner', !(await sees(A, 'sent while timed out', 4000)));
 
   at = 'owner demotes the admin';
-  await setRole(A, 'hello from the second member', 'Member');
+  await menuOn(A, 'hello from the second member');
+  await item(A, 'Roles').click();
+  await item(A, 'Member').click();
+  await A.locator('#keepActionsModal').getByRole('button', { name: 'Let them lapse', exact: true }).click({ timeout: 8000 });
   const t0 = Date.now();
   const lifted = (await eventually(async () => !(await timedOut(C, sid, cKey)), 5000)) && (await eventually(async () => !(await timedOut(A, sid, cKey)), 5000));
   check('within 5 s of the demotion the admin timeout no longer holds', lifted, (Date.now() - t0) + ' ms');

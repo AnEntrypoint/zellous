@@ -1,5 +1,6 @@
 import { reportFailure } from '../failure.js';
 import { mintInvite } from './invites.js';
+import { changeRole } from './keep-actions.js';
 import { trait } from '../modules/registry.js';
 import { showNicknameDialog } from './nickname-dialog.js';
 import { GUEST_MODERATION_NOTE } from './bridge-limits.js';
@@ -94,7 +95,7 @@ const moderationItems = (id, name, inVoice) => {
     { separator: true },
     { note: MODERATION_NOTE },
     admin && { label: 'Roles', items: [
-      ...ROLES.filter(([role]) => role !== 'admin' || owner).map(([role, label]) => ({ label, checked: theirs === role, onSelect: run('Could not change the role', async () => { await roles.setRole(serverId, id, role); toast(name + ' is now ' + label.toLowerCase()); }) })),
+      ...ROLES.filter(([role]) => role !== 'admin' || owner).map(([role, label]) => ({ label, checked: theirs === role, onSelect: run('Could not change the role', async () => { if (await changeRole(serverId, id, role, name)) toast(name + ' is now ' + label.toLowerCase()); }) })),
       { note: 'Moderators can time out, mute, move, disconnect and rename members. Only admins ban or kick.' },
     ] },
     { label: 'Change nickname', onSelect: () => showNicknameDialog(serverId, id, name) },

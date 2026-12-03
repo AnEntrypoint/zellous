@@ -121,6 +121,15 @@ const run = async (dir, only = null) => {
     check('pol-invite a banned maker leaves a dead invite', judge([made()], { policy: [...base(), mod('admin', 'ban', 'member', {}, T - 50)] }) === 'inviter-lost-permission');
     check('pol-invite expiry and use limit', judge([made({ expires: T - 1 })]) === 'expired' && judge([made({ maxUses: 1 }), invited('stranger', 'invite-use', ref, {}, T - 20)]) === 'used-up' && judge([made({ maxUses: 1 }), invited('other', 'invite-use', ref, {}, T - 20)]) === 'ok' && judge([made({ maxUses: 1 }), invited('stranger', 'invite-use', ref, {}, T - 30), invited('other', 'invite-use', ref, {}, T - 20)]) === 'used-up');
   }
+  {
+    const events = [...base(), mod('admin', 'ban', 'member', {}, T - 90), mod('mod', 'timeout', 'other', { expiry: T + 900 }, T - 80), mod('owner', 'ban', 'stranger', {}, T - 70), mod('admin', 'mute', 'bridge', { action: 'mute', channelId: 'general' }, T - 60, 'general')];
+    const change = { pubkey: pk('owner'), tags: [['d', dtag('roles', server)]], content: JSON.stringify({ admins: [pk('admin2')], mods: [pk('mod')], editors: [] }) };
+    const list = P.lapsing({ events, server, change, now: NOW });
+    const kinds = list.map((i) => i.ns + ' ' + i.pubkey).sort().join();
+    check('keep a demotion lists what would lapse and nothing else', kinds === ['ban ' + pk('member'), 'mute ' + pk('bridge')].sort().join() && list.find((i) => i.ns === 'mute').since === T - 60, kinds.length + '');
+    const kept = state([...events, mod('owner', 'mute', 'bridge', { action: 'mute', channelId: 'general', since: T - 60 }, T - 5, 'general')]);
+    check('keep a kept mute holds from when it began', kept.muted.get('general').get(pk('bridge')) === T - 60);
+  }
   return failures;
 };
 
