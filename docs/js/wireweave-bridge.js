@@ -35,7 +35,7 @@ window.__wireweaveReady = (async () => {
     prefsIO: accountBridge.makePrefsIO(),
     nip46: window.NostrNip46,
     nip49: window.NostrNip49,
-    relays: state.nostrRelays || ['wss://relay.primal.net', 'wss://relay.snort.social', 'wss://relay.nostr.net', 'wss://nostr.sathoarder.com']
+    relays: state.nostrRelays || ['wss://relay.primal.net', 'wss://relay.snort.social', 'wss://relay.nostr.net', 'wss://nostr.sathoarder.com', 'wss://purplerelay.com']
   });
 
   const fsm = { voiceMachine: ww.fsm.voiceMachine, peerMachine: ww.fsm.peerMachine, cameraMachine: ww.fsm.cameraMachine };

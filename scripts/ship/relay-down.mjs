@@ -10,14 +10,15 @@ const { EphemeralRelay } = await import(wireweaveDir + '/src/ephemeral-relay.js'
 
 const PORT = 5195;
 const BASE = 7495;
-const DEFAULTS = ['wss://relay.primal.net', 'wss://relay.snort.social', 'wss://relay.nostr.net', 'wss://nostr.sathoarder.com'];
+const DEFAULTS = ['wss://relay.primal.net', 'wss://relay.snort.social', 'wss://relay.nostr.net', 'wss://nostr.sathoarder.com', 'wss://purplerelay.com'];
+const PREVIOUS_DEFAULTS = DEFAULTS.slice(0, 4);
 const OLD_DEFAULTS = ['wss://relay.damus.io', 'wss://relay.primal.net', 'wss://nos.lol', 'wss://relay.snort.social'];
 const failed = [];
 const check = (ok, label, detail) => { console.log((ok ? 'ok   ' : 'FAIL ') + label + (detail ? '  ' + detail : '')); if (!ok) failed.push(label); };
 
-const relays = { a: new EphemeralRelay({ WebSocketServer, port: BASE }), b: new EphemeralRelay({ WebSocketServer, port: BASE + 1 }), c: new EphemeralRelay({ WebSocketServer, port: BASE + 2 }) };
+const relays = { a: new EphemeralRelay({ WebSocketServer, port: BASE }), b: new EphemeralRelay({ WebSocketServer, port: BASE + 1 }), c: new EphemeralRelay({ WebSocketServer, port: BASE + 2 }), d: new EphemeralRelay({ WebSocketServer, port: BASE + 3 }) };
 const DEAD = BASE + 50;
-const hosts = { 'relay.primal.net': BASE, 'relay.snort.social': BASE + 1, 'relay.nostr.net': BASE + 2, 'nostr.sathoarder.com': DEAD };
+const hosts = { 'relay.primal.net': BASE, 'relay.snort.social': BASE + 1, 'relay.nostr.net': BASE + 2, 'nostr.sathoarder.com': DEAD, 'purplerelay.com': BASE + 3 };
 const dev = startDevServer(PORT);
 const url = 'http://127.0.0.1:' + PORT + '/nostr-chat/?local=1';
 const done = async (code) => { try { dev.kill(); } catch {} for (const r of Object.values(relays)) { try { r.close?.(); } catch {} } process.exit(code); };
@@ -52,20 +53,20 @@ try {
   check(JSON.stringify(listA) === JSON.stringify(DEFAULTS), 'a stored list equal to the old app default is replaced by the new defaults', listA.map((u) => new URL(u).hostname).join(','));
   check(!listA.some((u) => /damus|nos\.lol/.test(u)), 'neither damus.io nor nos.lol is in the list');
 
-  await waitFor(async () => Object.values(await statuses(A.page)).filter((s) => s === 'connected').length >= 3, { timeout: 20000, what: 'three relays connected' });
+  await waitFor(async () => Object.values(await statuses(A.page)).filter((s) => s === 'connected').length >= 4, { timeout: 20000, what: 'four relays connected' });
   const st = await statuses(A.page);
-  check(st['relay.primal.net'] === 'connected' && st['relay.snort.social'] === 'connected' && st['relay.nostr.net'] === 'connected' && st['nostr.sathoarder.com'] !== 'connected', 'one relay down (sathoarder refuses connections): the other three are connected', JSON.stringify(st));
+  check(st['relay.primal.net'] === 'connected' && st['relay.snort.social'] === 'connected' && st['relay.nostr.net'] === 'connected' && st['purplerelay.com'] === 'connected' && st['nostr.sathoarder.com'] !== 'connected', 'one relay down (sathoarder refuses connections): the other four are connected', JSON.stringify(st));
 
   const sid = await evalPoll(A.page, async () => { await window.__zellous.servers.create('rd-' + Date.now().toString(36)); return window.state.currentServerId; });
   await waitInPage(A.page, () => !!window.state.currentServerId && !!document.querySelector('.ds-g3-comp textarea'), null, { what: 'server open with composer' });
   await sendText(A.page, 'one relay down message');
-  await waitFor(() => count(relays.a, 'one relay down message') + count(relays.b, 'one relay down message') + count(relays.c, 'one relay down message') >= 3, { timeout: 15000, what: 'message on the three live relays' }).catch(() => {});
-  const n1 = [relays.a, relays.b, relays.c].map((r) => count(r, 'one relay down message'));
-  check(n1.every((n) => n === 1), 'the message reached all three live relays exactly once', JSON.stringify(n1));
+  await waitFor(() => [relays.a, relays.b, relays.c, relays.d].reduce((n, r) => n + count(r, 'one relay down message'), 0) >= 4, { timeout: 15000, what: 'message on the four live relays' }).catch(() => {});
+  const n1 = [relays.a, relays.b, relays.c, relays.d].map((r) => count(r, 'one relay down message'));
+  check(n1.every((n) => n === 1), 'the message reached all four live relays exactly once', JSON.stringify(n1));
   const readSend = () => A.page.evaluate(() => { const m = window.chat.messages.filter((x) => x.content === 'one relay down message').pop(); return m && m.send ? { state: m.send.state, ok: m.send.ok, total: m.send.total } : null; });
-  await waitFor(async () => ((await readSend()) || {}).ok >= 3, { timeout: 10000, what: 'send acknowledged by three relays' }).catch(() => {});
+  await waitFor(async () => ((await readSend()) || {}).ok >= 4, { timeout: 10000, what: 'send acknowledged by four relays' }).catch(() => {});
   const send = await readSend();
-  check(!!send && send.ok >= 3, 'the client reports the send as accepted by the live relays', JSON.stringify(send));
+  check(!!send && send.ok >= 4, 'the client reports the send as accepted by the live relays', JSON.stringify(send));
 
   const B = await boot(browser);
   await evalPoll(B.page, async (id) => { await window.__zellous.servers.join(id, { name: 'rd' }); await window.__zellous.servers.switchTo(id); }, sid);
@@ -76,9 +77,13 @@ try {
   await waitFor(async () => (await statuses(A.page))['relay.snort.social'] !== 'connected', { timeout: 15000, what: 'second relay drop noticed' });
   await sendText(A.page, 'two relays down message');
   await waitInPage(B.page, () => (window.chat.messages || []).some((m) => m.content === 'two relays down message'), null, { timeout: 20000, what: 'live delivery with two relays down' });
-  const n2 = [relays.a, relays.c].map((r) => count(r, 'two relays down message'));
-  check(n2.every((n) => n === 1), 'with a second relay lost mid-session a new message still reaches the remaining two relays and the other browser live', JSON.stringify(n2));
-  check((await statuses(A.page))['relay.primal.net'] === 'connected' && (await statuses(A.page))['relay.nostr.net'] === 'connected', 'the page keeps its two remaining relays connected');
+  const n2 = [relays.a, relays.c, relays.d].map((r) => count(r, 'two relays down message'));
+  check(n2.every((n) => n === 1), 'with a second relay lost mid-session a new message still reaches the remaining three relays and the other browser live', JSON.stringify(n2));
+  check((await statuses(A.page))['relay.primal.net'] === 'connected' && (await statuses(A.page))['relay.nostr.net'] === 'connected', 'the page keeps its remaining relays connected');
+
+  const E = await boot(browser, { seed: PREVIOUS_DEFAULTS });
+  const listE = await relayList(E.page);
+  check(JSON.stringify(listE) === JSON.stringify(DEFAULTS), 'a stored list equal to the previous four defaults gains the fifth', listE.map((u) => new URL(u).hostname).join(','));
 
   const custom = 'wss://relay.example-user.test';
   const C = await boot(browser, { seed: [...OLD_DEFAULTS, custom] });
