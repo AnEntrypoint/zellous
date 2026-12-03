@@ -56,6 +56,7 @@ Rerun of 2026-12-03 in every theme: dogfood and dogfood-owner, desktop and phone
 - The phone profile card fills the screen and has no close button; tapping the narrow edge or going back closes it.
 - The "Message deleted" Undo toast stays up after you move to another conversation.
 - A second person joining a phone voice room shifts the layout once (measured 0.046).
+- On a phone the "viewing older messages" bar, the radio stream address placeholder and the server settings channel name field cut their text.
 
 ## Not covered by this driver
 
