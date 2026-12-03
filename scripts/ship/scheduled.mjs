@@ -17,10 +17,11 @@ const both = (script) => { for (const vp of ['desktop', 'phone']) add(script + '
 for (const s of ['reach', 'context-menus', 'screen-share', 'deletions']) both(s);
 for (const s of ['guests-ui', 'voice-advanced', 'voice-av', 'camera', 'speaking-ring', 'receipts', 'mentions-e2e', 'bridge-limits']) add(s, s);
 for (const s of ['c1', 'c1b', 'c1c', 'c1d', 'c1e', 'c2a', 'c2b', 'c2c', 'c3', 'c4a', 'c4b', 'c4c']) add('comforts-' + s, 'comforts-' + s);
-for (const s of ['slow-channels', 'name-e2e', 'avatar-e2e', 'dm-file-e2e', 'tombstone', 'relay-down', 'key-protect', 'hub-election', 'guests-vectors', 'limiter-vectors', 'guests-burst', 'hub-quality', 'audio-quality']) add(s, s);
+for (const s of ['slow-channels', 'name-e2e', 'avatar-e2e', 'dm-file-e2e', 'tombstone', 'relay-down', 'key-protect', 'hub-election', 'guests-vectors', 'policy-vectors', 'limiter-vectors', 'guests-burst', 'hub-quality', 'audio-quality']) add(s, s);
 for (const s of ['account-bunker', 'account-relays']) add(s, s, [], { PATH: node22 + ':' + process.env.PATH, RELAY_IMPL_DIR: relayImpl });
 for (const theme of ['Dark', 'Ash', 'Onyx', 'Light']) for (const vp of ['desktop', 'phone']) add('themes-' + theme + '-' + vp, 'themes', [], { THEMES: theme, VP: vp }, 1200);
 for (const theme of ['Dark', 'Light']) for (const vp of ['desktop', 'phone']) for (const s of ['dogfood', 'dogfood-owner']) add(s + '-' + theme + '-' + vp, s, [], { THEME: theme, VP: vp });
+add('policy-red', 'policy-vectors', ['--red']);
 for (const mode of ['room3', 'video3', 'failover:close:3', 'failover:crash:3', 'failover:offline:3', 'failover:close:4', 'latejoin:close:3', 'latejoin:crash:3', 'rejoin:close:3', 'rejoin:crash:3', 'scale', 'clip', 'sbui', 'sbplus', 'sbsilence', 'sbblob', 'sbauth', 'sbmobile', 'radioui']) add('voice-' + mode.replace(/:/g, '-'), 'voice-room', [mode]);
 
 const only = process.argv.slice(2);

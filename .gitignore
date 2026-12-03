@@ -28,3 +28,4 @@ runs/
 .gm/mutables.yml
 .gm/scan-deps-stamp.json
 .ship/
+.gm/unknowns.dir-migrated.json

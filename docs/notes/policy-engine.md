@@ -1,6 +1,6 @@
 # Policy engine (P0 design note)
 
-Status: **approved for building (P1) in the review of 2026-12-03, with the bridge role and policy relay amendments below. None of the red checks below exists yet.** Spec: `zellous-platform.md` architecture 1 and stage P1. Companions: [capabilities and grants](capabilities-and-grants.md), [terminal sharing](terminal-sharing.md), [web forwarding](web-forwarding.md).
+Status: **approved for building (P1) in the review of 2026-12-03, with the bridge role and policy relay amendments below. Built so far: the pure engine (wireweave `src/policy/`: bits, `resolve`, `decide`, `filters`) with `pol-order`, `escalate`, `owner`, `demoted`, `future`, `limits`, `forge` and `bridge` (the role's bits) in `scripts/ship/policy-vectors.mjs`. Nothing in the app consults it yet; the other red checks do not exist.** Spec: `zellous-platform.md` architecture 1 and stage P1. Companions: [capabilities and grants](capabilities-and-grants.md), [terminal sharing](terminal-sharing.md), [web forwarding](web-forwarding.md).
 
 ## What is wrong today (wireweave 5029ba9)
 
