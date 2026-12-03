@@ -22,6 +22,8 @@ for (const s of ['account-bunker', 'account-relays']) add(s, s, [], { PATH: node
 for (const theme of ['Dark', 'Ash', 'Onyx', 'Light']) for (const vp of ['desktop', 'phone']) add('themes-' + theme + '-' + vp, 'themes', [], { THEMES: theme, VP: vp }, 1200);
 for (const theme of ['Dark', 'Light']) for (const vp of ['desktop', 'phone']) for (const s of ['dogfood', 'dogfood-owner']) add(s + '-' + theme + '-' + vp, s, [], { THEME: theme, VP: vp });
 add('policy-red', 'policy-vectors', ['--red']);
+add('page-share', 'page-share');
+add('page-share-red', 'page-share', ['--red']);
 for (const mode of ['room3', 'video3', 'failover:close:3', 'failover:crash:3', 'failover:offline:3', 'failover:close:4', 'latejoin:close:3', 'latejoin:crash:3', 'rejoin:close:3', 'rejoin:crash:3', 'scale', 'clip', 'sbui', 'sbplus', 'sbsilence', 'sbblob', 'sbauth', 'sbmobile', 'radioui']) add('voice-' + mode.replace(/:/g, '-'), 'voice-room', [mode]);
 
 const only = process.argv.slice(2);

@@ -19,11 +19,18 @@ registerModule({
       return (ctx.state.channels || []).find((c) => c.name === name && ctx.trait(c.type, 'inRail') && (c.type === 'voice' || c.type === 'voice-thread')) || null;
     };
 
+    const mayShare = (serverId, channelId) => (pubkey) => {
+      const bans = ctx.ww.bans;
+      if (bans.isBanned(serverId, pubkey) || bans.isTimedOut(serverId, pubkey) || bans.isMuted(serverId, channelId, pubkey)) return false;
+      return pubkey === ctx.ww.auth.pubkey || (ctx.state.voiceParticipants || []).some((p) => p.pubkey === pubkey);
+    };
+    const shared = (serverId, channelId) => share.current(serverId, channelId, mayShare(serverId, channelId));
+
     const refresh = () => {
       const channel = voiceChannel();
       const serverId = ctx.state.currentServerId;
-      const current = channel && serverId ? share.current(serverId, channel.id) : null;
-      if (current && current.url) {
+      const current = channel && serverId ? shared(serverId, channel.id) : null;
+      if (current) {
         const me = ctx.ww.auth.pubkey;
         page.value = { url: current.url, by: current.by, byName: ctx.chat && ctx.chat.resolveProfile ? ctx.chat.resolveProfile(current.by) : current.by.slice(0, 8), mine: current.by === me };
       } else if (page.value) { page.value = null; hidden.value = false; }
@@ -61,8 +68,9 @@ registerModule({
         sharePageStart: (url) => ctx.guard(async () => {
           const channel = voiceChannel();
           if (!channel) throw new Error('Join a voice room or voice thread first');
-          const current = share.current(ctx.state.currentServerId, channel.id);
-          if (current && current.url && current.by !== ctx.ww.auth.pubkey) throw new Error('Someone else is already sharing a page in this room');
+          if (!mayShare(ctx.state.currentServerId, channel.id)(ctx.ww.auth.pubkey)) throw new Error('You cannot share a page in this channel right now');
+          const current = shared(ctx.state.currentServerId, channel.id);
+          if (current && current.by !== ctx.ww.auth.pubkey) throw new Error('Someone else is already sharing a page in this room');
           await share.start(ctx.state.currentServerId, channel.id, url);
           hidden.value = false;
           dialog.value = false;
