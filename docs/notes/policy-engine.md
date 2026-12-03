@@ -56,9 +56,24 @@ Mirrored messages, edits and their removals keep using the per-author derived ke
 
 Order of change: the client accepts these events from the owner **or** a bridge-role holder; the owner assigns the role; the bridge switches signer (zellous-discord's half) and moves its mirrored channels to the bridge list; the owner removes the key from the host. Rotating a bridge key is then one reassignment, and the old key loses acceptance at once. Honest limit: the owner key has already lived on that host. Removing it ends future exposure; if it is ever suspected leaked, the server has to move to a new owner (D5 export), because the owner is part of the server id.
 
+## Bridge answers (dispatcher, 2026-12-03)
+
+These bind both halves. None is built beyond what the status line says.
+
+| Question | Decision |
+| --- | --- |
+| Shared code | The live pin carries wireweave `src/policy` and its vectors; the bridge imports `decide`, `filters` and `health` and never reimplements them (`health` is not built yet) |
+| Slowmode clock | The event's `created_at` (inside the 120 s future bound), never receipt time, so replay and backfill hide the same messages. Seconds per channel in `zellous-rules` |
+| Automod | No special executor: any online client holding the `automod` bit may run it. The action event's d tag is keyed by message id and rule, so repeats collapse (readers count one action per d across authors). The bridge runs no automod for Zellous traffic and honours flags and deletes; Discord's AutoMod stays authoritative on Discord |
+| Restricted channels | An owner-signed `restricted` marker on the channel list entry, as available as the list; `isPublic(state, channel)` is false when unknown. The bridge carries nothing marked or unknown |
+| Discord authors | A bridged per-author key is an ordinary everyone-role member: timeout, ban and slowmode apply, and rules apply to Discord-origin messages shown in Zellous |
+| Bridge role switch | Policy pin live; then the bridge role event and the client accepting role-holder events beside the owner key; then the bridge switches signer and shows its new public key in `/health` for the owner to assign; then the owner key may leave the host (the owner's decision) |
+| Limits event | Accept `moderation.policy {slowmode: {channel: seconds}, automod: bool, notCarried: [channel], pin}` |
+| Staff deletions | A deletion (kind 5) is honoured from the author and from anyone `decide` allows `manage-messages` in that channel |
+
 ## Policy relays
 
-The list in the server rules (3 to 8) must contain only relays with **no daily publish cap** that also accept these kinds and enough concurrent subscriptions. Default, from zellous-discord's relay probe report (2026-12-03, not yet in code): relay.primal.net, nostr.sathoarder.com and relay.nostrcheck.me, with relay.nostr.net as fourth; not purplerelay.com (daily cap) and not snort (unreachable from this host). A short probe cannot rule out an unadvertised daily cap. What its records show (its `docs/RUNBOOK.md` section 7, 2026-12-03): purplerelay.com caps at 2000 events a day and is excluded; relay.nostrcheck.me advertises no daily cap and 50 subscriptions; relay.primal.net allows 21 and nostr.sathoarder.com 22 subscriptions while the live client already holds about 30 (its ledger 290). So policy filters must fit in two subscriptions per server and be scheduled first, and the existing subscription overflow is fixed before the engine adds to it.
+The list in the server rules (3 to 8) must contain only relays with **no daily publish cap** that also accept these kinds and enough concurrent subscriptions. Default (decided 2026-12-03, from zellous-discord's relay probe; not yet read from server rules): relay.primal.net, nostr.sathoarder.com, relay.nostrcheck.me and relay.nostr.net; not purplerelay.com (daily cap) and not snort (unreachable from this host). A short probe cannot rule out an unadvertised daily cap. What its records show (its `docs/RUNBOOK.md` section 7, 2026-12-03): purplerelay.com caps at 2000 events a day and is excluded; relay.nostrcheck.me advertises no daily cap and 50 subscriptions; relay.primal.net allows 21 and nostr.sathoarder.com 22 subscriptions while the live client already holds about 30 (its ledger 290). Policy filters take one subscription per server and the pool schedules it first (witness `scripts/ship/subs-cap.mjs`, a relay capped at 21; the client still holds about 29 in a voice room, so background requests wait on a capped relay and are served by the others).
 
 ## Resolution (order independent)
 
@@ -76,7 +91,7 @@ owner: allow. Banned: deny all. Timed out: view only. Otherwise: everyone bits, 
 
 ## Admin and member controls built on it (P1)
 
-Role editor and permission matrix; slowmode (`rules` per channel, enforced by receivers: a message arriving sooner than the interval after the sender's last is hidden); automod rules (word, link, rate and raid thresholds; actions delete, timeout, flag, run by an online moderator client or the bridge); verification levels and join screening; invite events with expiry, use limit, revocation and roles granted; bulk delete; report queue (read kind 1984 with `#s`, resolve events); signed audit log (see the capabilities note). Members keep: block, content filters, who may DM or invite them. Their preference is an extra deny that no server role can override.
+Role editor and permission matrix; slowmode (`rules` per channel, enforced by receivers: a message arriving sooner than the interval after the sender's last is hidden); automod rules (word, link, rate and raid thresholds; actions delete, timeout, flag, run by any online client holding the automod bit); verification levels and join screening; invite events with expiry, use limit, revocation and roles granted; bulk delete; report queue (read kind 1984 with `#s`, resolve events); signed audit log (see the capabilities note). Members keep: block, content filters, who may DM or invite them. Their preference is an extra deny that no server role can override.
 
 ## What enforcement can and cannot do
 

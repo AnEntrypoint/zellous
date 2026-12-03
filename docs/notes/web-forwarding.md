@@ -21,6 +21,7 @@ Zellous page --iframe--> share origin: bootstrap + service worker --iframe--> fo
 - The isolated host serves only the bootstrap page and worker, with no secrets and no cookies.
 - The forwarded app can script the bootstrap frame, so **the port is treated as held by hostile code**: Zellous accepts only the message schema in the host note, for this one share, under this guest's grant, with the same size and rate caps applied before anything is sent. Nothing arriving on it can call an app action, sign, read storage or open another share.
 - Zellous checks `event.origin` equals the share's exact origin when handing over the port, once.
+- Required: the Zellous page's Content-Security-Policy limits `frame-src` to the share domain (and what page share needs, which has no `allow-same-origin`). This frame keeps `allow-same-origin`, so without the limit a forwarded app could navigate it to the Zellous origin and have the app run there inside a frame it can reach.
 - Frame: `sandbox="allow-scripts allow-forms allow-same-origin"`, `allow=""`, `referrerpolicy="no-referrer"`; no top navigation, popups, downloads or modals.
 - Traffic uses a direct peer data channel, never the voice hub, and not the public demo TURN servers; a guest who cannot connect directly needs a TURN server set in the server rules.
 - Version one is HTTP only. WebSocket needs a page-side replacement and doubles the parser surface; add it after HTTP is witnessed. (The host may build its opt-in flag; Zellous will refuse `socket-*` until then.)

@@ -92,6 +92,8 @@ The granting browser renews live grants every 5 minutes while it is open. Closin
 
 A hostile relay can withhold or replay, not forge. Replayed older grants lose to newer ones from the same author and to any block.
 
+Shared with the bridge (dispatcher, 2026-12-03): the bridge imports `decide`, `filters` and `health` from the pinned wireweave and reimplements none of them; `health` is built with this stage. The default policy relays are relay.primal.net, nostr.sathoarder.com, relay.nostrcheck.me and relay.nostr.net. The bridge role carries no capability bit, and the bridge switch order is in the [policy engine note](policy-engine.md).
+
 ## Audit
 
 Host events (`share-start`, `grant-used`, `join`, `leave` with counts, `input-enabled`, `denied`, `revoke`, `panic`, `share-end`) and moderation actions: kind 4400 (regular, append only; see "Kind 4400"), tags `s` and `r` only, content NIP-44 encrypted separately to the server owner, the sharer and each holder of view-audit (at most 32). **Members cannot read them.** Never terminal output, input, request bodies or query strings. `denied` is limited to 6 a minute per subject. Left public: that a session had activity, when, and from which host key. Grants themselves are public events, so who was granted access is visible to anyone reading the relays; the share dialog says so.
