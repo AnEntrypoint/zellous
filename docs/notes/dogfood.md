@@ -51,8 +51,13 @@ The keyboard sweep runs on both viewports over the chat, direct messages, events
 
 ## Remaining, all minor
 
-- The relay-down banner waits a few seconds before it shows; a message sent meanwhile already says it will retry.
-- The settings overlay stays dark in the light theme.
+Rerun of 2026-12-03 after the context menu additions: dogfood desktop and phone 71/71, dogfood-owner 10/10 on both, context-menus 34/34 on both; nothing above minor.
+
+- A phone toast (for example "Voice connected") lies over the camera button for its few seconds.
+- The phone settings close button floats over the page while it scrolls.
+- A very long name arriving in a phone voice room shifts the layout once (measured 0.106).
+
+Cleared since ledger 405: the light settings screen (408), the relay-down banner delay and the long profile prompt (411).
 
 ## Not covered by this driver
 
