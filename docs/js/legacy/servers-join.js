@@ -30,7 +30,7 @@ serverManager.inviteServerId = function(text) {
   try { return new URL(raw).searchParams.get('room') || raw; } catch (e) { return raw; }
 };
 
-serverManager.showJoinPreview = function(serverId, onConfirm, afterClose) {
+serverManager.showJoinPreview = function(serverId, onConfirm, afterClose, invite) {
   document.getElementById('serverJoinPreviewModal')?.remove();
   var srv = (state.servers || []).find(function(s) { return s.id === serverId; });
   var name = srv ? srv.name : serverId.slice(0, 16) + '...';
@@ -40,6 +40,7 @@ serverManager.showJoinPreview = function(serverId, onConfirm, afterClose) {
     '<div class="modal-title">Join Server?</div>' +
     '<div class="modal-subtitle" id="joinPreviewName">' + escHtml(name) + '</div>' +
     '<div class="modal-hint modal-hint-id" id="joinPreviewAbout" title="' + escHtml(serverId) + '">Invited by link</div>' +
+    '<div class="modal-hint" id="joinPreviewRefusal" role="alert" hidden></div>' +
     '<div class="modal-actions"><button type="button" class="modal-btn secondary" id="joinPreviewCancel">Cancel</button><button class="modal-btn" id="joinPreviewConfirm">Join Server</button></div>' +
     '</div>';
   document.body.appendChild(modal);
@@ -71,7 +72,28 @@ serverManager.showJoinPreview = function(serverId, onConfirm, afterClose) {
       paint();
     }, function() {});
   }
-  modal.querySelector('#joinPreviewConfirm').addEventListener('click', async function() { modal.remove(); await onConfirm(); });
+  var invites = window.__zellous.helpers.invites;
+  var code = srv ? '' : invite || '';
+  var confirm = modal.querySelector('#joinPreviewConfirm');
+  var allowed = async function() {
+    if (!code) return true;
+    confirm.disabled = true;
+    var refusal;
+    try { refusal = await invites.refusal(serverId, code); } catch (e) { console.warn('[join preview] the invite could not be checked', e.message); refusal = 'This invite could not be checked: ' + e.message; }
+    var line = modal.querySelector('#joinPreviewRefusal');
+    line.textContent = refusal;
+    line.hidden = !refusal;
+    confirm.disabled = !!refusal;
+    if (refusal && !modal.isConnected) window.ui.showToast(refusal, 6000, 'error');
+    return !refusal;
+  };
+  allowed();
+  confirm.addEventListener('click', async function() {
+    if (!(await allowed())) return;
+    modal.remove();
+    await onConfirm();
+    if (code) invites.noteUse(serverId, code);
+  });
   modal.querySelector('#joinPreviewCancel').addEventListener('click', function() { modal.remove(); });
   modal.addEventListener('click', function(e) { if (e.target === modal) modal.remove(); });
 };
@@ -104,7 +126,7 @@ serverManager.showCreateOrJoinModal = function() {
     var id = serverManager.inviteServerId(idEl.value);
     if (!id) { _invalidInput(idEl); return; }
     modal.remove();
-    serverManager.showJoinPreview(id, function() { return serverManager.join(id); });
+    serverManager.showJoinPreview(id, function() { return serverManager.join(id); }, null, window.__zellous.helpers.invites.param(idEl.value));
   });
   modal.querySelector('#cancelCreateOrJoin').addEventListener('click', function() { modal.remove(); });
   modal.addEventListener('click', function(e) { if (e.target === modal) modal.remove(); });

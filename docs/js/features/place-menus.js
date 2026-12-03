@@ -1,4 +1,5 @@
 import { reportFailure } from '../failure.js';
+import { copyInvite, inviteUrl, showInvites } from './invites.js';
 import { MUTE_SPANS, mutedUntil, mutedLabel, setChannelMutes, channelMuteLabel } from './server-mute.js';
 import { channelLink } from './message-link.js';
 import { NOTIFY_LEVELS, scopeLevel, setScopeLevels, serverScope, categoryScope, channelScope } from './notify-levels.js';
@@ -10,7 +11,7 @@ const copy = (text, said) => run('Could not copy', async () => { await navigator
 const confirmThen = (what, options, fn) => run(what, async () => { if (await window.ui.confirm({ danger: true, ...options })) await fn(); });
 const tidy = (items) => items.filter(Boolean).filter((it, i, all) => !it.separator || (i > 0 && i < all.length - 1 && !all[i - 1].separator));
 const show = (items, x, y, title) => window.__zellous.overlays.contextMenu.show(tidy(items), x, y, title);
-const inviteLink = (serverId) => location.origin + location.pathname + '?room=' + encodeURIComponent(serverId);
+const inviteLink = (serverId) => inviteUrl(serverId);
 const openSettings = (tab) => () => { window.state.gamePrefTab = tab; window.state.gamePrefOpen = true; };
 const notificationSettings = (scopes) => ({ label: 'Notification settings', items: [
   ...(scopes.length ? NOTIFY_LEVELS.map(([level, label]) => ({ label, checked: () => scopes.every((s) => scopeLevel(s) === level), keepOpen: true, onSelect: run('Could not save it', async () => { setScopeLevels(scopes, level); window.nostrUnread.muteChanged(); }) })) : []),
@@ -40,7 +41,8 @@ export function showServerMenu(serverId, x, y) {
     muted && noteOf(mutedLabel(serverId)),
     notificationSettings([serverScope(serverId)]),
     { separator: true },
-    { label: 'Copy invite link', onSelect: copy(inviteLink(serverId), 'Invite link copied') },
+    { label: 'Copy invite link', onSelect: () => copyInvite(serverId) },
+    !isPublic && { label: 'Invites', onSelect: () => showInvites(serverId) },
     !isPublic && state.currentServerId === serverId && { label: 'Edit my server profile', onSelect: openSettings('profiles') },
     manages(serverId) && state.currentServerId === serverId && { label: 'Create channel', onSelect: () => window.channelManager.showCreateModal(null, null) },
     manages(serverId) && state.currentServerId === serverId && { label: 'Create category', onSelect: () => window.channelManager.showCreateCategoryModal() },
@@ -70,7 +72,7 @@ export function showChannelMenu(channelId, x, y) {
     state.voiceConnected && state.voiceChannelName === channel.name && { label: 'Leave voice channel', onSelect: run('Could not leave', async () => { await window.nostrVoice.disconnect(); }) },
     { separator: true },
     serverId && { label: 'Copy link', onSelect: copy(channelLink({ serverId, channelId }), 'Link copied') },
-    serverId && { label: 'Create invite', onSelect: copy(inviteLink(serverId), 'Invite link copied') },
+    serverId && { label: 'Create invite', onSelect: () => copyInvite(serverId) },
     { label: 'Channel settings', onSelect: () => manager.showSettingsModal(channelId) },
     canChange && { label: 'Rename', onSelect: () => manager.showRenameModal(channelId, channel.name) },
     canChange && { separator: true },
@@ -92,7 +94,7 @@ export function showCategoryMenu(categoryId, x, y, group) {
     ids.length && muteItems('category', muted, '', (span) => { setChannelMutes(ids, span); window.nostrUnread.muteChanged(); }),
     state.currentServerId && notificationSettings(group ? ids.map((id) => channelScope(state.currentServerId, id)) : [categoryScope(state.currentServerId, categoryId)]),
     state.currentServerId && { label: 'Copy link', onSelect: copy(ids.length ? channelLink({ serverId: state.currentServerId, channelId: ids[0] }) : inviteLink(state.currentServerId), 'Link copied') },
-    state.currentServerId && { label: 'Create invite', onSelect: copy(inviteLink(state.currentServerId), 'Invite link copied') },
+    state.currentServerId && { label: 'Create invite', onSelect: () => copyInvite(state.currentServerId) },
     canChange && { separator: true },
     canChange && { label: 'Create channel', onSelect: () => manager.showCreateModal(group ? group.createType : null, group ? undefined : categoryId) },
     canChange && !group && { label: 'Rename category', onSelect: () => manager.showRenameCategoryModal(categoryId, category.name) },

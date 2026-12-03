@@ -1,4 +1,8 @@
+import { inviteParam, inviteRefusal, noteInviteUse } from '../features/invites.js';
+
 export function installMembership(ww) {
+  window.__zellous = window.__zellous || {};
+  window.__zellous.helpers = Object.assign(window.__zellous.helpers || {}, { invites: { param: inviteParam, refusal: inviteRefusal, noteUse: noteInviteUse } });
   const m = ww.membership;
   const chat = ww.chat;
   const announceWhenReady = async (serverId) => {

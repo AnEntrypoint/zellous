@@ -22,6 +22,7 @@ const run = async (dir, only = null) => {
   const role = (who, id, body, at) => sign(who, dtag('role', server, id), body, { at });
   const member = (who, target, roles, at) => sign(who, dtag('member', server, pk(target)), { roles }, { at });
   const override = (who, channel, target, body, at) => sign(who, dtag('override', server, channel, target), body, { at });
+  const invited = (who, kind, ref, body = {}, at = T - 100) => NT.finalizeEvent({ kind: 30078, created_at: at, tags: [['d', dtag(kind, server, ref)], ['t', 'zellous-invite:' + server]], content: JSON.stringify(body) }, keys[who].sk);
   const mod = (who, ns, target, body = {}, at, channel = null) => sign(who, channel ? dtag(ns, server, channel, pk(target)) : dtag(ns, server, pk(target)), body, { at });
   const state = (events) => P.resolve({ events, server, now: NOW, verify });
   const ask = (s, who, permission, extra = {}) => P.decide({ state: s, subject: pk(who), permission, now: NOW, ...extra });
@@ -110,10 +111,21 @@ const run = async (dir, only = null) => {
     const since = (who, channel, permission = 'send') => P.deniedSince({ state: s, subject: pk(who), permission, channel });
     check('since an override denial is dated by its override, so earlier messages stay', since('member', 'news') === T - 300 && since('mod', 'news') === null && since('owner', 'news') === null && since('member', 'general') === null && since('member', 'news', 'react') === null);
   }
+  {
+    const { judgeInvite } = await import(pathToFileURL(dir + '/src/invites.js').href);
+    const ref = pk('member') + '.0123456789abcdef';
+    const judge = (events, { by = 'other', policy = base() } = {}) => judgeInvite({ state: state(policy), server, param: ref, events, joiner: pk(by), now: NOW }).reason;
+    const made = (body = {}) => invited('member', 'invite', ref, body, T - 500);
+    check('pol-invite a made invite works and an unknown one does not', judge([made()]) === 'ok' && judge([]) === 'not-found' && judge([invited('stranger', 'invite', ref)]) === 'not-found');
+    check('pol-invite its maker or an admin revokes it, nobody else', judge([made(), invited('member', 'invite-revoke', ref)]) === 'revoked' && judge([made(), invited('admin', 'invite-revoke', ref)]) === 'revoked' && judge([made(), invited('stranger', 'invite-revoke', ref)]) === 'ok' && judge([made(), invited('mod', 'invite-revoke', ref)]) === 'ok');
+    check('pol-invite a banned maker leaves a dead invite', judge([made()], { policy: [...base(), mod('admin', 'ban', 'member', {}, T - 50)] }) === 'inviter-lost-permission');
+    check('pol-invite expiry and use limit', judge([made({ expires: T - 1 })]) === 'expired' && judge([made({ maxUses: 1 }), invited('stranger', 'invite-use', ref, {}, T - 20)]) === 'used-up' && judge([made({ maxUses: 1 }), invited('other', 'invite-use', ref, {}, T - 20)]) === 'ok' && judge([made({ maxUses: 1 }), invited('stranger', 'invite-use', ref, {}, T - 30), invited('other', 'invite-use', ref, {}, T - 20)]) === 'used-up');
+  }
   return failures;
 };
 
 const MUTANTS = [
+  ['pol-invite', 'src/invites.js', "(e.pubkey === ref.author || may(e.pubkey, 'manage-server'))", 'true'],
   ['pol-order', 'src/policy/resolve.js', 'if (p > rank || (p === rank && candidate < author))', 'if (author === null)'],
   ['pol-escalate', 'src/policy/resolve.js', 'if (rankOf(was) >= rank || rankOf(wanted) >= rank) continue;', ''],
   ['pol-owner', 'src/policy/resolve.js', 'positionOf(state, author) <= positionOf(state, target)', 'false', 'if (!HEX64.test(target) || target === state.owner) continue;', 'if (!HEX64.test(target)) continue;'],

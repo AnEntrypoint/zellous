@@ -26,6 +26,7 @@ add('demoted', 'demoted');
 add('subs-cap', 'subs-cap');
 add('voice-perms', 'voice-perms');
 add('chat-perms', 'chat-perms');
+add('invites', 'invites');
 add('page-share', 'page-share');
 add('page-share-red', 'page-share', ['--red']);
 for (const mode of ['room3', 'video3', 'failover:close:3', 'failover:crash:3', 'failover:offline:3', 'failover:close:4', 'latejoin:close:3', 'latejoin:crash:3', 'rejoin:close:3', 'rejoin:crash:3', 'scale', 'clip', 'sbui', 'sbplus', 'sbsilence', 'sbblob', 'sbauth', 'sbmobile', 'radioui']) add('voice-' + mode.replace(/:/g, '-'), 'voice-room', [mode]);

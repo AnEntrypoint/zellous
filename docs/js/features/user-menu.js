@@ -1,4 +1,5 @@
 import { reportFailure } from '../failure.js';
+import { mintInvite } from './invites.js';
 import { trait } from '../modules/registry.js';
 import { showNicknameDialog } from './nickname-dialog.js';
 import { GUEST_MODERATION_NOTE } from './bridge-limits.js';
@@ -51,9 +52,8 @@ const inviteItems = (id, deps) => {
   return servers.map((s) => ({
     label: s.name || s.id.slice(0, 8),
     onSelect: run('Could not send the invite', async () => {
-      const link = location.origin + location.pathname + '?room=' + encodeURIComponent(s.id);
       if (!await window.ui.confirm({ title: 'Send an invite to ' + deps.nameOf(id) + '?', message: 'They get a direct message with a link to ' + (s.name || 'this server') + '.', confirmLabel: 'Send invite' })) return;
-      await window.dm.send(id, 'Join me on ' + (s.name || 'Zellous') + ': ' + link);
+      await window.dm.send(id, 'Join me on ' + (s.name || 'Zellous') + ': ' + await mintInvite(s.id));
       toast('Invite sent');
     }),
   }));

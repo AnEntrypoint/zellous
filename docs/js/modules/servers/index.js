@@ -1,4 +1,5 @@
 import { registerModule } from '../registry.js';
+import { mintInvite } from '../../features/invites.js';
 
 registerModule({
   id: 'servers', kind: 'service',
@@ -61,7 +62,7 @@ registerModule({
           const sv = (state.servers || []).find((x) => x && x.id === state.currentServerId);
           if (!sv) return;
           if (S.mobileMenuOpen) S.mobileMenuOpen.value = false;
-          const link = location.origin + location.pathname + '?room=' + encodeURIComponent(sv.id);
+          const link = await mintInvite(sv.id);
           const copied = await navigator.clipboard.writeText(link).then(() => true, () => false);
           const post = ctx.membership ? { label: 'Post invite card here', onClick: () => call(() => ctx.membership.invite(sv.id, sv.name, sv.iconColor), 'Post invite') } : undefined;
           window.ui.showToast(copied ? 'Invite link copied' : 'Copy this invite link', 12000, copied ? null : 'error', copied ? 'Send it to anyone you want in ' + sv.name + '.' : link, post);
