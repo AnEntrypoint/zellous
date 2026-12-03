@@ -42,7 +42,7 @@ channelManager.showSettingsModal = function(channelId) {
       voiceSection +
       (window.serverRoles.isOwner(state.currentServerId) && !ch.bridged
         ? '<div class="modal-field"><label class="modal-label"><input type="checkbox" id="csRestricted"' + (ch.restricted ? ' checked' : '') + '> Restricted channel</label>' +
-          '<div class="modal-hint">Zellous lists it only for you and admins, and the bridge does not carry it. This is not secrecy: its name, topic and messages stay readable on the relays.</div></div>'
+          '<div class="modal-hint">Zellous lists it only for you and admins, and the bridge does not carry it. <b>Restricted is not secrecy.</b> Anyone who reads your relays can still see this channel’s name, topic and messages. Private channels with encrypted messages are not built yet.</div></div>'
         : '') +
       (isOwner
         ? '<div class="modal-actions"><button type="button" class="modal-btn secondary" id="csCancel">Cancel</button><button type="button" class="modal-btn" id="csSave">Save</button></div>'
