@@ -1,0 +1,103 @@
+import { reportFailure } from '../failure.js';
+
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+const short = (pubkey) => { const npub = window.NostrTools.nip19.npubEncode(pubkey); return npub.slice(0, 12) + '…' + npub.slice(-6); };
+const nameOf = (pubkey) => {
+  const name = String(window.chat.resolveProfile(pubkey) || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').slice(0, 40);
+  return name ? name + ' (' + short(pubkey) + ')' : short(pubkey);
+};
+
+export const mayReadQueue = (serverId) => {
+  const ww = window.__zellous && window.__zellous.wireweave;
+  return !!ww && !!ww.auth.pubkey && (window.serverRoles.isAdmin(serverId) || ww.roles.policy.decide(serverId, ww.auth.pubkey, 'manage-messages').allow);
+};
+
+export function showReportQueue(serverId) {
+  document.getElementById('reportQueueModal')?.remove();
+  const ww = window.__zellous.wireweave;
+  const reports = window.__zellous.reports;
+  const list = el('div', { id: 'reportQueueList', className: 'modal-field' });
+  const close = el('button', { type: 'button', className: 'modal-btn secondary', textContent: 'Close' });
+  const modal = el('div', { id: 'reportQueueModal', className: 'modal-overlay open' },
+    el('div', { className: 'modal-box modal-box-520' },
+      el('div', { className: 'modal-title', textContent: 'Report queue' }),
+      el('div', { className: 'modal-hint', textContent: 'Reports from members and flags from the bridge. Dismissing keeps the message; a newer report brings it back. Anyone can read reports on the relays.' }),
+      list,
+      el('div', { className: 'modal-actions' }, close)));
+  document.body.appendChild(modal);
+  window.ui.dialog.attach(modal);
+
+  const events = new Map();
+  const targets = new Map();
+  const wanted = new Set();
+  const suffix = serverId.slice(0, 24);
+  let timer = null;
+  const mayResolve = (pubkey) => window.serverRoles.getRole(serverId, pubkey) === 'owner' || window.serverRoles.getRole(serverId, pubkey) === 'admin' || ww.roles.policy.decide(serverId, pubkey, 'manage-messages').allow;
+  const isFlagger = (pubkey) => window.serverRoles.bridgeKeys(serverId).includes(pubkey) && ww.roles.policy.decide(serverId, pubkey, 'bridge-flag').allow;
+  const later = () => { timer = timer || setTimeout(draw, 150); };
+  const shut = () => {
+    clearTimeout(timer);
+    ww.pool.unsubscribe('reports-' + suffix);
+    ww.pool.unsubscribe('reported-' + suffix);
+    modal.remove();
+  };
+  const publish = async (template) => {
+    const signed = await ww.auth.sign(template);
+    ww.pool.publish(signed);
+    return signed;
+  };
+  const resolve = async (item, action) => {
+    const signed = await publish(reports.resolutionFor({ serverId, target: item.target, action, upTo: item.at, now: Date.now() }));
+    events.set(signed.id, signed);
+    draw();
+  };
+  const remove = async (item) => {
+    if (window.state.chatMessages.some((m) => m.id === item.eventId)) await window.chat.deleteMessage(item.eventId);
+    else await publish({ kind: 5, created_at: Math.floor(Date.now() / 1000), tags: [['e', item.eventId]], content: 'deleted' });
+    await resolve(item, 'deleted');
+  };
+  const act = (label, fn, quiet) => {
+    const button = el('button', { type: 'button', className: quiet ? 'modal-btn secondary' : 'modal-btn', textContent: label });
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      try { await fn(); } catch (e) { reportFailure('Report queue: ' + label, e); window.ui.showToast(label + ' failed: ' + (e && e.message || 'unknown error'), 5000, 'error'); button.disabled = false; }
+    });
+    return button;
+  };
+  const row = (item) => {
+    const message = item.eventId ? targets.get(item.eventId) : null;
+    const author = message ? message.pubkey : item.pubkey;
+    const reasons = [...new Set(item.reports.map((r) => r.reason))].join(', ');
+    const from = item.reports.map((r) => (r.flag ? 'the bridge ' : '') + nameOf(r.by)).join(', ');
+    const canDelete = item.eventId && message && window.serverRoles.isAdmin(serverId);
+    const node = el('div', { className: 'modal-field' },
+      el('div', { className: 'modal-label', textContent: (item.flagged ? 'Flagged by the bridge: ' : 'Reported: ') + (item.eventId ? 'a message by ' : 'the person ') + (author ? nameOf(author) : 'someone') }),
+      ...(item.eventId ? [el('div', { className: 'modal-hint', textContent: message ? message.content.slice(0, 280) : 'The message is not on your relays.' })] : []),
+      el('div', { className: 'modal-hint', textContent: reasons + ' · ' + item.reports.length + (item.reports.length === 1 ? ' report from ' : ' reports from ') + from }),
+      ...(item.eventId && !window.serverRoles.isAdmin(serverId) ? [el('div', { className: 'modal-hint', textContent: 'Only the owner and admins can delete from here for now.' })] : []),
+      el('div', { className: 'modal-actions' }, ...(canDelete ? [act('Delete message', () => remove(item))] : []), act('Dismiss', () => resolve(item, 'dismissed'), true)));
+    node.dataset.target = item.target;
+    return node;
+  };
+  function draw() {
+    clearTimeout(timer);
+    timer = null;
+    const items = reports.queueOf({ events: [...events.values()], serverId, mayResolve, isFlagger, now: Date.now() });
+    const fresh = items.map((i) => i.eventId).filter((id) => id && !wanted.has(id));
+    if (fresh.length) {
+      for (const id of fresh) wanted.add(id);
+      ww.pool.subscribe('reported-' + suffix, [{ ids: [...wanted] }], (event) => { if (!targets.has(event.id)) { targets.set(event.id, event); later(); } });
+    }
+    list.replaceChildren(...items.map(row));
+    if (!items.length) list.textContent = 'Nothing is waiting.';
+  }
+  close.addEventListener('click', shut);
+  modal.addEventListener('click', (e) => { if (e.target === modal) shut(); });
+  new MutationObserver((_, observer) => { if (!modal.isConnected) { observer.disconnect(); shut(); } }).observe(document.body, { childList: true });
+  ww.pool.subscribe('reports-' + suffix, reports.reportFilters(serverId), (event) => { if (!events.has(event.id)) { events.set(event.id, event); later(); } });
+  draw();
+}
