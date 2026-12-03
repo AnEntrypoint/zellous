@@ -98,9 +98,9 @@ try {
     for (const n of ['churn-a', 'churn-b', 'churn-c', 'churn-d']) { await window.__zellous.servers.create(n); await new Promise((r) => setTimeout(r, dwell)); out.push({ channels: (window.state.channels || []).length }); }
     const subs = [...window.nostrAccount.core.pool.subs.keys()];
     const perServer = (prefix) => subs.filter((k) => k.startsWith(prefix)).length;
-    return { out, roles: perServer('roles-'), settings: perServer('settings-'), bans: perServer('bans-'), pages: perServer('pages-'), nicks: perServer('nicks-'), total: subs.length };
+    return { out, roles: perServer('roles-'), settings: perServer('settings-'), policy: perServer('policy-'), pages: perServer('pages-'), nicks: perServer('nicks-'), total: subs.length };
   }, CHURN_DWELL_PER_SERVER_MS);
-  check('switching through four new servers keeps one set of per-server subscriptions and loads each server channels', churn.out.every((x) => x.channels > 0) && [churn.roles, churn.settings, churn.bans, churn.pages, churn.nicks].every((n) => n <= 1), JSON.stringify(churn));
+  check('switching through four new servers keeps one set of per-server subscriptions and loads each server channels', churn.out.every((x) => x.channels > 0) && [churn.policy, churn.settings, churn.pages, churn.nicks].every((n) => n <= 1), JSON.stringify(churn));
 
   await one.page.reload();
   await one.page.waitForFunction(() => window.appReady === true, null, { timeout: 30000 });

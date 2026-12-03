@@ -81,6 +81,10 @@ export function installChat(ww) {
         ? 'Channels are still loading, try again in a moment'
         : e.detail?.reason === 'not-signed-in'
           ? 'Still signing in, try again in a moment'
+        : e.detail?.reason === 'muted'
+          ? 'You are muted in this channel'
+        : e.detail?.reason === 'missing-permission'
+          ? 'You do not have permission to send in this channel'
         : 'You cannot send messages in this server';
     if (window.ui?.showToast) ui.showToast(msg, 3000, 'error');
   });
