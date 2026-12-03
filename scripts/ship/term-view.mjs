@@ -14,6 +14,9 @@ if (process.argv.includes('--red')) {
   const raw = mutated(wireweaveDir, [['src/terminal-guest.js', 'filter: createTerminalFilter()', 'filter: (bytes) => bytes']]);
   results.push(redRun(process.argv[1], { name: 'without the output filter, escape sequences reach the widget', env: { WIREWEAVE_DIR: raw }, expect: 'term-escape' }));
   rmSync(raw, { recursive: true, force: true });
+  const nagging = mutated(wireweaveDir, [['src/capabilities/ask.js', 'if (held.shown.size >= limit)', 'if (false)']]);
+  results.push(redRun(process.argv[1], { name: 'without the limit, a viewer can ask again and again', env: { WIREWEAVE_DIR: nagging }, expect: 'term-nag' }));
+  rmSync(nagging, { recursive: true, force: true });
   console.log(results.every(Boolean) ? 'TERM_VIEW_RED_OK' : 'TERM_VIEW_RED_FAIL');
   process.exit(results.every(Boolean) ? 0 : 1);
 }
@@ -58,6 +61,13 @@ try {
   check('the viewer sees new output', await eventually(async () => /live-43/.test(await screen())), (await screen()).slice(-200));
   check('the panel names the sharer and who is watching', /shared by /.test(await panelText()) && /Watching:\s*you/.test((await panelText()).replace(/\n/g, ' ')), (await panelText()).replace(/\n/g, ' | ').slice(0, 300));
 
+  at = 'watchers';
+  await owner.getByRole('button', { name: 'Who is watching your terminal' }).click();
+  const mine = owner.locator('.ds-g3-termpanel');
+  const mineText = () => mine.innerText().then((t) => t.replace(/\n/g, ' ')).catch(() => '');
+  check('term-watchers the sharer sees inside Zellous who is watching', await eventually(async () => (await mine.getAttribute('data-state')) === 'live' && (await mine.locator('[data-viewer="' + guestKey + '"]').count()) === 1, 45000) && /Your terminal/.test(await mineText()), (await mineText()).slice(0, 250));
+  await mine.locator('button[aria-label="leave the remote screen"]').click();
+
   at = 'escape';
   const title = await guest.title();
   host.type("printf '\\033]0;HIJACKED\\007\\033]52;c;c3RvbGVu\\007\\033]8;;https://evil.example\\033\\\\bank.example\\033]8;;\\033\\\\ done-%s\\n' $((11*11))\r");
@@ -99,13 +109,12 @@ try {
 
   at = 'input';
   if (!process.env.TERM_VIEW_FORCE_ROLE) {
-    await owner.getByRole('button', { name: /^Who may watch the terminal/ }).click();
-    await owner.locator('#accessPerson').fill(NT.nip19.npubEncode(guestKey));
-    await owner.locator('#accessType').check();
+    await panel.getByRole('button', { name: 'Ask to type' }).click();
+    check('the viewer asks to type and is told the sharer decides', await eventually(async () => /Asked\. The sharer decides/.test(await panelText())), (await panelText()).replace(/\n/g, ' | ').slice(0, 250));
+    const asks = owner.locator('.ds-g3-termask');
+    check('the request reaches the sharer in the channel', await eventually(async () => (await asks.count()) === 1 && (await asks.getAttribute('data-asker')) === guestKey), await barText(owner));
     await wait(1100);
-    await owner.locator('#accessGive').click();
-    await eventually(async () => /Given/.test(await owner.locator('#accessStatus').innerText()));
-    await owner.locator('#terminalAccessModal button', { hasText: 'Close' }).click();
+    await asks.getByRole('button', { name: /^Let .* type$/ }).click();
     check('typing waits for the sharer at the host terminal', await eventually(async () => /waiting for the sharer to confirm/.test(await panelText()), 30000) && /asks to type/.test(host.text), (await panelText()).replace(/\n/g, ' | ').slice(0, 250) + ' host: ' + host.text.slice(-200));
     host.type('\x1d');
     await wait(500);
@@ -121,6 +130,24 @@ try {
     host.type("printf '\\033[6n'; read -rs -t 6 -d R r; echo \"asked-$((3+4)) len=${#r}\"\r");
     await eventually(() => /asked-7 len=\d+/.test(host.text), 20000);
     check('term-escape-query a status query from the host is not answered by a typing viewer', /asked-7 len=0/.test(host.text), (host.text.match(/asked-7 len=\d+/) || [host.text.slice(-120)])[0]);
+
+    at = 'read only';
+    await owner.getByRole('button', { name: 'Who is watching your terminal' }).click();
+    await mine.locator('[data-viewer="' + guestKey + '"]').getByRole('button', { name: /read only$/ }).click({ timeout: 45000 });
+    check('the sharer makes a typist read only from inside Zellous', await eventually(async () => /Read only/.test(await panelText())), (await panelText()).replace(/\n/g, ' | ').slice(0, 250));
+    await mine.locator('button[aria-label="leave the remote screen"]').click();
+
+    at = 'nag';
+    const asking = { session: JSON.parse(delegation.content).session, owner: delegation.pubkey, exp: JSON.parse(delegation.content).exp };
+    let prompts = 1;
+    let most = 0;
+    for (let i = 0; i < 6; i++) {
+      await guest.evaluate(async (d) => { const ww = window.__zellous.wireweave; ww.pool.publish(await ww.auth.sign(window.__zellous.capabilities.askFor({ delegation: d, now: Date.now() }))); }, asking);
+      await wait(2600);
+      most = Math.max(most, await asks.count());
+      if ((await asks.count()) > 0) { prompts++; await asks.first().getByRole('button', { name: /^Ignore the request/ }).click(); await wait(600); }
+    }
+    check('term-nag repeated requests reach the sharer one at a time and no more than three in an hour', most === 1 && prompts === 3, 'shown=' + prompts + ' at once=' + most);
 
     at = 'revoke';
     await owner.getByRole('button', { name: /^Who may watch the terminal/ }).click();

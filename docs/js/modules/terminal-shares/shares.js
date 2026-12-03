@@ -51,7 +51,7 @@ export function createShareWatch({ ww, caps, verify, changed }) {
       for (const { delegation } of live) {
         const access = 'term-access-' + delegation.session.slice(0, 32);
         wanted.add(access);
-        listen(access, caps.filters({ events: all, delegation, now, verify }));
+        listen(access, [...caps.filters({ events: all, delegation, now, verify }), ...caps.askFilters({ delegation })]);
       }
       drop(wanted);
       return live;
@@ -72,7 +72,7 @@ export const standingGrants = ({ events, delegation, verify, now }) => {
   return [...newest.values()].flatMap((event) => {
     try {
       const content = JSON.parse(event.content);
-      if (content.revoked || !(content.exp * 1000 > now) || (event.pubkey !== delegation.owner && !delegation.admins.includes(event.pubkey))) return [];
+      if (content.revoked || content.target?.user === delegation.owner || !(content.exp * 1000 > now) || (event.pubkey !== delegation.owner && !delegation.admins.includes(event.pubkey))) return [];
       return [{ author: event.pubkey, grantee: (event.tags.find((t) => t[0] === 'd') || [])[1].slice(head.length), scope: content.scope, target: content.target }];
     } catch { return []; }
   });

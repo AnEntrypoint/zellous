@@ -22,6 +22,9 @@ registerModule({
     let current = null;
     let queued = null;
     let watch = null;
+    let book = null;
+    const asked = new Map();
+    const told = new Set();
 
     const caps = () => window.__zellous.capabilities;
     const verify = cachedVerify((event) => window.NostrTools.verifyEvent(event));
@@ -43,6 +46,17 @@ registerModule({
       return signed;
     };
 
+    const asksFor = (delegation, state) => {
+      book = book || caps().createAskBook();
+      const now = Date.now();
+      const may = (subject, scope) => caps().decide({ events: watch.events(), delegation, subject, scope, parents: state.parents, now, verify }).allow;
+      const waiting = caps().readAsks({ events: watch.events(), delegation, now, verify }).filter((ask) => may(ask.subject, null) && !may(ask.subject, 'input'));
+      return book.pending(delegation.session, waiting, now).map((ask) => {
+        if (!told.has(ask.id)) { told.add(ask.id); window.ui.showToast(nameOf(ask.subject) + ' asks to type into your terminal', 6000); }
+        return { subject: ask.subject, id: ask.id, name: nameOf(ask.subject) };
+      });
+    };
+
     const rows = () => {
       const server = serverId();
       const channel = ctx.state.currentChannel;
@@ -53,7 +67,7 @@ registerModule({
         .map(({ delegation }) => {
           const mine = delegation.owner === ww.auth.pubkey;
           const access = mine ? null : caps().decide({ events: watch.events(), delegation, subject: ww.auth.pubkey, parents: state.parents, now: Date.now(), verify });
-          return { session: delegation.session, sharer: nameOf(delegation.owner), label: clean(delegation.label) || 'a program', mine, access: access && access.allow ? access.scope : null, canGrant: canGrant(delegation), canEnd: mine || isStaff(server) };
+          return { session: delegation.session, sharer: nameOf(delegation.owner), label: clean(delegation.label) || 'a program', mine, access: access && access.allow ? access.scope : null, canGrant: canGrant(delegation), canEnd: mine || isStaff(server), asks: mine && delegation.scopes.includes('input') ? asksFor(delegation, state) : [] };
         });
     };
 
@@ -76,15 +90,18 @@ registerModule({
       const view = guest.view;
       const scope = view ? view.you.scope : 'view';
       const left = view && view.you.until ? Math.max(0, Math.round(view.you.until - Date.now() / 1000)) : 0;
+      const mine = delegation.owner === ww.auth.pubkey;
+      if ((asked.get(delegation.session) || 0) <= Date.now() || scope === 'input') asked.delete(delegation.session);
       const sandbox = view && view.sandbox;
       const next = {
-        session: delegation.session, sharer: nameOf(delegation.owner), label: clean(delegation.label) || 'a program',
+        session: delegation.session, sharer: nameOf(delegation.owner), label: clean(delegation.label) || 'a program', mine,
+        mayAsk: !mine && scope === 'view' && delegation.scopes.includes('input'), asked: asked.has(delegation.session),
         state: guest.state === 'idle' ? 'signing' : guest.state, reason: guest.reason, scope,
         readOnly: scope === 'input' && !guest.canType,
         left: left > 90 ? Math.round(left / 60) + ' minutes' : left ? 'under two minutes' : '',
         note: view && view.reason ? view.reason : '',
         danger: scope === 'input' && sandbox && sandbox.shell && !sandbox.active ? 'This shell is not sandboxed: what you type runs as the sharer on their machine.' : '',
-        watchers: view ? view.watchers.map((w) => ({ pubkey: w.pubkey, scope: w.scope, name: w.pubkey === ww.auth.pubkey ? 'you' : nameOf(w.pubkey), removable: canGrant(delegation) && w.pubkey !== ww.auth.pubkey })) : [],
+        watchers: view ? view.watchers.map((w) => ({ pubkey: w.pubkey, scope: w.scope, name: w.pubkey === ww.auth.pubkey ? 'you' : nameOf(w.pubkey), removable: canGrant(delegation) && w.pubkey !== ww.auth.pubkey, demotable: mine && w.scope === 'input' && w.pubkey !== ww.auth.pubkey })) : [],
       };
       if (JSON.stringify(next) !== JSON.stringify(viewer.value)) viewer.value = next;
       if (current.screen) current.screen.allow();
@@ -94,6 +111,7 @@ registerModule({
       if (!current) return;
       const gone = current;
       current = null;
+      renewals.delete(gone.delegation.session + ' ' + gone.delegation.owner);
       gone.guest.leave();
       if (gone.screen) gone.screen.dispose();
       paint();
@@ -104,6 +122,7 @@ registerModule({
       if (!share) throw new Error('That share has ended');
       leave();
       const { delegation } = share;
+      if (delegation.owner === ww.auth.pubkey) await give(delegation, { user: ww.auth.pubkey }, 'view');
       const guest = window.__zellous.terminalGuest({ delegation, nostrTools: window.NostrTools, xstate: ctx.xstate, fsm: ww.fsm, sign: (template) => ww.auth.sign(template) });
       const entry = { guest, delegation, buffer: [], held: 0, size: null, screen: null, node: null };
       current = entry;
@@ -173,6 +192,25 @@ registerModule({
       }
     };
 
+    const ask = async (session) => {
+      const share = find(session);
+      if (!share) throw new Error('That share has ended');
+      if ((asked.get(session) || 0) > Date.now()) return;
+      const template = caps().askFor({ delegation: share.delegation, now: Date.now() });
+      asked.set(session, Number(template.tags.find((t) => t[0] === 'expiration')[1]) * 1000);
+      try { await publish(template); } catch (e) { asked.delete(session); throw e; }
+      paint();
+    };
+
+    const answer = async (session, subject, id, what) => {
+      const share = find(session);
+      if (!share || !book) return;
+      if (what === 'allow') await give(share.delegation, { user: subject }, 'input');
+      if (what === 'mute') book.mute(session, subject);
+      else book.answer(session, subject, id);
+      refresh();
+    };
+
     const access = (session) => {
       const share = find(session);
       if (!share) throw new Error('That share has ended');
@@ -203,6 +241,9 @@ registerModule({
         terminalLeave: () => leave(),
         terminalAccess: (session) => ctx.guard(() => access(session)),
         terminalEnd: (session) => ctx.guard(() => end(session)),
+        terminalAsk: (session) => ctx.guard(() => ask(session)),
+        terminalAnswer: (session, subject, id, what) => ctx.guard(() => answer(session, subject, id, what)),
+        terminalReadOnly: (session, pubkey) => ctx.guard(() => { const share = find(session); return share && give(share.delegation, { user: pubkey }, 'view'); }),
         terminalRemove: (session, pubkey) => ctx.guard(() => { const share = find(session); return share && revoke(share.delegation, { user: pubkey }, pubkey); }),
       },
     };

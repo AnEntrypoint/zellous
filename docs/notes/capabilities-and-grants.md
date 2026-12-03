@@ -64,6 +64,7 @@ Kind 30078, d tags in the `zellous-` namespace, and always the single letter tag
 | Delegation content | the answer's `host,dht,session,cap,port` unchanged, plus `server,channel,scopes,admins,relays,label,pair,exp,revoked` |
 | WebRTC | the host session key is also the signalling key; the room is `roomForHost(host)` |
 | Frames | `CHALLENGE 9` host to guest `{nonce,session}`; `AUTH 5` guest to host `{delegation,answer}` within 5 s of connecting, so the guest delegation is signed before connecting; `WATCHERS 8`; `FORWARD 10` |
+| Ask to type | kind 30078 by the viewer's identity, tags `d` (`zellous-ask:<session>`), `t` `zellous-ask`, `r` session, `p` sharer, `expiration`; content `{exp}` at most 5 minutes ahead. The sharer's client shows it only for a person who may view and may not yet type, one per person, at most 3 per person per share per hour, with mute; allowing publishes the input grant and the host still prompts. wireweave `capabilities/ask.js` |
 | Audit content | kind 4400, `{"zellous":"audit","v":1,"to":{"<reader>":"<NIP-44 ciphertext>"}}`; plaintext `{zellous,v,type,at,...}`; readers include the built-in admin role (it holds view-audit) |
 
 Forwarding message encoding is the host's and is recorded in [web forwarding](web-forwarding.md).
