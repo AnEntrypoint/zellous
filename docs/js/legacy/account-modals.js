@@ -40,6 +40,10 @@ channelManager.showSettingsModal = function(channelId) {
       '<div class="modal-field"><label class="modal-label">Topic</label>' +
         '<input type="text" class="modal-input" id="csTopic" value="' + escHtml(topicNow) + '" maxlength="200" placeholder="What is this channel about?"' + (isOwner ? '' : ' disabled') + '></div>' +
       voiceSection +
+      (window.serverRoles.isOwner(state.currentServerId) && !ch.bridged
+        ? '<div class="modal-field"><label class="modal-label"><input type="checkbox" id="csRestricted"' + (ch.restricted ? ' checked' : '') + '> Restricted channel</label>' +
+          '<div class="modal-hint">Zellous lists it only for you and admins, and the bridge does not carry it. This is not secrecy: its name, topic and messages stay readable on the relays.</div></div>'
+        : '') +
       (isOwner
         ? '<div class="modal-actions"><button type="button" class="modal-btn secondary" id="csCancel">Cancel</button><button type="button" class="modal-btn" id="csSave">Save</button></div>'
         : '<button type="button" class="modal-btn secondary" id="csCancel">Close</button>') +
@@ -54,6 +58,8 @@ channelManager.showSettingsModal = function(channelId) {
       var newTopic = (modal.querySelector('#csTopic').value || '').trim();
       if (newName && newName !== ch.name) patch.name = newName;
       if (newTopic !== topicNow) patch.topic = newTopic;
+      var restrictedEl = modal.querySelector('#csRestricted');
+      if (restrictedEl && restrictedEl.checked !== !!ch.restricted) patch.restricted = restrictedEl.checked;
       if (window.zModules.trait(ch.type, 'voice')) {
         var modeEl = modal.querySelector('input[name="csMode"]:checked');
         if (modeEl && modeEl.value !== modeNow) patch.voiceMode = modeEl.value;
