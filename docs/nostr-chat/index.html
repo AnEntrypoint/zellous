@@ -381,17 +381,18 @@ async function initNostr() {
 
   nostrNet.connect();
 
-  if (!auth.init()) {
+  const newKey = !auth.init();
+  if (newKey) {
     auth.generateKey();
     auth._afterLogin();
-    window.ui?.showFirstRun?.();
+    if (!roomParam) window.ui?.showFirstRun?.();
   }
 
   auth.bindUI();
 
   serverManager.init();
   if (roomParam) {
-    serverManager.showJoinPreview(roomParam, () => serverManager.join(roomParam));
+    serverManager.showJoinPreview(roomParam, () => serverManager.join(roomParam), newKey ? () => window.ui?.showFirstRun?.(true) : null);
   }
   if (new URLSearchParams(location.search).get('create') === 'server' && window.serverManager?.showCreateModal) {
     serverManager.showCreateModal();

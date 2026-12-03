@@ -30,7 +30,7 @@ serverManager.inviteServerId = function(text) {
   try { return new URL(raw).searchParams.get('room') || raw; } catch (e) { return raw; }
 };
 
-serverManager.showJoinPreview = function(serverId, onConfirm) {
+serverManager.showJoinPreview = function(serverId, onConfirm, afterClose) {
   document.getElementById('serverJoinPreviewModal')?.remove();
   var srv = (state.servers || []).find(function(s) { return s.id === serverId; });
   var name = srv ? srv.name : serverId.slice(0, 16) + '...';
@@ -44,6 +44,7 @@ serverManager.showJoinPreview = function(serverId, onConfirm) {
     '</div>';
   document.body.appendChild(modal);
   ui.dialog.attach(modal, { focus: '#joinPreviewConfirm' });
+  if (afterClose) { var dismiss = modal.remove; modal.remove = function() { dismiss(); afterClose(); }; }
   var parts = serverId.split(':');
   if (parts.length >= 2) {
     var sub = 'preview-' + (++joinPreviewSeq) + '-' + serverId;

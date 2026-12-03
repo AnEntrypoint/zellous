@@ -26,8 +26,10 @@ const joinRoom = async (p, invite, phone) => {
   await p.bringToFront();
   await p.goto(APP + '&room=' + encodeURIComponent(invite));
   await ready(p);
-  await p.locator('#frSkip').click({ timeout: 4000 }).catch(() => {});
-  await p.locator('#joinPreviewConfirm').click({ timeout: 20000 });
+  await p.locator('#joinPreviewConfirm').waitFor({ timeout: 20000 });
+  if (await p.locator('#firstRun').count()) throw new Error('the welcome is stacked on the join dialog');
+  await p.locator('#joinPreviewConfirm').click();
+  await p.locator('#frSkip').click({ timeout: 8000 });
   await p.waitForFunction(() => (window.state.channels || []).some((c) => c.name === 'lounge'), null, { timeout: 20000 });
   await wait(1000);
   const skip = p.getByRole('button', { name: 'Skip setup' }).first();
