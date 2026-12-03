@@ -10,6 +10,11 @@ export function installServers(ww) {
     if (e.detail.wasListed && window.ui?.showToast) ui.showToast('"' + e.detail.name + '" was deleted by its owner', 4500, 'error');
     if (!state.currentServerId && state.servers.length && !state.homeMode) await window.serverManager.switchTo(state.servers[0].id);
   });
+  srv.addEventListener('kicked', async (e) => {
+    if (window.ui?.showToast) ui.showToast('A moderator removed you from "' + e.detail.name + '". You can rejoin with an invite link.', 8000, 'error');
+    const next = state.servers.find((x) => x.id === ZELLOUS_PUBLIC_SERVER_ID) || state.servers[0];
+    if (!state.currentServerId && next && !state.homeMode) await window.serverManager.switchTo(next.id);
+  });
   srv.addEventListener('switched', (e) => { state.currentServerId = e.detail.serverId; if (window.nostrSelfRoles) window.nostrSelfRoles.subscribe(e.detail.serverId); state.chatMessages = []; state.channelPins = []; state.channels = []; state.categories = []; if (window.ui) ui.render.all(); });
   window.serverManager = {
     loadServers: () => srv.load(),

@@ -1,5 +1,6 @@
 import { reportFailure } from '../failure.js';
 import { trait } from '../modules/registry.js';
+import { showNicknameDialog } from './nickname-dialog.js';
 
 const PUBKEY = /^[0-9a-f]{64}$/;
 const MINUTE = 1;
@@ -7,6 +8,9 @@ const TIMEOUTS = [['10 minutes', 10 * MINUTE], ['1 hour', 60], ['1 day', 1440], 
 const ROLES = [['admin', 'Admin'], ['moderator', 'Moderator'], ['member', 'Member']];
 const GUEST_NOTE = 'Discord people reach this room mixed into one bridge connection, so they cannot be muted or turned down one by one.';
 const ENFORCED = 'Zellous apps enforce this. Relays do not block anyone.';
+const MODERATION_NOTE = 'Relays block nobody. Each action below works only because apps obey it.';
+const VOICE_NOTE = 'Server mute: everyone else’s app silences them, even a changed one. Deafen, move and disconnect: only their own app obeys.';
+const RANK = { owner: 3, admin: 2, moderator: 1 };
 const REASONS = [['spam', 'Spam'], ['impersonation', 'Impersonation'], ['illegal', 'Illegal content'], ['nudity', 'Nudity'], ['profanity', 'Abuse or hate'], ['malware', 'Malware or scam'], ['other', 'Something else']];
 
 const toast = (text, kind = 'info') => window.ui.showToast(text, 3000, kind);
@@ -75,27 +79,34 @@ const moderationItems = (id, name, inVoice) => {
   const serverId = state.currentServerId;
   const roles = window.serverRoles;
   const bans = window.nostrBans;
-  if (!serverId || state.homeMode || !roles || !bans || !roles.isAdmin(serverId)) return [];
-  const theirs = roles.getRole(serverId, id);
+  if (!serverId || state.homeMode || !roles || !bans || !roles.isMod(serverId)) return [];
   const owner = roles.isOwner(serverId);
-  if (theirs === 'owner' || (theirs === 'admin' && !owner)) return [{ separator: true }, { note: name + ' is ' + (theirs === 'owner' ? 'the owner' : 'an admin') + ' of this server, so you cannot moderate them.' }];
+  const admin = roles.isAdmin(serverId);
+  const mine = owner ? RANK.owner : admin ? RANK.admin : RANK.moderator;
+  const theirs = roles.getRole(serverId, id);
+  if ((RANK[theirs] || 0) >= mine) return [{ separator: true }, { note: name + ' ranks as high as you or higher here (' + theirs + '), so you cannot moderate them.' }];
   const banned = bans.isBanned(serverId, id);
   const timedOut = bans.isTimedOut(serverId, id);
   return [
     { separator: true },
-    { label: 'Roles', items: [
+    { note: MODERATION_NOTE },
+    admin && { label: 'Roles', items: [
       ...ROLES.filter(([role]) => role !== 'admin' || owner).map(([role, label]) => ({ label, checked: theirs === role, onSelect: run('Could not change the role', async () => { await roles.setRole(serverId, id, role); toast(name + ' is now ' + label.toLowerCase()); }) })),
+      { note: 'Moderators can time out, mute, move, disconnect and rename members. Only admins ban or kick.' },
     ] },
+    { label: 'Change nickname', onSelect: () => showNicknameDialog(serverId, id, name) },
     ...voiceModItems(serverId, id, name, inVoice).filter(Boolean),
+    { note: VOICE_NOTE },
     { label: 'Timeout', items: [
-      ...TIMEOUTS.map(([label, minutes]) => ({ label, danger: true, onSelect: confirmThen('Could not time them out', { title: 'Timeout ' + name + ' for ' + label + '?', message: 'Their messages and voice are blocked until it ends. ' + ENFORCED, confirmLabel: 'Timeout' }, async () => { await bans.timeout(serverId, id, minutes); toast(name + ' is timed out for ' + label); }) })),
+      ...TIMEOUTS.map(([label, minutes]) => ({ label, danger: true, onSelect: confirmThen('Could not time them out', { title: 'Timeout ' + name + ' for ' + label + '?', message: 'Apps hide their messages and refuse them in voice until it ends. ' + ENFORCED, confirmLabel: 'Timeout' }, async () => { await bans.timeout(serverId, id, minutes); toast(name + ' is timed out for ' + label); }) })),
       timedOut && { label: 'Remove timeout', onSelect: run('Could not remove the timeout', async () => { await bans.clearTimeout(serverId, id); toast('Timeout removed'); }) },
       { note: ENFORCED },
     ].filter(Boolean) },
-    banned
+    admin && { label: 'Kick from server', danger: true, onSelect: confirmThen('Could not kick them', { title: 'Kick ' + name + ' from this server?', message: 'Their app removes the server and member lists drop them. They can rejoin with an invite link; a changed app can ignore it. ' + ENFORCED, confirmLabel: 'Kick' }, async () => { await bans.kickFromServer(serverId, id); toast(name + ' is kicked'); }) },
+    admin && (banned
       ? { label: 'Unban', onSelect: run('Could not unban them', async () => { await bans.unban(serverId, id); toast(name + ' is unbanned'); }) }
-      : { label: 'Ban', danger: true, onSelect: confirmThen('Could not ban them', { title: 'Ban ' + name + '?', message: 'They cannot post or join voice in this server until you unban them. ' + ENFORCED, confirmLabel: 'Ban' }, async () => { await bans.ban(serverId, id); toast(name + ' is banned'); }) },
-  ];
+      : { label: 'Ban', danger: true, onSelect: confirmThen('Could not ban them', { title: 'Ban ' + name + '?', message: 'Apps hide their posts and refuse them in voice until you unban them. They can still read public messages and relays still accept theirs. ' + ENFORCED, confirmLabel: 'Ban' }, async () => { await bans.ban(serverId, id); toast(name + ' is banned'); }) }),
+  ].filter(Boolean);
 };
 
 export function userMenuItems(ref, extra, deps) {
@@ -108,7 +119,7 @@ export function userMenuItems(ref, extra, deps) {
   const mutes = window.nostrMutes;
   const voice = !state.voiceConnected || !window.nostrVoice ? [] : self && ref.source === 'voice'
     ? [{ separator: true }, { label: 'Mute my microphone', checked: () => !!window.state.micMuted, keepOpen: true, onSelect: deps.toggleMic }, { label: 'Deafen', checked: () => !!window.state.voiceDeafened, keepOpen: true, onSelect: deps.toggleDeafen }]
-    : peer && window.nostrVoice.settings ? [{ separator: true }, ...voiceControls(id, 'for me', 'Volume for me')] : [];
+    : peer && window.nostrVoice.settings ? [{ separator: true }, ...voiceControls(id, 'for me', 'Volume for me'), { label: 'Deafen myself', checked: () => !!window.state.voiceDeafened, keepOpen: true, onSelect: deps.toggleDeafen }] : [];
   const video = [
     extra.pin && { label: extra.pin.on ? 'Unpin video' : 'Pin video', onSelect: extra.pin.toggle },
     extra.fullscreen && { label: 'Full screen video', onSelect: extra.fullscreen },
@@ -120,6 +131,7 @@ export function userMenuItems(ref, extra, deps) {
     { label: 'Copy name', onSelect: copy(ref.name, 'Name copied') },
     known && { label: 'Copy public key', onSelect: copy(deps.npubOf(id), 'Public key copied') },
     extra.note && { label: 'Add note', onSelect: extra.note },
+    self && !state.homeMode && state.currentServerId && { label: 'Change my nickname here', onSelect: () => { window.state.gamePrefTab = 'profiles'; window.state.gamePrefOpen = true; } },
     !self && known && { label: 'Invite to server', items: inviteItems(id, deps) },
     ...voice,
     ...video,

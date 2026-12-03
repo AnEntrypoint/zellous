@@ -24,7 +24,10 @@ export function installGovernance(ww) {
     clearTimeout: (sid, pk) => bans.clearTimeout(sid, pk),
     voiceMod: (sid, pk) => bans.voiceMod(sid, pk),
     setVoiceMod: (sid, pk, patch) => bans.setVoiceMod(sid, pk, patch),
-    kickFromVoice: (sid, pk) => bans.kickFromVoice(sid, pk)
+    kickFromVoice: (sid, pk) => bans.kickFromVoice(sid, pk),
+    kickFromServer: (sid, pk) => bans.kickFromServer(sid, pk),
+    kickedFromServerAt: (sid, pk) => bans.kickedFromServerAt(sid, pk),
+    setNickname: (sid, pk, nick) => bans.setNickname(sid, pk, nick)
   };
 
   const mutes = ww.mutes;
