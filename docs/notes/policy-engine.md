@@ -1,0 +1,94 @@
+# Policy engine (P0 design note)
+
+Status: **proposal for the dispatcher's review. No code exists, and none of the red checks below exists.** Spec: `zellous-platform.md` architecture 1 and stage P1. Companions: [capabilities and grants](capabilities-and-grants.md), [terminal sharing](terminal-sharing.md), [web forwarding](web-forwarding.md).
+
+## What is wrong today (wireweave 5029ba9)
+
+- Roles are four fixed arrays in one kind 30078 event (`roles.js`). An admin-signed update is accepted only if this client already holds an admin list, so the result depends on arrival order.
+- Moderation events are judged when they arrive (`bans.js` `_apply`), and only held ones are replayed when roles change. A long-running client keeps a demoted moderator's bans; a fresh client rejects them.
+- The ban subscription asks for any author tagged `#s=<server>`. Anyone can publish such events, so a flood can push real bans past a relay's result limit.
+- Timeouts are checked in chat only, not in voice or shares.
+
+## Shape
+
+One pure module, wireweave `src/policy/`, importable by the browser, the sharesies host (Node) and the bridge. No I/O, no clock of its own.
+
+```
+resolve({ events, server, now, verify })            -> policy state
+decide({ state | events, server, channel, subject, cap, scope, session, target, now })
+                                                    -> { allow, reason, until, needsPrompt }
+filters({ state, server, session })                 -> relay filters that decide() needs
+health({ relays, reads, now })                      -> 'full' | 'reduced' | 'closed'
+```
+
+Every surface asks `decide`: chat send and render, reactions, uploads, invites, voice join, speak and video, screen share, page share, soundboard, capabilities. `reason` is a fixed code shown to the user.
+
+## Data
+
+All events are kind 30078 with a `zellous-<ns>:` d tag and an `s` tag naming the server (relays filter single letter tags only).
+
+| Object | d tag | Content |
+| --- | --- | --- |
+| Role | `zellous-role:<server>:<roleId>` | name, colour, position 1 to 999, allow bits, deleted |
+| Member roles | `zellous-member:<server>:<pubkey>` | role ids |
+| Channel override | `zellous-override:<server>:<channel>:<role id or pubkey>` | allow bits, deny bits |
+| Server rules | `zellous-rules:<server>` (owner only) | default role bits, verification level, policy relay list (3 to 8) |
+| Moderation | existing ban, unban, timeout, mute, vmod, srvkick, modnick tags | unchanged |
+
+Permission bits: view, send, react, upload, thread, mention-everyone, invite, voice-join, voice-speak, voice-video, screen-share, page-share, cap-host:<capability>, cap-view:<capability>, manage-messages, manage-channels, manage-roles, manage-server, timeout, mute, kick, ban, view-audit, revoke-shares.
+
+Built-in roles: owner (position 1000, every bit, cannot be edited, assigned or removed), everyone (position 0). Without new role events the legacy arrays read as admin (800), moderator (600) and editor (400). While both exist the owner's client writes both so old clients and the bridge keep working.
+
+## Resolution (order independent)
+
+1. Drop events with a bad signature or `created_at` more than 120 s in the future.
+2. The owner is the author part of the server id. Nothing else creates authority.
+3. Process authors from the highest position down. A role, membership or override event counts only if its author, using the state already resolved from higher positions, holds manage-roles and sits strictly above both the object's current position and every role it grants. Nobody can grant a bit they do not hold. Authority only flows downward, so there are no cycles.
+4. For one object, the newest counted event wins across authorised authors; equal times break on the lowest event id.
+5. Moderation events count if their author holds the bit now and outranks the target now.
+
+**Consequence, stated plainly:** authority is judged against current roles, as deletions already are (ledger 419). Demoting an admin lapses their bans and role assignments. The demote dialog must offer "keep what they did", which re-signs those objects under the owner.
+
+## Evaluation
+
+owner: allow. Banned: deny all. Timed out: view only. Otherwise: everyone bits, plus the union of the member's role bits, then channel overrides in order everyone, roles (deny then allow), user. Actions against a person also need a strictly higher position than the target. A deny is never undone by missing data, and **an event not seen is never permission**: with no role data only the owner has authority.
+
+## Admin and member controls built on it (P1)
+
+Role editor and permission matrix; slowmode (`rules` per channel, enforced by receivers: a message arriving sooner than the interval after the sender's last is hidden); automod rules (word, link, rate and raid thresholds; actions delete, timeout, flag, run by an online moderator client or the bridge); verification levels and join screening; invite events with expiry, use limit, revocation and roles granted; bulk delete; report queue (read kind 1984 with `#s`, resolve events); signed audit log (see the capabilities note). Members keep: block, content filters, who may DM or invite them. Their preference is an extra deny that no server role can override.
+
+## What enforcement can and cannot do
+
+Nostr relays do not check Zellous permissions. For chat, "denied" means conforming clients and the bridge do not render or act; a hostile client can still publish. `view` is **not confidentiality**: events are public until private channels (D4) encrypt them. Real enforcement exists where a party can refuse: voice hubs and peers refusing media, capability hosts refusing frames, the bridge refusing to carry.
+
+## Revocation timing and relay failure
+
+- With a live subscription a ban, demotion or override takes effect when the event arrives; target under 5 s end to end with one healthy relay. Every long-lived session re-evaluates on each event and at least every 5 s.
+- Reads use the server's policy relay list. A read is good when a majority, `floor(n/2)+1`, answered. Events are merged across relays, so one honest relay with the revocation is enough.
+- Chat keeps the last resolved state when reads fail and shows that moderation data is stale. Capabilities do not: see `health` in the capabilities note.
+- Subscriptions are filtered by `authors` (owner plus everyone who holds any moderation bit, recomputed as state grows), paged until a short page, so strangers cannot crowd out real events.
+
+## Threat model
+
+Who: strangers on public relays, members, timed-out or banned members, moderators and admins abusing their rank, a demoted admin, a hostile or lazy relay, a modified client.
+Left over: a relay majority that withholds consistently; modified clients publishing what honest ones hide; public readability of events; the owner key, whose theft is total (D1 recovery does not undo it); server rules are only as available as the policy relays.
+
+## Abuse cases and red checks
+
+Each red check runs the named witness against an exported wireweave tree with the safeguard removed (`WIREWEAVE_DIR`) and requires it to fail. Vector checks live in `scripts/ship/policy-vectors.mjs`; UI checks start at the first screen on the local relay.
+
+| # | Abuse | What stops it | Red check |
+| --- | --- | --- | --- |
+| P1 | Outcome depends on which relay answered first | Pure resolution | `pol-order`: remove the sort; 200 shuffles of one event set give differing decisions |
+| P2 | A moderator gives themselves or a friend a higher role or a bit they lack | Strictly-below and holds-the-bit rules | `pol-escalate`: drop the rank test; the self-promotion is accepted |
+| P3 | An admin removes or restricts the owner or an equal admin | Owner is root; strict outranking | `pol-owner` |
+| P4 | A demoted admin keeps acting, or backdates an event | Judged against current roles | `pol-demoted`: judge at event time; the backdated ban holds |
+| P5 | A future-dated event pins an object forever | 120 s future bound | `pol-future` |
+| P6 | A flood of junk hides bans or revocations | Author filters and paging | `pol-flood`: relay with a 500 result limit, 2000 junk events; a fresh client misses the ban |
+| P7 | A muted or timed-out user still speaks, shares a page or starts a share | One engine consulted everywhere | `pol-surfaces` (UI): remove one surface's call; that control still works |
+| P8 | A hostile relay withholds a ban | Union across a relay majority | `pol-withhold`: three relays, two filtering the ban; reading one relay misses it |
+| P9 | Role spam exhausts memory | At most 100 roles, 50 per member, 500 overrides per channel; extras ignored by rank then age | `pol-limits` |
+| P10 | A blocked person reaches a member through an invite or DM | Member preference is a deny | `pol-member` (UI) |
+| P11 | A forged role event from a non-holder | Signature and authority | `pol-forge` |
+
+Done for P1: a demoted admin loses power in every capability within seconds, a muted user cannot start a share, a revoked invite fails, each witnessed from the first screen.
