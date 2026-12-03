@@ -25,6 +25,7 @@ const record = (peer, name) => peer.page.evaluate((nm) => {
   window.__rec.id = setInterval(tick, 10); tick();
 }, name);
 const stopRecord = (peer) => peer.page.evaluate(() => { clearInterval(window.__rec.id); return window.__rec.log; });
+const settle = async (peer) => { await wait(2000); await waitFor(() => peer.page.evaluate(() => performance.now() - window.__rec.t0 - window.__rec.log[window.__rec.log.length - 1].at > 1200), 6000, 100); };
 const talking = (peer, name) => peer.page.evaluate((nm) => { const t = [...document.querySelectorAll('.ds-g3-vtile')].find((x) => x.dataset.via === 'discord' && (x.querySelector('.ds-g3-vnm') || {}).textContent === nm); return !!(t && t.classList.contains('talk')); }, name);
 
 await startRig();
@@ -41,18 +42,18 @@ try {
 
   await record(B, 'Dana');
   const b1 = await burst(A, DANA, 50, true);
-  await wait(900);
+  await settle(B);
   const log1 = await stopRecord(B);
   report(b1.last === '0' && log1.length <= 3 && !(await talking(B, 'Dana')), 'burst: 50 edges ending in stop (published in ' + b1.publishMs + ' ms) give at most ' + (log1.length - 1) + ' ring change(s) and end off: ' + JSON.stringify(log1));
 
   await record(B, 'Dana');
   const b2 = await burst(A, DANA, 49, true);
-  await wait(900);
+  await settle(B);
   const log2 = await stopRecord(B);
   const on2 = await talking(B, 'Dana');
   report(b2.last === '1' && on2 && log2.length <= 3, 'burst: 49 edges ending in start end with the ring on and at most ' + (log2.length - 1) + ' ring change(s): ' + JSON.stringify(log2));
   const off2 = await waitFor(async () => !(await talking(B, 'Dana')), 6000, 100);
-  report(off2 !== null && off2 < 4500, 'burst: the ring a burst left on goes off by the 4 s staleness (' + off2 + ' ms after the 0.9 s check)');
+  report(off2 !== null && off2 < 4500, 'burst: the ring a burst left on goes off by the 4 s staleness (' + off2 + ' ms after the ring settled)');
 
   await wait(1500);
   await record(B, 'Dana');
@@ -69,7 +70,7 @@ try {
   await burst(A, DANA, 50, true);
   await wait(300);
   const b4 = await burst(A, DANA, 50, false);
-  await wait(900);
+  await settle(B);
   const log4 = await stopRecord(B);
   report(b4.last === '1' && log4.length <= 5 && (await talking(B, 'Dana')), 'burst: two bursts 300 ms apart give ' + (log4.length - 1) + ' ring change(s), not 100: ' + JSON.stringify(log4));
   console.log(failures.length ? 'GUESTS_BURST_FAIL ' + failures.length : 'GUESTS_BURST_OK');
