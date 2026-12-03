@@ -2,6 +2,7 @@ import { reportFailure } from '../failure.js';
 import { MUTE_SPANS, mutedUntil, mutedLabel, setChannelMutes, channelMuteLabel } from './server-mute.js';
 import { channelLink } from './message-link.js';
 
+const PUBLIC_SERVER_ID = '0'.repeat(64) + ':public';
 const toast = (text, kind = 'info') => window.ui.showToast(text, 3000, kind);
 const run = (what, fn) => async () => { try { await fn(); } catch (e) { reportFailure(what, e); window.ui.showToast(what + ': ' + (e && e.message || 'unknown error'), 5000, 'error'); } };
 const copy = (text, said) => run('Could not copy', async () => { await navigator.clipboard.writeText(text); toast(said); });
@@ -26,6 +27,7 @@ export function showServerMenu(serverId, x, y) {
   const manager = window.serverManager;
   const owner = !!server.ownerId && server.ownerId === state.nostrPubkey;
   const muted = mutedUntil(serverId) > 0;
+  const isPublic = serverId === PUBLIC_SERVER_ID;
   show([
     { label: 'Mark as read', onSelect: run('Could not mark it read', async () => { window.nostrUnread.markServerRead(serverId); toast('Marked as read'); }) },
     muteItems('server', muted, '', (span) => window.nostrUnread.muteServer(serverId, span || 0)),
@@ -35,10 +37,10 @@ export function showServerMenu(serverId, x, y) {
     { label: 'Copy invite link', onSelect: copy(inviteLink(serverId), 'Invite link copied') },
     owner && { label: 'Edit server', onSelect: () => manager.showEditModal(serverId) },
     owner && { label: 'Create page', onSelect: () => manager.showCreatePageModal(serverId) },
-    !server.isPublic && { separator: true },
-    !server.isPublic && !owner && { label: 'Leave server', danger: true, onSelect: confirmThen('Could not leave', { title: 'Leave ' + server.name + '?', message: 'You can rejoin with an invite link.', confirmLabel: 'Leave' }, () => manager.leave(serverId)) },
-    !server.isPublic && owner && { label: 'Leave server', danger: true, onSelect: confirmThen('Could not leave', { title: 'Leave ' + server.name + '?', message: 'You own it. You can rejoin with an invite link.', confirmLabel: 'Leave' }, () => manager.leave(serverId)) },
-    owner && !server.isPublic && { label: 'Delete server', danger: true, onSelect: confirmThen('Could not delete it', { title: 'Delete ' + server.name + '?', message: 'This cannot be undone.', confirmLabel: 'Delete' }, () => manager.delete(serverId)) },
+    !isPublic && { separator: true },
+    !isPublic && !owner && { label: 'Leave server', danger: true, onSelect: confirmThen('Could not leave', { title: 'Leave ' + server.name + '?', message: 'You can rejoin with an invite link.', confirmLabel: 'Leave' }, () => manager.leave(serverId)) },
+    !isPublic && owner && { label: 'Leave server', danger: true, onSelect: confirmThen('Could not leave', { title: 'Leave ' + server.name + '?', message: 'You own it. You can rejoin with an invite link.', confirmLabel: 'Leave' }, () => manager.leave(serverId)) },
+    owner && !isPublic && { label: 'Delete server', danger: true, onSelect: confirmThen('Could not delete it', { title: 'Delete ' + server.name + '?', message: 'This cannot be undone.', confirmLabel: 'Delete' }, () => manager.delete(serverId)) },
   ], x, y, server.name);
 }
 
