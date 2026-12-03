@@ -185,7 +185,7 @@ export const reapBrowsers = () => {
 process.on('exit', () => { reapBrowsers(); stopRig(); });
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(130));
 
-export const chromeArgs = (mic, dir, port) => ['--headless=new', '--no-sandbox', '--remote-debugging-port=' + port, '--user-data-dir=' + dir, '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream' + (process.env.FAKE_CAMERAS ? '=device-count=' + process.env.FAKE_CAMERAS : ''), '--auto-select-desktop-capture-source=Entire screen', '--enable-usermedia-screen-capturing', '--use-file-for-fake-audio-capture=' + mic, '--window-size=1440,900', 'about:blank'];
+export const chromeArgs = (mic, dir, port) => ['--headless=new', '--no-sandbox', '--remote-debugging-port=' + port, '--user-data-dir=' + dir, '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream' + (process.env.FAKE_CAMERAS ? '=device-count=' + process.env.FAKE_CAMERAS : ''), '--auto-select-desktop-capture-source=Entire screen', '--enable-usermedia-screen-capturing', '--use-file-for-fake-audio-capture=' + mic, '--window-size=1440,900', '--blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2', 'about:blank'];
 export let cdpPort = Number(process.env.CDP_BASE || 9440);
 export const launchChrome = async (mic, tag) => {
   let port = cdpPort++;

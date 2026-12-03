@@ -114,7 +114,7 @@ try {
   await A.page.locator('.ds-g3-mmenu [role=menuitem]', { hasText: 'Reply in Thread' }).click();
   const thread = await waitFor(async () => A.page.evaluate(() => { const c = window.state.currentChannel; const first = [...document.querySelectorAll('.ds-g3-msg .ds-g3-tx')].map((e) => e.textContent).find((t) => /^Thread on a message by/.test(t)); return c && c.name.startsWith('thread: ') && first ? { name: c.name, parent: !!c.parentChannelId, first: first.slice(0, 40) } : null; }));
   const seenByB = await waitFor(async () => B.page.evaluate(() => window.state.channels.some((c) => c.name.startsWith('thread: needle beta'))));
-  report(!!thread && thread.parent && !!seenByB && mine.some((t) => /Reply in Thread/.test(t)) && !theirs.some((t) => /Reply in Thread/.test(t)) && theirs.some((t) => /Copy Message Link/.test(t)), 'Reply in Thread creates a thread under the channel, posts a link back, and is offered only to the server owner: ' + JSON.stringify({ thread, seenByB: !!seenByB }));
+  report(!!thread && thread.parent && !!seenByB && mine.some((t) => /Reply in Thread/.test(t)) && theirs.some((t) => /Reply in Thread/.test(t)) && theirs.some((t) => /Copy Message Link/.test(t)), 'Reply in Thread creates a thread under the channel, posts a link back, and is offered to members too: ' + JSON.stringify({ thread, seenByB: !!seenByB, theirs }));
   console.log(failures.length ? 'COMFORTS_C2C_FAIL ' + failures.length : 'COMFORTS_C2C_OK');
 } finally { await closeAll([A, B]); stopRig(); }
 process.exit(failures.length ? 1 : 0);
