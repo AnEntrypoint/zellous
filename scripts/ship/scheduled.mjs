@@ -38,7 +38,7 @@ add('term-view', 'term-view');
 add('term-view-red', 'term-view', ['--red'], {}, 1200);
 add('term-guard', 'term-guard');
 add('term-guard-red-a', 'term-guard', ['--red=card,consent,bind'], {}, 900);
-add('term-guard-red-b', 'term-guard', ['--red=replay,chrome,flood,rejoin'], {}, 1100);
+add('term-guard-red-b', 'term-guard', ['--red=replay,chrome,flood,slice,rejoin'], {}, 1300);
 add('report-queue', 'report-queue');
 add('report-queue-red', 'report-queue', ['--red'], {}, 1200);
 add('restricted', 'restricted');
