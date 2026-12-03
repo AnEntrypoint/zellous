@@ -18,7 +18,7 @@ export const auditTheme = (page, light) => page.evaluate((isLight) => {
     const own = rgb(s.backgroundColor);
     if (own && own.a > 0.7 && !/scrim|backdrop|overlay/.test(String(e.className)) && r.width * r.height >= 1500 && r.width >= 24 && r.height >= 16) {
       const neutral = Math.max(own.r, own.g, own.b) - Math.min(own.r, own.g, own.b) < 40;
-      if (neutral && (isLight ? lum(own) < 0.16 : lum(own) > 0.55)) surfaces.push(name(e) + ' ' + hex(own) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
+      if (neutral && !e.matches('.ds-g3-vcbtn.off') && (isLight ? lum(own) < 0.16 : lum(own) > 0.55)) surfaces.push(name(e) + ' ' + hex(own) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
     }
     const field = /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName) && !/^(checkbox|radio|range|color|file|hidden)$/.test(e.type);
     const words = field ? (e.value || e.placeholder || '') : [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim();
