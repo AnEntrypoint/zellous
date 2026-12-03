@@ -1,4 +1,5 @@
 import { playPing, shouldPing } from '../features/notify.js';
+import { notifyLevel } from '../features/notify-levels.js';
 import { installMentions, isMentioned, noteBridged } from '../features/mentions.js';
 import { isServerMuted } from '../features/server-mute.js';
 import { installMessageLinks } from '../features/message-link.js';
@@ -45,8 +46,8 @@ export function installChat(ww) {
         if (shouldPing({
           text: m.content,
           fromSelf: m.userId === me,
-          soundOn: state.soundEnabled && !(state.mutedChannels || []).includes(channel) && !isServerMuted(state.currentServerId) && !isDnd(),
-          mentionsOnly: state.pref_mentionsonly,
+          soundOn: state.soundEnabled && !(state.mutedChannels || []).includes(channel) && !isServerMuted(state.currentServerId) && !isDnd() && notifyLevel({ channelId: channel }) !== 'none',
+          mentionsOnly: notifyLevel({ channelId: channel }) === 'default' ? state.pref_mentionsonly : notifyLevel({ channelId: channel }) === 'mentions',
           mentioned: isMentioned(m.content, m.mentions),
           everyone: !!(window.nostrAccount && window.nostrAccount.everyonePings()),
           alerts: String(state.pref_kw || '').split(',').map((w) => w.trim()).filter((w) => w.length > 1)
@@ -57,6 +58,8 @@ export function installChat(ww) {
     state.chatMessages = list.length > cap ? list.slice(list.length - cap) : list;
     _updateChatMembers(list); if (window.ui) ui.render.all();
   });
+  ww.bans.addEventListener('updated', () => { _updateChatMembers(state.chatMessages || []); if (window.ui) ui.render.all(); });
+  ww.account.addEventListener('nick', () => { _updateChatMembers(state.chatMessages || []); if (window.ui) ui.render.all(); });
   chat.addEventListener('typing', () => { state.typingVersion = (state.typingVersion || 0) + 1; });
   chat.addEventListener('profile', () => { state.profilesVersion = (state.profilesVersion || 0) + 1; _updateChatMembers(state.chatMessages || []); if (window.ui) ui.render.all(); });
   chat.addEventListener('rate-limited', (e) => {
@@ -93,6 +96,7 @@ export function installChat(ww) {
     });
     const now = Date.now();
     if (a.pubkey) lastSeen.set(a.pubkey, now);
+    for (const [id, ts] of lastSeen) { const kicked = window.nostrBans?.kickedFromServerAt(state.currentServerId, id) || 0; if (kicked && id !== a.pubkey && ts <= kicked * 1000) lastSeen.delete(id); }
     const members = Array.from(lastSeen.entries()).map(([id, ts]) => ({
       id, username: chat.resolveProfile(id), online: (now - ts) <= ONLINE_WINDOW_MS
     }));

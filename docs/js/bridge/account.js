@@ -1,4 +1,4 @@
-const PREF_KEY = /^(zellous-pref-[a-z0-9_-]+|zellous-setup|zellous-theme|zellous-g3-theme|zellous-muted-channels|zellous-notifications|zellous-message-preview|zellous-sound)$/;
+const PREF_KEY = /^(zellous-pref-[a-z0-9_-]+|zellous-setup|zellous-theme|zellous-g3-theme|zellous-muted-channels|zellous-notify-levels|zellous-notifications|zellous-message-preview|zellous-sound)$/;
 
 export function makePrefsIO() {
   return {

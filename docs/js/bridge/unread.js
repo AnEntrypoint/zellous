@@ -1,4 +1,5 @@
 import { mentionsEveryone, alertHit } from '../features/notify.js';
+import { notifyLevel } from '../features/notify-levels.js';
 import { eventMentionsMe } from '../features/mentions.js';
 import { attentionCounts, dmUnreadByPeer, paintTitleAndBadge } from '../features/attention.js';
 import { notify } from '../features/desktop-notify.js';
@@ -34,7 +35,7 @@ export function installUnread(ww) {
   unread.addEventListener('unread', () => { state.unreadVersion = (state.unreadVersion || 0) + 1; });
   unread.addEventListener('ping', (e) => {
     const { channelId, serverId, event } = e.detail;
-    if ((state.mutedChannels || []).includes(channelId) || isServerMuted(serverId || state.currentServerId)) return;
+    if ((state.mutedChannels || []).includes(channelId) || isServerMuted(serverId || state.currentServerId) || notifyLevel({ channelId, serverId }) === 'none') return;
     const channel = serverId ? null : (state.channels || []).find((c) => c.id === channelId);
     const server = serverId ? (state.servers || []).find((s) => s.id === serverId) : null;
     const who = window.chat ? window.chat.resolveProfile(event.pubkey) : event.pubkey.slice(0, 8);
@@ -50,7 +51,8 @@ export function installUnread(ww) {
       },
     });
   });
-  unread.setPingTest((event) => {
+  unread.setPingTest((event, at) => {
+    if (notifyLevel(at) === 'all') return true;
     const alerts = String(state.pref_kw || '').split(',').map((w) => w.trim()).filter(Boolean);
     return eventMentionsMe(event) || mentionsEveryone(event.content) || alertHit(event.content, alerts);
   });

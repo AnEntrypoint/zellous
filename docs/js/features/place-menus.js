@@ -1,6 +1,7 @@
 import { reportFailure } from '../failure.js';
 import { MUTE_SPANS, mutedUntil, mutedLabel, setChannelMutes, channelMuteLabel } from './server-mute.js';
 import { channelLink } from './message-link.js';
+import { NOTIFY_LEVELS, scopeLevel, setScopeLevels, serverScope, categoryScope, channelScope } from './notify-levels.js';
 
 const PUBLIC_SERVER_ID = '0'.repeat(64) + ':public';
 const toast = (text, kind = 'info') => window.ui.showToast(text, 3000, kind);
@@ -10,7 +11,12 @@ const confirmThen = (what, options, fn) => run(what, async () => { if (await win
 const tidy = (items) => items.filter(Boolean).filter((it, i, all) => !it.separator || (i > 0 && i < all.length - 1 && !all[i - 1].separator));
 const show = (items, x, y, title) => window.__zellous.overlays.contextMenu.show(tidy(items), x, y, title);
 const inviteLink = (serverId) => location.origin + location.pathname + '?room=' + encodeURIComponent(serverId);
-const notificationSettings = { label: 'Notification settings', onSelect: () => { window.state.gamePrefTab = 'notifications'; window.state.gamePrefOpen = true; } };
+const openSettings = (tab) => () => { window.state.gamePrefTab = tab; window.state.gamePrefOpen = true; };
+const notificationSettings = (scopes) => ({ label: 'Notification settings', items: [
+  ...(scopes.length ? NOTIFY_LEVELS.map(([level, label]) => ({ label, checked: () => scopes.every((s) => scopeLevel(s) === level), keepOpen: true, onSelect: run('Could not save it', async () => { setScopeLevels(scopes, level); window.nostrUnread.muteChanged(); }) })) : []),
+  { separator: true },
+  { label: 'All notification settings', onSelect: openSettings('notifications') },
+] });
 
 const muteItems = (label, muted, hint, apply) => (muted
   ? { label: 'Unmute ' + label, onSelect: run('Could not unmute', async () => { apply(null); toast(label[0].toUpperCase() + label.slice(1) + ' unmuted'); }) }
@@ -32,9 +38,12 @@ export function showServerMenu(serverId, x, y) {
     { label: 'Mark as read', onSelect: run('Could not mark it read', async () => { window.nostrUnread.markServerRead(serverId); toast('Marked as read'); }) },
     muteItems('server', muted, '', (span) => window.nostrUnread.muteServer(serverId, span || 0)),
     muted && noteOf(mutedLabel(serverId)),
-    notificationSettings,
+    notificationSettings([serverScope(serverId)]),
     { separator: true },
     { label: 'Copy invite link', onSelect: copy(inviteLink(serverId), 'Invite link copied') },
+    !isPublic && state.currentServerId === serverId && { label: 'Edit my server profile', onSelect: openSettings('profiles') },
+    manages(serverId) && state.currentServerId === serverId && { label: 'Create channel', onSelect: () => window.channelManager.showCreateModal(null, null) },
+    manages(serverId) && state.currentServerId === serverId && { label: 'Create category', onSelect: () => window.channelManager.showCreateCategoryModal() },
     owner && { label: 'Edit server', onSelect: () => manager.showEditModal(serverId) },
     owner && { label: 'Create page', onSelect: () => manager.showCreatePageModal(serverId) },
     !isPublic && { separator: true },
@@ -57,7 +66,8 @@ export function showChannelMenu(channelId, x, y) {
     { label: 'Mark as read', onSelect: run('Could not mark it read', async () => { window.nostrUnread.markRead(channelId); toast('Marked as read'); }) },
     muteItems(kind, muted, '', (span) => { setChannelMutes([channelId], span); window.nostrUnread.muteChanged(); }),
     muted && noteOf(channelMuteLabel(channelId)),
-    notificationSettings,
+    serverId && notificationSettings([channelScope(serverId, channelId)]),
+    state.voiceConnected && state.voiceChannelName === channel.name && { label: 'Leave voice channel', onSelect: run('Could not leave', async () => { await window.nostrVoice.disconnect(); }) },
     { separator: true },
     serverId && { label: 'Copy link', onSelect: copy(channelLink({ serverId, channelId }), 'Link copied') },
     serverId && { label: 'Create invite', onSelect: copy(inviteLink(serverId), 'Invite link copied') },
@@ -80,7 +90,9 @@ export function showCategoryMenu(categoryId, x, y, group) {
   show([
     ids.length && { label: 'Mark as read', onSelect: run('Could not mark it read', async () => { ids.forEach((id) => window.nostrUnread.markRead(id)); toast('Marked as read'); }) },
     ids.length && muteItems('category', muted, '', (span) => { setChannelMutes(ids, span); window.nostrUnread.muteChanged(); }),
-    notificationSettings,
+    state.currentServerId && notificationSettings(group ? ids.map((id) => channelScope(state.currentServerId, id)) : [categoryScope(state.currentServerId, categoryId)]),
+    state.currentServerId && { label: 'Copy link', onSelect: copy(ids.length ? channelLink({ serverId: state.currentServerId, channelId: ids[0] }) : inviteLink(state.currentServerId), 'Link copied') },
+    state.currentServerId && { label: 'Create invite', onSelect: copy(inviteLink(state.currentServerId), 'Invite link copied') },
     canChange && { separator: true },
     canChange && { label: 'Create channel', onSelect: () => manager.showCreateModal(group ? group.createType : null, group ? undefined : categoryId) },
     canChange && !group && { label: 'Rename category', onSelect: () => manager.showRenameCategoryModal(categoryId, category.name) },
