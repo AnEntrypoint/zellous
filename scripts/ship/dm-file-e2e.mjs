@@ -1,6 +1,7 @@
 import { startRig, stopRig, spawnPeer, closeAll, evalPoll, wait, report, failures, WITNESS_BASE, require } from './voice-room-rig.mjs';
+import { startBlossom } from './blossom-local.mjs';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
-if (!WITNESS_BASE) { console.log('DM_FILE_E2E_NOT_RUN: needs WITNESS_BASE (real Blossom and relays, throwaway identities, no voice)'); process.exit(0); }
+if (WITNESS_BASE) { console.log('DM_FILE_E2E_NOT_RUN: local rig only (it sends messages and uploads)'); process.exit(0); }
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP8z8DwnwEOAA0RAgGfwTF1AAAAAElFTkSuQmCC', 'base64');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dmfile-'));
 const pngFile = path.join(tmp, 'pixel.png'); fs.writeFileSync(pngFile, PNG);
@@ -10,6 +11,7 @@ let sentCache = []; let refresh = async () => {};
 const pollSent = () => sentCache;
 const waitFor = async (fn, limit = 30000, step = 200) => { const t0 = Date.now(); while (Date.now() - t0 < limit) { const v = await fn(); if (v) return v; await wait(step); } return null; };
 await startRig();
+const blossom = startBlossom(Number(process.env.BLOSSOM_PORT || 7792), { publicBase: 'https://blossom.witness.test' });
 const A = await spawnPeer('A', {}); const B = await spawnPeer('B', {});
 const openDm = (P, peer) => P.page.evaluate((pk) => { window.state.homeMode = true; window.state.currentServerId = null; window.state.activeDmPeer = pk; }, peer);
 const dismiss = (P) => P.page.evaluate(() => { const b = document.querySelector('#frSkip'); if (b) b.click(); });
@@ -20,7 +22,7 @@ const view = (P) => P.page.evaluate(() => ({
   toasts: [...document.querySelectorAll('body *')].filter((e) => !e.children.length && !['SCRIPT', 'STYLE'].includes(e.tagName) && /Could not|limit|decrypt|Encrypting|Uploading|Sending/.test(e.textContent) && e.textContent.length < 220).map((x) => x.textContent.trim()),
 }));
 try {
-  for (const P of [A, B]) await P.page.waitForFunction(() => window.appReady === true, null, { timeout: 40000 });
+  for (const P of [A, B]) await blossom.attach(P.page);
   await dismiss(A); await dismiss(B);
   await wait(1500);
   await openDm(A, B.pubkey); await openDm(B, A.pubkey);
@@ -51,10 +53,10 @@ const frames = { get length() { return pollSent().length; }, filter: (f) => poll
   report(fs.readFileSync(dlPath, 'utf8') === SECRET, 'dm: the downloaded file on B is byte for byte the original (' + dl.suggestedFilename() + ')');
 
   const dmsent = await B.page.evaluate(() => window.dm.messages.filter((m) => m.file).map((m) => ({ url: m.file.url, x: m.file.x })));
-  const raw = await (await fetch(dmsent[0].url)).arrayBuffer();
+  const raw = await (await fetch(blossom.local(dmsent[0].url))).arrayBuffer();
   const head = Buffer.from(raw).subarray(0, 8).toString('hex');
   report(head !== '89504e470d0a1a0a' && Buffer.from(raw).indexOf(Buffer.from('IHDR')) < 0, 'dm: the bytes on the Blossom host are ciphertext (first bytes ' + head + ', no PNG header)');
-  const blobTxt = Buffer.from(await (await fetch(dmsent[1].url)).arrayBuffer());
+  const blobTxt = Buffer.from(await (await fetch(blossom.local(dmsent[1].url))).arrayBuffer());
   report(blobTxt.indexOf(Buffer.from('dm file secret')) < 0, 'dm: the text file is not readable on the host');
   await refresh(); const wraps = frames.filter((e) => e.kind === 1059); const plainKinds = frames.filter((e) => e.kind === 15 || e.kind === 14);
   report(wraps.length >= 4 && plainKinds.length === 0, 'dm: A published only gift wraps (kind 1059 x' + wraps.length + '), no plain kind 14 or 15 event left the page');
@@ -76,7 +78,7 @@ const frames = { get length() { return pollSent().length; }, filter: (f) => poll
 
   const big = path.join(tmp, 'big.bin'); fs.writeFileSync(big, Buffer.alloc(21 * 1024 * 1024, 7));
   await refresh(); const bw = frames.length;
-  await A.page.locator('.ds-g3-plus input[type=file]').setInputFiles(big);
+  await A.page.locator('.ds-g3-plus input[type=file]').setInputFiles(big, { timeout: 120000 });
   await A.page.waitForSelector('.ds-g3-pstage', { timeout: 5000 });
   await A.page.locator('.ds-g3-pstage-s').click();
   const bigToast = await waitFor(async () => (await view(A)).toasts.find((t) => /limit.*20 MB/.test(t) && !/Action failed/.test(t)), 8000);
@@ -119,5 +121,5 @@ const frames = { get length() { return pollSent().length; }, filter: (f) => poll
   const stage = await B.page.evaluate(() => { const r = document.querySelector('.ds-g3-pstage').getBoundingClientRect(); return { right: r.right, vw: innerWidth }; });
   report(stage.right <= stage.vw + 1, 'dm: the staged long file name stays inside the phone width (' + JSON.stringify(stage) + ')');
   console.log(failures.length ? 'DM_FILE_E2E_FAIL ' + failures.length : 'DM_FILE_E2E_OK');
-} finally { await closeAll([A, B]); stopRig(); }
+} finally { await closeAll([A, B]); blossom.close(); stopRig(); }
 process.exit(failures.length ? 1 : 0);

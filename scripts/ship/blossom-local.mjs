@@ -1,7 +1,7 @@
 import http from 'node:http';
 import crypto from 'node:crypto';
 
-export const startBlossom = (port) => {
+export const startBlossom = (port, { publicBase = 'http://127.0.0.1:' + port } = {}) => {
   const blobs = new Map();
   const log = [];
   const state = { refuseDeletes: false, stallGets: false };
@@ -21,7 +21,7 @@ export const startBlossom = (port) => {
         blobs.set(sha, { body, type: req.headers['content-type'] || 'application/octet-stream' });
         log.push({ stored: sha, bytes: body.length });
         res.writeHead(200, { ...cors, 'content-type': 'application/json' });
-        res.end(JSON.stringify({ url: 'http://127.0.0.1:' + port + '/' + sha, sha256: sha, size: body.length }));
+        res.end(JSON.stringify({ url: publicBase + '/' + sha, sha256: sha, size: body.length }));
       });
       return;
     }
@@ -42,5 +42,11 @@ export const startBlossom = (port) => {
     res.writeHead(404, cors); res.end('not found');
   });
   server.listen(port, '127.0.0.1');
-  return { server, blobs, log, state, close: () => server.close() };
+  const local = (url) => url.replace(publicBase, 'http://127.0.0.1:' + port);
+  const attach = async (page) => {
+    await page.context().route(publicBase + '/**', async (route) => { const blob = blobs.get(new URL(route.request().url()).pathname.slice(1)); await route.fulfill(blob ? { status: 200, headers: { ...cors, 'content-type': blob.type }, body: blob.body } : { status: 404, headers: cors, body: 'not found' }); });
+    await page.waitForFunction(() => window.appReady === true, null, { timeout: 40000 });
+    await page.evaluate((server) => { window.__zellous.wireweave.media.servers = [server]; }, 'http://127.0.0.1:' + port);
+  };
+  return { server, blobs, log, state, local, attach, close: () => server.close() };
 };
