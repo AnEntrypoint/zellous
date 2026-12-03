@@ -14,12 +14,12 @@ const problems = [];
 let surfaces = 0;
 const failed = [];
 
-const hold = async (locator) => {
+const hold = async (locator, top) => {
   await locator.scrollIntoViewIfNeeded({ timeout: 6000 });
   if (!PHONE) return locator.click({ button: 'right', timeout: 6000 });
   const box = await locator.boundingBox();
   const cdp = await context.newCDPSession(page);
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + Math.min(20, box.width / 2), y: box.y + box.height / 2 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + Math.min(20, box.width / 2), y: box.y + (top || box.height / 2) }] });
   await wait(800);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await wait(300);
@@ -78,7 +78,7 @@ try {
     const all = await panes();
     for (const id of all.filter((n) => !/log ?out/i.test(n))) await surface(theme, 'settings ' + id, async () => { await settings(); await showPane(id); });
     await surface(theme, 'settings voice scrolled', async () => { await settings(); await showPane(PHONE ? 'voice' : 'Voice & Audio'); await page.locator('.ds-g3-set-pane').evaluate((e) => { e.scrollTop = e.scrollHeight; }); });
-    await surface(theme, 'message actions', async () => { await channel('general'); if (PHONE) { await page.evaluate(() => { document.activeElement?.blur(); document.querySelectorAll('.ds-g3-tapped').forEach((x) => x.classList.remove('ds-g3-tapped')); }); await wait(400); await hold(message().locator('.ds-g3-tx').first()); await page.locator('.ds-g3-mmenu').waitFor({ timeout: 5000 }); } else { await message().hover(); await act(message().locator('.ds-g3-bar [aria-label^="More"], .ds-g3-bar [title^="More"]').first()); await wait(300); } });
+    await surface(theme, 'message actions', async () => { await channel('general'); if (PHONE) { await page.evaluate(() => { document.activeElement?.blur(); document.querySelectorAll('.ds-g3-tapped').forEach((x) => x.classList.remove('ds-g3-tapped')); }); await wait(400); await hold(message().locator('.ds-g3-tx').first(), 10); await page.locator('.ds-g3-mmenu').waitFor({ timeout: 5000 }); } else { await message().hover(); await act(message().locator('.ds-g3-bar [aria-label^="More"], .ds-g3-bar [title^="More"]').first()); await wait(300); } });
     await surface(theme, 'channel menu', async () => { await openRail(); await hold(link('general')); await menu().waitFor({ timeout: 5000 }); });
     await surface(theme, 'channel menu mute submenu', async () => { await openRail(); await hold(link('general')); await act(entry('Mute channel')); });
     await surface(theme, 'server icon menu', async () => { await openRail(); await hold(icon()); await menu().waitFor({ timeout: 5000 }); });
