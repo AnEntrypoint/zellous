@@ -38,7 +38,7 @@ add('term-view', 'term-view');
 add('term-view-red', 'term-view', ['--red'], {}, 1200);
 add('term-guard', 'term-guard');
 add('term-guard-red-a', 'term-guard', ['--red=card,consent,bind'], {}, 900);
-add('term-guard-red-b', 'term-guard', ['--red=replay,chrome,rejoin'], {}, 900);
+add('term-guard-red-b', 'term-guard', ['--red=replay,chrome,flood,rejoin'], {}, 1100);
 add('restricted', 'restricted');
 add('restricted-red', 'restricted', ['--red']);
 add('csp-red', 'csp-live', ['--red']);

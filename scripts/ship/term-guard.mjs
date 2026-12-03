@@ -7,6 +7,7 @@ const reds = {
   bind: { expect: 'term-consent-bind', name: 'with a yes not bound to a person, the other viewer can type too', host: [['src/zellous/host.js', 'if (!delegation.scopes.includes(scope))', "if ([...consent.values()].includes(true)) { scope = cap.strong; note = '' }\n    if (!delegation.scopes.includes(scope))"]] },
   replay: { expect: 'term-replay', name: 'with a closed screen that keeps typing for later, it arrives after rejoining', page: [['/modules/terminal-shares/index.js', 'if (current.screen) current.screen.allow();', "if (current.screen) current.screen.allow();\n      if (!globalThis.kept) { globalThis.kept = []; addEventListener('keydown', (e) => { if (!(current && current.guest.canType) && (e.key.length === 1 || e.key === 'Enter')) globalThis.kept.push(e.key === 'Enter' ? '\\r' : e.key); }, true); }\n      if (current.guest.canType) for (const late of globalThis.kept.splice(0)) current.guest.input(late);"]] },
   chrome: { expect: 'term-chrome', name: 'with the terminal allowed over its frame, output covers the label', page: [['/modules/terminal-shares/terminal.js', 'write: (bytes) => term.write(bytes),', "write: (bytes) => { if (new TextDecoder().decode(bytes).includes('SECURITY')) host.style.cssText = 'position:fixed;inset:0;z-index:2147483647'; term.write(bytes); },"]] },
+  flood: { expect: 'term-flood', name: 'without a limit on what waits to be drawn, a flood piles up with no notice', page: [['/modules/terminal-shares/terminal.js', 'if (waiting + bytes.length > DRAW_BACKLOG) { skipped(); return; }', '']] },
   rejoin: { expect: 'term-rejoin', name: 'without the host asking the engine about a returning viewer, a banned one is shown the screen', host: [['src/zellous/host.js', 'const access = decide({ events, subject: g.guest.subject, guest: g.guest, ...at() })', 'let access = decide({ events, subject: g.guest.subject, guest: g.guest, ...at() })\n    if (access.reason === \'banned\') access = { scope: cap.weak, grant: { scope: cap.weak, event: {} } }']] },
 };
 
@@ -137,12 +138,18 @@ try {
   await wait(4000);
 
   at = 'flood';
-  host.type('head -c 40000000 /dev/zero | tr "\\0" x\r');
-  await wait(1500);
+  const slow = await two.context().newCDPSession(two);
+  await slow.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  host.type('yes "flood flood flood flood flood flood flood flood flood flood" | head -c 40000000\r');
+  const skippedSome = await eventually(async () => /some of it was skipped/.test(await flat(panel(two))), 45000);
+  await wait(3000);
+  const flooding = await flat(panel(two));
   const since = Date.now();
-  await panel(two).locator('button[aria-label="leave the remote screen"]').click({ timeout: 15000 });
-  const gone = await eventually(async () => (await panel(two).count()) === 0, 10000);
-  check('term-flood a flood of output leaves the close button working', gone && Date.now() - since < 4000, (Date.now() - since) + ' ms');
+  await panel(two).locator('button[aria-label="leave the remote screen"]').click({ timeout: 30000 });
+  const gone = await eventually(async () => (await panel(two).count()) === 0, 20000);
+  const took = Date.now() - since;
+  await slow.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  check('term-flood a flood a slow screen cannot draw is skipped with a notice, and close still works', skippedSome && gone && took < 8000, 'notice=' + skippedSome + ' closed in ' + took + ' ms, before closing: ' + flooding.slice(0, 120));
 
   at = 'rejoin';
   await owner.evaluate(async ([server, key]) => { await window.nostrBans.ban(server, key); }, [ids.server, keyOne]);

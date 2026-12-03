@@ -102,7 +102,7 @@ registerModule({
         state: guest.state === 'idle' ? 'signing' : guest.state, reason: guest.reason, scope,
         readOnly: scope === 'input' && !guest.canType,
         left: left > 90 ? Math.round(left / 60) + ' minutes' : left ? 'under two minutes' : '',
-        note: view && view.reason ? view.reason : '',
+        note: [view && view.reason, current.skipped ? 'Output arrived faster than this screen could draw, so some of it was skipped.' : ''].filter(Boolean).join(' '),
         danger: scope === 'input' && sandbox && sandbox.shell && !sandbox.active ? 'This shell is not sandboxed: what you type runs as the sharer on their machine.' : '',
         watchers: view ? view.watchers.map((w) => ({ pubkey: w.pubkey, scope: w.scope, name: w.pubkey === ww.auth.pubkey ? 'you' : nameOf(w.pubkey), removable: canGrant(delegation) && w.pubkey !== ww.auth.pubkey, demotable: mine && w.scope === 'input' && w.pubkey !== ww.auth.pubkey })) : [],
       };
@@ -153,7 +153,7 @@ registerModule({
       let seen = 0;
       const snapshot = entry.buffer.slice();
       seen = snapshot.length;
-      attachTerminal(node, { buffer: snapshot, size: () => entry.size, canType: () => entry.guest.canType, input: (text) => entry.guest.input(text), resize: (cols, rows) => entry.guest.resize(cols, rows) })
+      attachTerminal(node, { buffer: snapshot, size: () => entry.size, canType: () => entry.guest.canType, input: (text) => entry.guest.input(text), resize: (cols, rows) => entry.guest.resize(cols, rows), skipped: () => { if (!entry.skipped) { entry.skipped = true; paint(); } } })
         .then((screen) => {
           if (current !== entry || entry.node !== node) { screen.dispose(); return; }
           for (const bytes of entry.buffer.slice(seen)) screen.write(bytes);

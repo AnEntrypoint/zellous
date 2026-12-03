@@ -2,6 +2,8 @@ const CSS_URL = new URL('../../../vendor/xterm/xterm-6.0.0.css', import.meta.url
 const XTERM_URL = new URL('../../../vendor/xterm/xterm-6.0.0.mjs', import.meta.url).href;
 const FIT_URL = new URL('../../../vendor/xterm/addon-fit-0.11.0.mjs', import.meta.url).href;
 
+const DRAW_BACKLOG = 1024 * 1024;
+
 let loaded = null;
 
 const load = () => {
@@ -9,7 +11,7 @@ const load = () => {
   return loaded;
 };
 
-export async function attachTerminal(host, { buffer, size, canType, input, resize }) {
+export async function attachTerminal(host, { buffer, size, canType, input, resize, skipped }) {
   const { Terminal, FitAddon, css } = await load();
   const shadow = host.shadowRoot || host.attachShadow({ mode: 'open' });
   const style = document.createElement('style');
@@ -31,8 +33,14 @@ export async function attachTerminal(host, { buffer, size, canType, input, resiz
   };
   const watcher = new ResizeObserver(refit);
   watcher.observe(host);
+  let waiting = 0;
+  const draw = (bytes) => {
+    if (waiting + bytes.length > DRAW_BACKLOG) { skipped(); return; }
+    waiting += bytes.length;
+    term.write(bytes, () => { waiting -= bytes.length; });
+  };
   return {
-    write: (bytes) => term.write(bytes),
+    write: draw,
     size: (next) => { if (next && (next.cols !== term.cols || next.rows !== term.rows)) term.resize(next.cols, next.rows); },
     allow: () => { const may = canType(); if (term.options.disableStdin === may) { term.options.disableStdin = !may; if (may) refit(); } },
     dispose: () => { typed.dispose(); watcher.disconnect(); term.dispose(); },
