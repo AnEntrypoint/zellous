@@ -4,7 +4,8 @@ import { startRig, stopRig, PORT, WORK, wait, WITNESS_BASE } from './voice-room-
 import { openJourney, silentWav, PHONE } from './dogfood-rig.mjs';
 import { auditTheme } from './theme-audit.mjs';
 
-if (WITNESS_BASE) { console.log('THEMES_NOT_RUN: local rig only'); process.exit(0); }
+if (WITNESS_BASE) { console.log('THEMES_NOT_RUN: set APP_URL to sweep a deployed page; its sockets still go to the local relay'); process.exit(0); }
+const APP = process.env.APP_URL ? process.env.APP_URL + '?cb=' + Date.now() : 'http://127.0.0.1:' + PORT + '/nostr-chat/?local=1';
 const OUT = process.env.SHOT_DIR || path.join(WORK, 'shots-themes');
 const THEMES = (process.env.THEMES || 'Light,Dark,Ash,Onyx').split(',');
 const silence = silentWav(path.join(WORK, 'themes-silence.wav'));
@@ -55,7 +56,8 @@ const home = async () => { await openRail(); await act(page.locator('.ca-rail-se
 const addServer = async () => { await openRail(); await act(page.locator('.ca-rail-server-add:visible').first()); await page.getByRole('dialog').first().waitFor({ timeout: 5000 }); };
 
 try {
-  await page.goto('http://127.0.0.1:' + PORT + '/nostr-chat/?local=1');
+  await page.goto(APP);
+  console.log('APP ' + APP);
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
   await page.locator('#firstRun').waitFor({ timeout: 20000 });
   await look('Dark', 'welcome on first visit');
@@ -76,6 +78,7 @@ try {
     await surface(theme, 'chat', () => channel('general'));
     await reset(); await settings();
     const all = await panes();
+    console.log('SETTINGS_BACKGROUND ' + theme + ' ' + await page.locator('.ds-g3-set').evaluate((e) => getComputedStyle(e).backgroundColor));
     for (const id of all.filter((n) => !/log ?out/i.test(n))) await surface(theme, 'settings ' + id, async () => { await settings(); await showPane(id); });
     await surface(theme, 'settings voice scrolled', async () => { await settings(); await showPane(PHONE ? 'voice' : 'Voice & Audio'); await page.locator('.ds-g3-set-pane').evaluate((e) => { e.scrollTop = e.scrollHeight; }); });
     await surface(theme, 'message actions', async () => { await channel('general'); if (PHONE) { await page.evaluate(() => { document.activeElement?.blur(); document.querySelectorAll('.ds-g3-tapped').forEach((x) => x.classList.remove('ds-g3-tapped')); }); await wait(400); await hold(message().locator('.ds-g3-tx').first(), 10); await page.locator('.ds-g3-mmenu').waitFor({ timeout: 5000 }); } else { await message().hover(); await act(message().locator('.ds-g3-bar [aria-label^="More"], .ds-g3-bar [title^="More"]').first()); await wait(300); } });
