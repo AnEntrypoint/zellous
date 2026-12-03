@@ -6,7 +6,7 @@
 }
 .modal-overlay.open { display: flex; }
 .modal-box {
-  background: #313338;
+  background: var(--g3-bg);
   border-radius: 8px;
   padding: 16px;
   width: 100%; min-width: min(320px, 100%); max-width: 420px;
@@ -15,7 +15,7 @@
   box-shadow: 0 8px 24px rgba(0,0,0,.667);
   display: flex; flex-direction: column; gap: 14px;
 }
-html.ds-247420 .modal-title { margin: 0; font-weight: 400; font-size: 18px; line-height: 27px; color: #f2f3f5; }
+html.ds-247420 .modal-title { margin: 0; font-weight: 400; font-size: 18px; line-height: 27px; color: var(--g3-strong); }
 .modal-subtitle { font-size: var(--fs-sm); color: var(--fg-3); margin-top: -8px; }
 .modal-field { display: flex; flex-direction: column; gap: 6px; margin: 0; }
 .modal-label {
@@ -50,8 +50,8 @@ html.ds-247420 button.modal-btn {
   transition: background 0.1s;
 }
 html.ds-247420 button.modal-btn:hover { background: #4752c4; }
-html.ds-247420 button.modal-btn.secondary { background: #4e5058; color: #fff; }
-html.ds-247420 button.modal-btn.secondary:hover { background: #6d6f78; }
+html.ds-247420 button.modal-btn.secondary { background: var(--g3-btn); color: var(--g3-btn-fg); }
+html.ds-247420 button.modal-btn.secondary:hover { background: var(--g3-btn-hover); }
 html.ds-247420 button.modal-btn.danger { background: var(--warn); color: var(--warn-fg); }
 html.ds-247420 button.modal-btn.danger:hover { background: color-mix(in oklab, var(--warn) 85%, black); }
 html.ds-247420 button.modal-btn.block { width: 100%; }
