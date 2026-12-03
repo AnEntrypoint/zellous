@@ -97,6 +97,7 @@ export function buildChat({ v, S, call }) {
           return ((window.chat && window.chat.messages) || []).filter((m) => m.type !== 'system' && m.userId !== me && m.timestamp / 1000 > since).slice(-20).map((m) => ({ id: m.id, name: nameOf(m.userId), content: m.content }));
         })(),
         history: dm || !window.chat || !window.chat.history ? null : window.chat.history(),
+        canDeleteOthers: !dm && !!window.serverRoles && !!window.serverRoles.isAdmin(window.state.currentServerId),
         recentEmoji: recentEmoji(),
         canThread: !dm && !!curr && trait(curr.type, 'history') && !curr.parentChannelId && !!window.channelManager && window.channelManager.canCreateThread(curr.id),
         mentionPeople: completionPeople(),

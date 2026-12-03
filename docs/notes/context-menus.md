@@ -21,6 +21,8 @@ The same gestures on a channel, a category header or a server icon open its menu
 - Server: Mark as read, Mute or Unmute, Notification settings, Copy invite link, Edit my server profile, Leave (not the public server); managers also Create channel and Create category; the owner also Edit server, Create page and Delete server.
 - Mutes and notification levels are kept per account on this device; a channel level overrides its category, which overrides its server.
 
+Owners and admins can delete anyone's message (hover bar and message menu).
+
 A right-click or long-press on a message opens the message actions; a selection, link or picture keeps the browser menu.
 
 Witness: `node scripts/ship/context-menus.mjs` (`VP=phone` for long-press).
