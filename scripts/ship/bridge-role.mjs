@@ -5,6 +5,22 @@ import { waitFor } from './wait-for.mjs';
 const require = createRequire(new URL('../../package.json', import.meta.url));
 const { chromium } = require('playwright');
 const wireweaveDir = process.env.WIREWEAVE_DIR || new URL('../../../wireweave', import.meta.url).pathname;
+if (process.argv.includes('--red')) {
+  const { mutated, redRun } = await import('./term-rig.mjs');
+  const { rmSync } = await import('node:fs');
+  const cases = [
+    ['bridge-delete-scope', 'deletion not held to the bridge channels', ['src/wireweave.js', "return !!channel && policy.decide(sid, pk, 'bridge-delete', { channel }).allow;", "return policy.decide(sid, pk, 'bridge-delete', { channel }).allow;"]],
+    ['discover-refresh', 'anyone may refresh a listing', ['src/modules/servers-discovery.js', 'others.find((l) => isHolder(serverId, l.by) && l.at > marked.at)', 'others.find((l) => l.at > marked.at)']],
+  ];
+  let all = true;
+  for (const [expect, name, change] of cases) {
+    const dir = mutated(wireweaveDir, [change]);
+    all = redRun(process.argv[1], { name, env: { WIREWEAVE_DIR: dir }, expect }) && all;
+    rmSync(dir, { recursive: true, force: true });
+  }
+  console.log(all ? 'BRIDGE_ROLE_RED_OK' : 'BRIDGE_ROLE_RED_FAIL');
+  process.exit(all ? 0 : 1);
+}
 const toolDir = new URL('../../../wireweave', import.meta.url).pathname;
 const { generateSecretKey, getPublicKey, finalizeEvent, nip19 } = createRequire(toolDir + '/package.json')('nostr-tools');
 const { WebSocketServer, WebSocket } = await import(toolDir + '/node_modules/ws/wrapper.mjs');
@@ -28,6 +44,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const bridge = generateSecretKey();
 const stranger = generateSecretKey();
+const author = generateSecretKey();
 const bridgeKey = getPublicKey(bridge);
 const withRelay = async (fn) => {
   const ws = new WebSocket('ws://127.0.0.1:' + relayPort);
@@ -169,6 +186,51 @@ try {
   await channelRow(B, 'dc-lobby').click();
   check('a message in the bridged channel is read there', await B.locator('.ds-g3-msg', { hasText: 'carried over from discord' }).first().waitFor({ timeout: 12000 }).then(() => true, () => false));
 
+  at = 'bridge deletion';
+  const post = async (channel, text) => {
+    const event = finalizeEvent({ kind: 42, created_at: Math.floor(Date.now() / 1000), tags: [['e', await hexChannelId(channel, sid), '', 'root']], content: text }, author);
+    await publish(event);
+    return event.id;
+  };
+  const remove = (key, id) => publish(finalizeEvent({ kind: 5, created_at: Math.floor(Date.now() / 1000), tags: [['e', id]], content: 'removed on discord' }, key));
+  const seen = (page, text) => page.locator('.ds-g3-msg', { hasText: text }).count();
+  const mirrored = await post('dc-lobby', 'removed by a discord moderator');
+  await eventually(async () => (await seen(B, 'removed by a discord moderator')) === 1);
+  await remove(stranger, mirrored);
+  await wait(2000);
+  check('control: a stranger cannot delete a bridged message', (await seen(B, 'removed by a discord moderator')) === 1);
+  await remove(bridge, mirrored);
+  check('bridge-delete the bridge key removes a message in its channel', await eventually(async () => (await seen(B, 'removed by a discord moderator')) === 0, 8000) && (await seen(B, 'carried over from discord')) === 1);
+  await channelRow(B, 'general').click();
+  const owned = await post('general', 'written in an owner channel');
+  await eventually(async () => (await seen(B, 'written in an owner channel')) === 1);
+  await remove(bridge, owned);
+  await wait(2500);
+  check('bridge-delete-scope the bridge key cannot remove a message in an owner channel', (await seen(B, 'written in an owner channel')) === 1);
+
+  at = 'discover refresh';
+  const listing = (name, status) => ({ v: 1, serverId: sid, status, action: 'promote', name, description: 'A mirrored server', icon: '', category: 'community', tags: [], language: 'en', guidelines: true });
+  await A.evaluate(async ({ sid, content }) => {
+    const ww = window.__zellous.wireweave;
+    ww.pool.publish(await ww.auth.sign({ kind: 30078, created_at: Math.floor(Date.now() / 1000), tags: [['d', 'zellous-discover:' + sid], ['t', 'zellous-discover']], content: JSON.stringify({ ...content, by: ww.auth.pubkey }) }));
+  }, { sid, content: listing('Mirror as listed', 'listed') });
+  await wait(1500);
+  const refresh = (key, name) => publish(finalizeEvent({ kind: 30078, created_at: stamp(), tags: [['d', 'zellous-discover:' + sid], ['t', 'zellous-discover']], content: JSON.stringify({ ...listing(name, 'unlisted'), by: getPublicKey(key) }) }, key));
+  await refresh(bridge, 'Mirror renamed on discord');
+  await refresh(stranger, 'Mirror by a stranger');
+  const discover = async (page) => {
+    await page.keyboard.press('Escape');
+    await page.locator('.ca-rail-server-explore:visible').first().click();
+    await wait(2500);
+    const said = (await page.locator('[role=dialog], .ds-g3-evm').allInnerTexts()).join(' | ').replace(/\n/g, ' | ');
+    await page.keyboard.press('Escape');
+    await wait(500);
+    return said;
+  };
+  const found = await discover(B);
+  check('discover-refresh Discover shows the name the bridge key refreshed, still listed', /Mirror renamed on discord/.test(found) && !/by a stranger/.test(found), found.slice(0, 220));
+  await channelRow(B, 'dc-lobby').click();
+
   at = 'owner edits';
   await serverMenu(A, 'Create channel');
   await A.locator('.modal-overlay.open input[type=text], .modal-overlay.open input:not([type])').first().fill('owners-own');
@@ -192,6 +254,8 @@ try {
   for (const [who, page] of [['owner', A], ['member', B]]) {
     check('removing the role drops the channel and roster for the ' + who, await eventually(async () => (await channelRow(page, 'dc-lobby').count()) === 0 && (await guests(page)) === ''), (await channelNames(page)).join(' | ') + ' / ' + (await guests(page)));
   }
+  const after = await discover(B);
+  check('without the role the listing reads as the owner wrote it', /Mirror as listed/.test(after) && !/renamed on discord/.test(after), after.slice(0, 220));
   await say(bridge, 'Dana again');
   await wait(3000);
   check('and what that key publishes afterwards is ignored', (await channelRow(B, 'dc-lobby').count()) === 0 && (await guests(B)) === '' && (await limitsShown(A)) === '');
