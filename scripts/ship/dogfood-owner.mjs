@@ -6,7 +6,7 @@ if (WITNESS_BASE) { console.log('DOGFOOD_NOT_RUN: local rig only (it creates ser
 const OUT = process.env.SHOT_DIR || path.join(WORK, 'shots-owner');
 const silence = silentWav(path.join(WORK, 'owner-silence.wav'));
 await startRig();
-const { context, page, step, act, composer, openRail, channel, summary } = await openJourney({ out: OUT, silence });
+const { context, page, step, act, composer, openRail, channel, summary, THEME, pickTheme } = await openJourney({ out: OUT, silence });
 let complete = false;
 const text = async (sel) => (await page.locator(sel).first().innerText()).replace(/\n+/g, ' | ').slice(0, 400);
 const serverMenu = async (item) => { await openRail(); await act(page.locator('.ca-rail-channels .shead').first()); const row = page.getByRole('menuitem', { name: item }).first(); await row.waitFor({ timeout: 5000 }); await act(row); };
@@ -17,6 +17,7 @@ try {
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
   await page.locator('#firstRun').waitFor({ timeout: 20000 });
   await act(page.locator('#frSkip'));
+  if (THEME) await pickTheme();
   await step('open add server', async () => { await openRail(); await act(page.locator('.ca-rail-server-add:visible').first()); await page.getByRole('dialog', { name: /Create a server/i }).waitFor({ timeout: 5000 }); return text('[role=dialog]'); });
   await step('create a server', async () => { const box = page.getByRole('dialog', { name: /Create a server/i }); await box.locator('input[type=text], input:not([type])').first().fill('Dana Den'); await act(box.getByRole('button', { name: 'Create', exact: true })); await page.waitForFunction(() => (window.state.channels || []).some((c) => c.name === 'general') && (window.state.servers || []).some((s) => s.id === window.state.currentServerId && s.name === 'Dana Den'), null, { timeout: 20000 }); await wait(1000); });
   await step('server menu', async () => { await openRail(); await act(page.locator('.ca-rail-channels .shead').first()); await page.getByRole('menuitem').first().waitFor({ timeout: 5000 }); const items = await page.getByRole('menuitem').allInnerTexts(); await page.keyboard.press('Escape'); return items.map((x) => x.replace(/\n+/g, ' ')).join(' | '); });

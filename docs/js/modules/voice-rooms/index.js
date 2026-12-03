@@ -138,7 +138,7 @@ registerModule({
     });
 
     ctx.onDispose(effect(() => { void state.currentServerId; void state.channels; watchServer(); refresh(); }));
-    ctx.onDispose(effect(() => { if (state.voiceConnected) return; const toast = document.getElementById('uiToast'); if (toast && toast.textContent.startsWith('Play sound failed')) toast.remove(); }));
+    ctx.onDispose(effect(() => { if (state.voiceConnected) return; const toast = document.getElementById('uiToast'); if (toast && /^(Play sound failed|Voice connected)/.test(toast.textContent)) toast.remove(); }));
     const onKey = (e) => {
       if (!DIGIT_KEY.test(e.key) || e.ctrlKey || e.metaKey || e.altKey || !connectedName()) return;
       const t = e.target;
