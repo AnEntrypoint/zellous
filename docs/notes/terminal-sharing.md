@@ -1,6 +1,6 @@
 # Terminal sharing (P0 design note)
 
-Status: **proposal for the dispatcher's review. No code exists on the Zellous side, and none of the red checks below exists.** Spec: `zellous-platform.md` architecture 3 to 5, stage P3. The host side threat model is sharesies `docs/notes/host-security.md` (A1 to A17, built and red checked there). This note is the Zellous (guest and granting) side. Events, handshake, timing and relay failure: [capabilities and grants](capabilities-and-grants.md).
+Status: **approved in the review of 2026-12-03; P3 may start now that the browser-started pairing is in this note. No code exists on the Zellous side, and none of the red checks below exists yet.** Spec: `zellous-platform.md` architecture 3 to 5, stage P3. The host side threat model is sharesies `docs/notes/host-security.md` (A1 to A17, built and red checked there). This note is the Zellous (guest and granting) side. Events, handshake, timing and relay failure: [capabilities and grants](capabilities-and-grants.md).
 
 ## Today's viewer (must be replaced, not extended)
 
@@ -10,7 +10,7 @@ Status: **proposal for the dispatcher's review. No code exists on the Zellous si
 
 ## Flows (every step a click from the first screen)
 
-1. **Share:** channel menu "Share a terminal". Zellous shows the host command with the user's public key. The CLI prints a pairing string; the user pastes it. Zellous shows app label, scopes, expiry, the server admins who may grant view, who will be able to see that the share exists, and the six word fingerprint which must match the terminal. Sign.
+1. **Share:** channel menu "Share a terminal". Zellous creates a one-time pairing code and shows `sharesies --pair <code> <app>` with a copy button. The user runs it on their own machine; the CLI names the identity in the code and asks for a local confirmation, then answers. Zellous accepts only an answer bound to its own code, shows app label, scopes, expiry, the server admins who may grant view, who will be able to see that the share exists, and the six word fingerprint that the terminal also shows. Confirm and sign. Protocol: "Pairing" in the capabilities note.
 2. **Grant view:** pick the server, a role or people; expiry.
 3. **Join:** a share card in the channel, shown only for a valid delegation; it names the sharer from the signature. One signer prompt per session.
 4. **Ask to type:** the viewer presses "Ask to type". The sharer gets a request in Zellous, then confirms at the host terminal for that person. Both are needed.
@@ -45,7 +45,8 @@ Browser checks use a real PTY (sharesies from a pinned commit), the local relay,
 
 | # | Abuse | What stops it | What is left | Red check |
 | --- | --- | --- | --- | --- |
-| T1 | A stranger sends a pairing string; signing it makes their machine appear as the victim's share and collect others' keystrokes | Plain warning, fingerprint compare, the CLI accepts only the owner key it was started with | A user who confirms without comparing | `term-pair`: the fingerprint step removed; signing works in one click |
+| T1 | A stranger starts a CLI with the victim's public key and talks the victim into signing it, so the stranger's machine appears as the victim's share and collects others' keystrokes | The pairing runs from the browser: there is no field to paste a host's string into, and only a CLI that holds this browser's secret nonce can produce an answer it will show. Fingerprint as a second check | Someone who obtains the code inside its 5 minutes (screen share, shoulder) can answer; two answers burn the code, and a lone thief's answer shows a fingerprint that is not on the user's terminal | `term-pair-stranger`: a CLI that never saw the nonce, with the victim's public key, publishes answers (no MAC, wrong MAC, copied pair id); remove the MAC check and a delegation can be signed for it |
+| T1b | The reverse: a stranger sends the victim **their** code and the victim runs it, so the victim's machine becomes the stranger's share | The CLI shows whose browser the code belongs to (npub and published name), says what that person will control, answers nothing without a local confirmation; input still needs a prompt at this terminal and a shell still needs the danger flag | A user who runs a stranger's command and confirms has no protection, as with any command | `term-pair-reverse` (host side): remove the confirmation; the CLI answers unattended |
 | T2 | A peer calls itself host and serves a fake terminal | host key pinned from the delegation | none known | `term-impostor`: today's `_isHost`; the impostor's text shows |
 | T3 | A viewer types | host drops it; guest does not send | none | `term-viewer-input` with a modified guest: bytes reach the PTY |
 | T4 | Escape sequences write the clipboard, disguise links or answer queries | filter on both ends, widget features off | look-alike drawing | `term-escape` |

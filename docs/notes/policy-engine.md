@@ -1,6 +1,6 @@
 # Policy engine (P0 design note)
 
-Status: **proposal for the dispatcher's review. No code exists, and none of the red checks below exists.** Spec: `zellous-platform.md` architecture 1 and stage P1. Companions: [capabilities and grants](capabilities-and-grants.md), [terminal sharing](terminal-sharing.md), [web forwarding](web-forwarding.md).
+Status: **approved for building (P1) in the review of 2026-12-03, with the bridge role and policy relay amendments below. None of the red checks below exists yet.** Spec: `zellous-platform.md` architecture 1 and stage P1. Companions: [capabilities and grants](capabilities-and-grants.md), [terminal sharing](terminal-sharing.md), [web forwarding](web-forwarding.md).
 
 ## What is wrong today (wireweave 5029ba9)
 
@@ -37,7 +37,28 @@ All events are kind 30078 with a `zellous-<ns>:` d tag and an `s` tag naming the
 
 Permission bits: view, send, react, upload, thread, mention-everyone, invite, voice-join, voice-speak, voice-video, screen-share, page-share, cap-host:<capability>, cap-view:<capability>, manage-messages, manage-channels, manage-roles, manage-server, timeout, mute, kick, ban, view-audit, revoke-shares.
 
-Built-in roles: owner (position 1000, every bit, cannot be edited, assigned or removed), everyone (position 0). Without new role events the legacy arrays read as admin (800), moderator (600) and editor (400). While both exist the owner's client writes both so old clients and the bridge keep working.
+Built-in roles: owner (position 1000, every bit, cannot be edited, assigned or removed), bridge (see below), everyone (position 0). Without new role events the legacy arrays read as admin (800), moderator (600) and editor (400). While both exist the owner's client writes both so old clients and the bridge keep working.
+
+## Bridge role: least privilege
+
+Today the Discord bridge holds the server owner's secret key on its host and signs voice limits, guest rosters, speaking edges (kind 20043), discover events and the channel sync with it; the client takes limits only from that key. Replaced by a built-in role `bridge` for a key the bridge makes itself:
+
+- Only the owner assigns it (a member event for the bridge's public key, by clicks in the role editor) and removes it. It sits below every human role, is never combined with another role, and carries no bit that acts on a person, on roles, on grants or on `cap-host`.
+
+| Bit | Lets the bridge key | Bound |
+| --- | --- | --- |
+| publish-bridge-state | publish voice limits, guest rosters and speaking edges; refresh name, description and icon text of a discover listing the owner already published | cannot list, unlist or promote a server |
+| bridge-channels | publish `zellous-channels-bridge:<server>`, the mirrored channels | merged after the owner's list; cannot rename, remove or reuse the id of an owner channel; every entry shows as bridged |
+| bridge-delete | remove a message (a Discord moderator removed its copy) | only in channels of the bridge list |
+| bridge-flag | put a message in the report queue (automod) | no other effect; delete or timeout stay with staff |
+
+Mirrored messages, edits and their removals keep using the per-author derived keys. The server event (kind 34550), roles, rules and the owner channel list stay owner only; a guild rename reaches the server name when the owner applies it.
+
+Order of change: the client accepts these events from the owner **or** a bridge-role holder; the owner assigns the role; the bridge switches signer (zellous-discord's half) and moves its mirrored channels to the bridge list; the owner removes the key from the host. Rotating a bridge key is then one reassignment, and the old key loses acceptance at once. Honest limit: the owner key has already lived on that host. Removing it ends future exposure; if it is ever suspected leaked, the server has to move to a new owner (D5 export), because the owner is part of the server id.
+
+## Policy relays
+
+The list in the server rules (3 to 8) must contain only relays with **no daily publish cap** that also accept these kinds and enough concurrent subscriptions. The default list is taken from zellous-discord's relay probe report, which is not written yet at the time of this note; until it is, no default is fixed. What its records already show (its `docs/RUNBOOK.md` section 7, 2026-12-03): purplerelay.com caps at 2000 events a day and is excluded; relay.nostrcheck.me advertises no daily cap and 50 subscriptions; relay.primal.net allows 21 and nostr.sathoarder.com 22 subscriptions while the live client already holds about 30 (its ledger 290). So policy filters must fit in two subscriptions per server and be scheduled first, and the existing subscription overflow is fixed before the engine adds to it.
 
 ## Resolution (order independent)
 
@@ -90,5 +111,6 @@ Each red check runs the named witness against an exported wireweave tree with th
 | P9 | Role spam exhausts memory | At most 100 roles, 50 per member, 500 overrides per channel; extras ignored by rank then age | `pol-limits` |
 | P10 | A blocked person reaches a member through an invite or DM | Member preference is a deny | `pol-member` (UI) |
 | P11 | A forged role event from a non-holder | Signature and authority | `pol-forge` |
+| P12 | A stolen or misbehaving bridge key bans, grants, renames channels or the server; or a stranger publishes bridge state | Bridge role bits and bounds; bridge state only from owner or holder | `pol-bridge`: drop a bound; the bridge key's ban, role event, owner-channel rename, server event or deletion outside a bridged channel is honoured, or a stranger's limits are shown |
 
 Done for P1: a demoted admin loses power in every capability within seconds, a muted user cannot start a share, a revoked invite fails, each witnessed from the first screen.

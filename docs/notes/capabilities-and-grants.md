@@ -1,6 +1,6 @@
 # Capabilities and grants (P0 design note)
 
-Status: **proposal for the dispatcher's review. No code exists, and none of the red checks below exists.** Spec: `zellous-platform.md` architecture 2 to 4 and 7, stage P2. Answers sharesies `docs/notes/zellous-host-contract.md`. Permissions come from the [policy engine](policy-engine.md).
+Status: **approved for building (P2) in the review of 2026-12-03, with the pairing, kind 4400 and script integrity amendments. None of the red checks below exists yet.** Spec: `zellous-platform.md` architecture 2 to 4 and 7, stage P2. Answers sharesies `docs/notes/zellous-host-contract.md`. Permissions come from the [policy engine](policy-engine.md).
 
 ## Capability
 
@@ -19,6 +19,18 @@ Something one member runs and others use: `terminal`, `forward`, later files, bo
 | Guest session key | the guest's browser, in memory | handshake answers | chat, roles, grants |
 
 The policy engine accepts a delegated key only for the purpose its delegation names.
+
+## Pairing
+
+The browser starts it, so nothing a stranger sends can end up in the user's signature.
+
+1. The browser draws a 16 byte secret nonce and shows a pairing code (bech32 `zpair1…`): version, nonce, the user's public key, expiry (5 minutes) and one to three relay addresses. It is copied or typed into the user's **own** CLI: `sharesies --pair <code>`. The nonce stays in memory; a reload or cancel ends the pairing.
+2. The CLI shows the identity in the code (npub and published name) and what it will control, and asks for a local confirmation. Then it makes its session key and publishes a kind 30078 answer signed with it: d `zellous-pair:<pair id>` where pair id is a hash of the nonce, NIP-40 expiry equal to the code's, content host, dht, session, cap, label, scopes and `mac = HMAC-SHA256(nonce, canonical(those fields, the user's key, expiry))`. The nonce is never published.
+3. The browser considers only answers whose MAC verifies. After the first it waits 3 s; a second valid answer from a different key burns the code and says that someone else has it.
+4. The browser shows the answer and the six word fingerprint (derived from the MAC input, also printed by the CLI). On confirm it signs the delegation, with the pair id in it, for that key only. The code is then dead, used or not.
+5. The CLI accepts only a delegation signed by the key in the code, naming its session key and pair id.
+
+This replaces the pairing string of the sharesies contract.
 
 ## Events
 
@@ -82,7 +94,24 @@ A hostile relay can withhold or replay, not forge. Replayed older grants lose to
 
 ## Audit
 
-Host events (`share-start`, `grant-used`, `join`, `leave` with counts, `input-enabled`, `denied`, `revoke`, `panic`, `share-end`) and moderation actions: kind 4400 (regular, append only; number to be confirmed unused before code), tags `s` and `r` only, content NIP-44 encrypted separately to the server owner, the sharer and each holder of view-audit (at most 32). **Members cannot read them.** Never terminal output, input, request bodies or query strings. `denied` is limited to 6 a minute per subject. Left public: that a session had activity, when, and from which host key. Grants themselves are public events, so who was granted access is visible to anyone reading the relays; the share dialog says so.
+Host events (`share-start`, `grant-used`, `join`, `leave` with counts, `input-enabled`, `denied`, `revoke`, `panic`, `share-end`) and moderation actions: kind 4400 (regular, append only; see "Kind 4400"), tags `s` and `r` only, content NIP-44 encrypted separately to the server owner, the sharer and each holder of view-audit (at most 32). **Members cannot read them.** Never terminal output, input, request bodies or query strings. `denied` is limited to 6 a minute per subject. Left public: that a session had activity, when, and from which host key. Grants themselves are public events, so who was granted access is visible to anyone reading the relays; the share dialog says so.
+
+## Kind 4400
+
+Checked 2026-12-03 and found unused:
+- word search for `4400` in the sources of wireweave, zellous (`docs/js`, `scripts`), zellous-discord, sharesies and design: no hit;
+- the kind table in the `nostr-protocol/nips` README and `schema.yaml` of `nostr-protocol/registry-of-kinds`: no entry (nearest registered: 4454, 4455, 4550);
+- a read-only request `{kinds:[4400], limit:100}` with a throwaway connection: relay.primal.net, relay.nostr.net, nostr.sathoarder.com, purplerelay.com and relay.nostrcheck.me answered end of results with no event; relay.snort.social and relay.damus.io returned 503 and nos.lol timed out.
+
+This cannot show that nobody uses it privately; readers therefore require the `zellous` content version and a trusted author, and the check is repeated when the code is written.
+
+## Script integrity
+
+Both session keys live in memory, so the stated risk is script injection into the app page. Two requirements, built with the framework (P2) and before any share ships:
+
+- **No third-party script origin.** Every script byte comes from the app's own origin or from an AnEntrypoint repository pinned by commit on jsdelivr with sha384 integrity. The libraries under `docs/vendor` are third-party code served as hashed first-party copies (`vendor.sha256`); that stays the rule.
+- **A Content-Security-Policy that blocks inline script**, as a meta tag (GitHub Pages sets no headers): `script-src 'self' https://cdn.jsdelivr.net/gh/AnEntrypoint/` plus a hash for the runtime importmap only; the other inline blocks of the page move to files. No `unsafe-inline`, no `unsafe-eval`; `object-src 'none'`; `base-uri 'self'`. `pin.mjs` rewrites the hash with each pin. To be measured before shipping: msgpackr's two `new Function` paths under the policy, and whether the noise suppression worker needs `wasm-unsafe-eval`.
+- Left: a meta policy cannot set `frame-ancestors`; a path restriction is weaker after a redirect; a compromise of an AnEntrypoint repository or of a vendored library before it was hashed is not stopped by either rule.
 
 ## Third party capabilities (design only until approved)
 
@@ -102,7 +131,7 @@ An iframe with an opaque origin, or a worker, talking to a proxy over one Messag
 
 Agreed unchanged: the delegation chain from a public owner key typed into the CLI, the 24 h and 12 h and 15 min bounds, the challenge handshake, 5 s re-evaluation, 60 s and 120 s degradation, no terminal content in audit.
 
-Not asked in the contract and required: the browser and the CLI both show a six word fingerprint of the pairing string before the user signs (see terminal sharing T1).
+Changed after review: the pairing runs from the browser to the CLI (see "Pairing"); the contract's CLI-printed pairing string and the paste step are gone. The six word fingerprint stays as a second check.
 
 ## Abuse cases and red checks
 
@@ -124,3 +153,5 @@ Vector checks in `scripts/ship/policy-vectors.mjs`, browser checks on the local 
 | C12 | Flood of denied attempts buries the log or the relays | rate limit | noise within it | `cap-audit-rate` |
 | C13 | Capability without `cap-host` appears as a share | delegation check in guest UI | none | `cap-host` (UI) |
 | C14 | Third party code reaches signing or storage | proxy and opaque origin | not built | `cap-proxy`, when built |
+| C15 | Injected inline script reads a session key | CSP | script from an allowed origin | `cap-csp`: an injected inline `<script>` and an `onerror` attribute run once the policy is removed |
+| C16 | The page loads script from somewhere else | own origin or pinned org commit only | see Script integrity | `cap-thirdparty`: a browser boot from the first screen lists every script response; add one foreign origin or drop one integrity entry and it fails |

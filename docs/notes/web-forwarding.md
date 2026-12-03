@@ -28,7 +28,7 @@ Zellous page --iframe--> share origin: bootstrap + service worker --iframe--> fo
 
 ## Flows
 
-Sharer: channel menu "Share a local web page", pairing as for terminals, port and label shown, a confirm naming what a grant gives ("what the app gives someone on your computer"), grant read to people or a role, full to people. Guest: share card, then an interstitial on every first open naming the sharer (from the signature), label, expiry, "this is not Zellous, never type a password or key here", report button. While open: sharer name, close and report stay outside the frame.
+Sharer: channel menu "Share a local web page", browser-started pairing as in the capabilities note, port and label shown, a confirm naming what a grant gives ("what the app gives someone on your computer"), grant read to people or a role, full to people. Guest: share card, then an interstitial on every first open naming the sharer (from the signature), label, expiry, "this is not Zellous, never type a password or key here", report button. While open: sharer name, close and report stay outside the frame.
 
 ## Where I differ from the host note
 
