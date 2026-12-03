@@ -169,6 +169,7 @@ export const soundboardPlusScenario = async () => {
     const exported = JSON.parse(fs.readFileSync(exportPath, 'utf8'));
     report(exported.format === 'zellous-soundboard' && exported.clips.length === 2 && exported.clips.every((c) => /^[0-9a-f]{64}$/.test(c.sha256) && c.url), 'sbplus: Export my clips downloads ' + download.suggestedFilename() + ' with ' + exported.clips.length + ' clips, each with url and sha256');
 
+    if (blossom) blossom.state.refuseDeletes = true;
     for (const name of ['loud tone', 'soft tone']) {
       await A.page.locator('.ds-g3-sbm-item[data-name="' + name + '"]').getByText('Remove', { exact: true }).click();
       await A.page.getByText('Press again to remove').click();

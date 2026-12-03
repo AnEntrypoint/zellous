@@ -86,11 +86,12 @@ export const radioUiScenario = async () => {
     const afterForged = await banner(A);
     report(/Test FM is playing/.test(afterForged || ''), 'radioui: a radio event forged by member B is ignored by A (banner still "' + afterForged + '")');
 
-    const bClick = await B.page.evaluate(() => { const el = document.querySelector('.ds-g3-vchat'); if (!el) return false; el.click(); return true; });
-    const denied = await waitFor(async () => (await toasts(B)).some((m) => /Only an admin can change the radio/.test(m)));
-    report(bClick && denied !== null, 'radioui: B pressing Stop radio is refused ("' + (await toasts(B)).slice(-1)[0] + '")');
+    const radioButtons = (peer) => peer.page.evaluate(() => [...document.querySelectorAll('.ds-g3-vchat')].map((el) => el.textContent.trim()).filter((t) => /radio/i.test(t)));
+    const bOffered = await radioButtons(B);
+    const refused = await B.page.evaluate(async () => { try { const ww = window.__zellous.wireweave; await ww.modules.protocolFor('voice-rooms').createVoiceRooms({ relayPool: ww.pool, auth: ww.auth, roles: ww.roles }).setRadio(window.state.currentServerId, 'voice-one', { on: false }); return 'accepted'; } catch (e) { return e.message; } });
+    report(bOffered.length === 0 && /Only an admin/.test(refused), 'radioui: a member is offered no radio button and the call is refused (' + JSON.stringify(bOffered) + ', ' + refused + ')');
 
-    await A.page.evaluate(() => document.querySelector('.ds-g3-vchat').click());
+    await A.page.evaluate(() => [...document.querySelectorAll('.ds-g3-vchat')].find((el) => /radio/i.test(el.textContent)).click());
     const off = await waitFor(async () => (await banner(B)) === null);
     report(off !== null, 'radioui: A pressing Stop radio in the voice view clears B\'s banner in ' + off + ' ms');
 

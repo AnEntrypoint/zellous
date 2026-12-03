@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 const BASE=process.argv[2];
 const MODE=BASE?'live':'local';
 let relay=null,dev=null,PORT=5391,RPORT=7691;
-const out=(c,l)=>console.log((c?'ok   ':'FAIL ')+l);
+const out=(c,l)=>{if(!c)process.exitCode=1;console.log((c?'ok   ':'FAIL ')+l);};
 const wireweaveDir=process.env.WIREWEAVE_DIR||new URL('../../../wireweave',import.meta.url).pathname;
 const {WebSocketServer}=await import(wireweaveDir+'/node_modules/ws/wrapper.mjs');
 const {EphemeralRelay}=await import(wireweaveDir+'/src/ephemeral-relay.js');
@@ -64,5 +64,5 @@ await page.waitForFunction(()=>!window.auth.hasPassphrase(),null,{timeout:20000}
 const back=await page.evaluate(()=>({sk:/^[0-9a-f]{64}$/.test(localStorage.getItem('zn_sk')||''),enc:localStorage.getItem('zn_sk_enc'),id:JSON.parse(localStorage.getItem('zn_identities')||'[]')[0]}));
 out(back.sk&&back.enc===null&&!!back.id.sk&&!back.id.enc,'Remove passphrase restores the plain key and the stored identity');
 out(errs.length===0,'no page errors '+JSON.stringify(errs.slice(0,2)));
-}catch(e){console.log('FAIL harness',e.message.split('\n')[0]);}
-await browser.close();try{dev&&dev.kill();relay&&relay.close?.();}catch{}process.exit(0);
+}catch(e){process.exitCode=1;console.log('FAIL harness',e.message.split('\n')[0]);}
+await browser.close();try{dev&&dev.kill();relay&&relay.close?.();}catch{}process.exit(process.exitCode||0);

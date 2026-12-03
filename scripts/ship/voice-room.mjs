@@ -481,6 +481,7 @@ try {
     if (name2 === 'failover2') await scenarios.failover2(kind, Number(count || 3));
     else if (name2 === 'busy') await scenarios.busy(kind, Number(count || 3));
     else if (name2 === 'failover') await scenarios.failover(kind, Number(count || 3));
+    else if (['rejoin', 'latejoin'].includes(name2) && !['close', 'crash', 'offline'].includes(kind)) { console.log('usage: ' + name2 + ':<close|crash|offline>:<peers>'); failures.push(w); }
     else if (name2 === 'rejoin') await scenarios.rejoin(kind, Number(count || 3));
     else if (name2 === 'latejoin') await scenarios.latejoin(kind, Number(count || 3), w.endsWith(':rejoin'));
     else if (name2 === 'start') await scenarios.start(kind, count);
