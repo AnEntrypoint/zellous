@@ -71,6 +71,8 @@ try {
   await wait(1200);
   await channel('general');
   await composer().fill('a message with code, a link https://example.com and **bold** text'); await composer().press('Enter');
+  await page.waitForFunction(() => { const row = [...document.querySelectorAll('.ds-g3-msg')].find((m) => m.textContent.includes('a message with')); return !!row && !/will retry|Sending/.test(row.textContent); }, null, { timeout: 20000 });
+  console.log('MESSAGE_ACCEPTED_BY_RELAY');
   await wait(1500);
 
   for (const theme of THEMES) {

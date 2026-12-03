@@ -8,7 +8,7 @@ export async function openJourney({ out, silence }) {
   fs.mkdirSync(out, { recursive: true });
   const context = await chromium.launchPersistentContext(path.join(WORK, 'user'), {
     executablePath: process.env.CHROME_EXE || undefined,
-    args: ['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + silence],
+    args: ['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + silence, ...(process.env.APP_URL ? ['--allow-running-insecure-content', '--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights'] : [])],
     permissions: ['microphone', 'clipboard-read', 'clipboard-write'],
     ...(PHONE ? { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true } : { viewport: { width: 1440, height: 900 } }),
   });
