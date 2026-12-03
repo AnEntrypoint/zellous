@@ -81,7 +81,7 @@ export const PURPOSE = [
   { id: 'split-picker', note: 'zoom and language pickers', ref: '.langsel:not(.setm), .zooms', zel: '.ds-g3-langsel:not(.ds-g3-setmsel), .ds-g3-zooms' },
   { id: 'translate-picker', note: 'translate-to language picker heading and hint: game-3 sends messages to Spawn translation, which zellous does not have', ref: '.set h6:has(+ .langsel), .set .langsel + .hint', zel: null },
   { id: 'radio', note: 'radio is a synthesised loop', ref: '.radio-on, .vctl .chat:first-child', zel: null },
-  { id: 'zellous-menu-surface', note: 'server menu rows for Roles, Announcements, Share a Terminal and Invite People on the public room: zellous features game-3 does not have', ref: null, zel: '.ds-g3-smenu [data-surface]' },
+  { id: 'zellous-menu-surface', note: 'server menu rows for Roles, Announcements and Invite People on the public room: zellous features game-3 does not have', ref: null, zel: '.ds-g3-smenu [data-surface]' },
   { id: 'zellous-status-extras', note: 'status emoji field and clear-after presets in the status menu: zellous feature game-3 does not have', ref: null, zel: '.ds-g3-statusmenu .ds-g3-cemo, .ds-g3-statusmenu .ds-g3-presets' },
   { id: 'zellous-discovery-link', note: 'Discovery and promotion entry inside Server Settings', ref: null, zel: '.ds-g3-srv-more' },
   { id: 'zellous-public-room', note: 'the public room every visitor joins (ZELLOUS_PUBLIC_SERVER_ID), a required presence in the server rail', ref: null, zel: '.ca-rail-servers > a.ca-rail-public' },

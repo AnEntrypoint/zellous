@@ -37,7 +37,7 @@ const SURFACES = [
   { id: 'discover', open: [RAIL('.ca-rail-server-explore')], root: '.ds-g3-scrim', modal: true, focus: '.ca-rail-server-explore' },
   { id: 'create-text-channel', open: [RAIL('.group-add-btn[aria-label="create Text Channels"]')], root: '#channelCreateModal', modal: true, draft: { sel: '#channelCreateModal input', text: 'draftchan' }, focus: '.group-add-btn[aria-label="create Text Channels"]' },
   { id: 'create-voice-channel', open: [RAIL('.group-add-btn[aria-label="create Voice Channels"]')], root: '#channelCreateModal', modal: true, draft: { sel: '#channelCreateModal input', text: 'draftvoice' }, focus: '.group-add-btn[aria-label="create Voice Channels"]' },
-  { id: 'share-terminal', open: [RAIL(SHEAD), { click: MENUITEM('Share a Terminal') }], root: '.ds-g3-scrim', modal: true, draft: { sel: '.ds-g3-scrim input', text: 'bash' }, focus: SHEAD },
+  { id: 'share-terminal', open: [{ rightClick: '.ca-rail-channels a:has-text("general")', rail: true }, { click: '.ds-ep-ctxmenu .ds-ep-ctxmenu-item:has-text("Share a terminal")' }], root: '#shareTerminalModal', modal: true, focus: '.ca-rail-channels a:has-text("general")' },
   { id: 'events', open: [RAIL('.chans a:has-text("Events")')], root: '.ds-g3-scrim', modal: true, draft: { sel: '.ds-g3-scrim input', text: 'draftevent' }, focus: '.chans a:has-text("Events")' },
   { id: 'leaderboard', open: [RAIL('.chans a:has-text("Leaderboard")')], root: '.ds-g3-scrim', modal: true, focus: '.chans a:has-text("Leaderboard")' },
   { id: 'pins', open: [{ click: '.ds-g3-ibtn[aria-label="Pinned Messages"]' }], root: '.ds-g3-pop-wrap', modal: false, outside: false, focus: '.ds-g3-ibtn[aria-label="Pinned Messages"]' },

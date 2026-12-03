@@ -45,7 +45,9 @@ export function showShareTerminal(serverId, channelId, channelName) {
       el('div', { className: 'modal-title', textContent: 'Share a terminal in #' + channelName }),
       body, status, actions));
   document.body.appendChild(modal);
-  window.ui.dialog.attach(modal);
+  const entry = window.ui.dialog.attach(modal);
+  const row = document.querySelector('.ca-rail-channels a[data-channel="' + CSS.escape(channelId) + '"]');
+  if (row) entry.opener = window.ui.focusRef(row);
 
   let listening = '';
   let timer = null;
