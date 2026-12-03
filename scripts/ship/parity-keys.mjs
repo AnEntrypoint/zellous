@@ -78,7 +78,7 @@ export const MASK = {
 
 export const PURPOSE = [
   { id: 'spawn-profile-hint', note: 'profile card hint line pointing at Spawn chat on the right (add friend or party up), wording differs because Spawn chat does not exist in zellous', ref: '.card .inner > div:last-child:not(.btnp)', zel: '.ds-g3-pc-hint' },
-  { id: 'split-picker', note: 'zoom and language pickers', ref: '.langsel:not(.setm), .zooms', zel: '.ds-g3-langsel:not(.ds-g3-setm), .ds-g3-zooms' },
+  { id: 'split-picker', note: 'zoom and language pickers', ref: '.langsel:not(.setm), .zooms', zel: '.ds-g3-langsel:not(.ds-g3-setmsel), .ds-g3-zooms' },
   { id: 'translate-picker', note: 'translate-to language picker heading and hint: game-3 sends messages to Spawn translation, which zellous does not have', ref: '.set h6:has(+ .langsel), .set .langsel + .hint', zel: null },
   { id: 'radio', note: 'radio is a synthesised loop', ref: '.radio-on, .vctl .chat:first-child', zel: null },
   { id: 'zellous-menu-surface', note: 'server menu rows for Roles, Announcements, Share a Terminal and Invite People on the public room: zellous features game-3 does not have', ref: null, zel: '.ds-g3-smenu [data-surface]' },

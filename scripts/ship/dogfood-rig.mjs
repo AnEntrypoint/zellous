@@ -17,7 +17,7 @@ export async function openJourney({ out, silence }) {
   page.on('pageerror', (e) => errors.push('pageerror ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 160)); });
   await page.addInitScript(wsInit, RELAY_PORT);
-  await page.addInitScript(() => { window.__shift = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__shift += e.value; }).observe({ type: 'layout-shift', buffered: true }); });
+  await page.addInitScript(() => { window.__shift = 0; window.__shiftFrom = []; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) { window.__shift += e.value; if (e.value >= 0.02) window.__shiftFrom.push(e.value.toFixed(3) + ' ' + e.sources.map((s) => (s.node && (s.node.className || s.node.nodeName)) + ' ' + Math.round(s.previousRect.x) + ',' + Math.round(s.previousRect.y) + '>' + Math.round(s.currentRect.x) + ',' + Math.round(s.currentRect.y)).join('; ')); } }).observe({ type: 'layout-shift', buffered: true }); });
 
   const results = [];
   let n = 0;
@@ -29,10 +29,10 @@ export async function openJourney({ out, silence }) {
     const ms = Date.now() - t0;
     if (!ok) await page.screenshot({ path: path.join(out, 'fail-' + (n + 1) + '.png') }).catch(() => {});
     await wait(350);
-    const seen = await page.evaluate(() => ({ shift: window.__shift, toast: document.getElementById('uiToast')?.textContent.slice(0, 140) || '', wide: document.documentElement.scrollWidth - window.innerWidth })).catch(() => ({ shift: shift0, toast: '', wide: 0 }));
+    const seen = await page.evaluate(() => ({ from: window.__shiftFrom.splice(0), shift: window.__shift, toast: document.getElementById('uiToast')?.textContent.slice(0, 140) || '', wide: document.documentElement.scrollWidth - window.innerWidth })).catch(() => ({ shift: shift0, toast: '', wide: 0, from: [] }));
     const file = String(++n).padStart(2, '0') + '-' + name.replace(/[^a-z0-9]+/gi, '-') + '.png';
     await page.screenshot({ path: path.join(out, file) }).catch(() => {});
-    const row = { n, name, ok, ms, shift: Number((seen.shift - shift0).toFixed(3)), toast: seen.toast, wide: seen.wide, note, errors: errors.splice(0) };
+    const row = { n, name, ok, ms, shift: Number((seen.shift - shift0).toFixed(3)), toast: seen.toast, wide: seen.wide, note, errors: errors.splice(0), from: seen.from };
     results.push(row);
     console.log('STEP ' + JSON.stringify(row));
     if (!ok) for (let i = 0; i < 3; i++) await page.keyboard.press('Escape').catch(() => {});

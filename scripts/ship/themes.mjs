@@ -47,8 +47,8 @@ const icon = () => page.locator('.ca-rail-servers a[aria-label="Theme Den"]:visi
 const menu = () => page.locator('.ds-ep-ctxmenu');
 const entry = (text) => menu().locator('.ds-ep-ctxmenu-item', { hasText: text }).first();
 const settings = async () => { await openRail(); await act(page.locator('.ds-g3-ibtn[aria-label="user settings"]').first()); await page.locator('.ds-g3-set').waitFor({ timeout: 5000 }); };
-const panes = () => page.evaluate((phone) => (phone ? [...document.querySelectorAll('.ds-g3-setm option')].map((o) => o.value) : [...document.querySelectorAll('.ds-g3-set-nav p')].map((p) => p.textContent.trim())), PHONE);
-const showPane = async (id) => { if (PHONE) await page.locator('.ds-g3-setm').selectOption(id); else await act(page.locator('.ds-g3-set-nav p').filter({ hasText: id }).first()); await wait(500); };
+const panes = () => page.evaluate((phone) => (phone ? [...document.querySelectorAll('.ds-g3-setmsel option')].map((o) => o.value) : [...document.querySelectorAll('.ds-g3-set-nav p')].map((p) => p.textContent.trim())), PHONE);
+const showPane = async (id) => { if (PHONE) await page.locator('.ds-g3-setmsel').selectOption(id); else await act(page.locator('.ds-g3-set-nav p').filter({ hasText: id }).first()); await wait(500); };
 const pick = async (theme) => { await reset(); await settings(); await showPane(PHONE ? 'appearance' : 'Appearance'); await act(page.locator('.ds-g3-themes [title="' + theme + '"]')); await wait(500); await act(page.locator('.ds-g3-set-close')); };
 const members = async () => { await channel('general'); const row = page.locator('.ds-g3-mem .ds-g3-mrow').first(); if (PHONE || !(await row.isVisible().catch(() => false))) await act(page.locator('[aria-label*="ember"]:visible').first()); await row.waitFor({ timeout: 8000 }); await wait(500); return row; };
 const message = () => page.locator('.ds-g3-msg', { hasText: 'a message with' }).first();
