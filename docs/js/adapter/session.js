@@ -10,7 +10,7 @@ export function buildSession({ v, call }) {
     snapshot: () => ({
       currentUser: currentUser(),
       userId: (window.state && (window.state.userId || window.state.nostrPubkey)) || null,
-      isConnected: v('netOnline', true) && (v('isConnected', true) ? true : !!v('relayGrace', true)),
+      isConnected: v('netOnline', true) && (v('isConnected', true) ? true : !!v('relayGrace', true) && !(v('outboxVersion', 0) >= 0 && window.nostrNet && window.nostrNet.outboxCount())),
       connectionNote: connectionNote(v),
     }),
     actions: {

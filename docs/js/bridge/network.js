@@ -1,5 +1,8 @@
 import { reportFailure } from '../failure.js';
 
+const BOOT_GRACE_MS = 3000;
+const DROP_GRACE_MS = 800;
+
 export function installNetwork(ww) {
   const net = ww.pool;
   window.nostrNet = {
@@ -14,10 +17,10 @@ export function installNetwork(ww) {
     get relays() { return new Map(net.relays); }
   };
   let relayGraceTimer = null;
-  const startRelayGrace = () => {
+  const startRelayGrace = (ms = BOOT_GRACE_MS) => {
     if (relayGraceTimer) clearTimeout(relayGraceTimer);
     state.relayGrace = true;
-    relayGraceTimer = setTimeout(() => { relayGraceTimer = null; state.relayGrace = false; }, 3000);
+    relayGraceTimer = setTimeout(() => { relayGraceTimer = null; state.relayGrace = false; }, ms);
   };
   const clearRelayGrace = () => {
     if (relayGraceTimer) { clearTimeout(relayGraceTimer); relayGraceTimer = null; }
@@ -25,7 +28,7 @@ export function installNetwork(ww) {
   };
   startRelayGrace();
   if (window.appReady) startRelayGrace();
-  else document.addEventListener('zellous:app-ready', startRelayGrace, { once: true });
+  else document.addEventListener('zellous:app-ready', () => startRelayGrace(), { once: true });
   net.addEventListener('relay-message-error', (e) => reportFailure('Relay message from ' + e.detail.url + ' could not be handled', e.detail.message));
   net.addEventListener('relay-status', (e) => {
     const { url, status } = e.detail;
@@ -33,9 +36,10 @@ export function installNetwork(ww) {
     m.set(url, status);
     state.nostrRelayStatus = m;
     const anyOpen = net.isConnected();
+    const dropped = state.isConnected && !anyOpen;
     if (state.isConnected !== anyOpen) state.isConnected = anyOpen;
     if (anyOpen) clearRelayGrace();
-    else if (!relayGraceTimer) startRelayGrace();
+    else if (dropped) startRelayGrace(DROP_GRACE_MS);
     if (window.ui) ui.render.all();
   });
   net.addEventListener('outbox', (e) => {

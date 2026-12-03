@@ -102,7 +102,7 @@ ui.showSetupToast = function() {
   var st = setup.get();
   if (st.toastShown || st.dismissed) return;
   setup.set({ toastShown: true });
-  ui.showToast('Set up your profile', 12000, null, 'Add a name, a picture and back up your key. Takes a minute.', { label: 'Set up', onClick: function() { setup.open(''); } });
+  ui.showToast('Set up your profile', 8000, null, 'Add a name, a picture and back up your key. Takes a minute.', { label: 'Set up', onClick: function() { setup.open(''); } });
 };
 
 ui.showToast = function(msg, duration, tone, sub, action) {
@@ -129,7 +129,13 @@ ui.showToast = function(msg, duration, tone, sub, action) {
   }
   el.addEventListener('click', () => el.remove());
   document.body.appendChild(el);
-  setTimeout(() => el.remove(), duration || 3000);
+  let leaving = setTimeout(() => el.remove(), duration || 3000);
+  const stay = () => clearTimeout(leaving);
+  const resume = () => { stay(); leaving = setTimeout(() => el.remove(), 2000); };
+  el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') stay(); });
+  el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') resume(); });
+  el.addEventListener('focusin', stay);
+  el.addEventListener('focusout', resume);
 };
 
 window.__zellous.ui = ui;
