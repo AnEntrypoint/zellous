@@ -23,7 +23,7 @@ Operator procedures for the ship gate and the Pages deploy. The gate itself is d
 
 ## A bad pin reached production
 
-1. `git revert <the pin commit>` (the commit `pin.mjs` made; it holds the page, the importmap integrity map, `site/theme.mjs` and the docs that quote the SHA) and push. The `check` job and the deploy run as for any push.
+1. `git revert <the pin commit>` (the commit `pin.mjs` made; it holds the page, the importmap integrity map, the landing pins and the README pin line) and push. The `check` job and the deploy run as for any push.
 2. Confirm: `curl -s https://anentrypoint.github.io/zellous/nostr-chat/ | grep -o 'wireweave@[0-9a-f]\{40\}\|design@[0-9a-f]\{40\}' | sort -u`.
 3. `node scripts/ship/live.mjs` boots the deployed page and must print `LIVE {"ready":true ...`.
 
@@ -60,13 +60,11 @@ The inline importmap injector in `docs/nostr-chat/index.html` maps the bare spec
 
 **The entry is pinned to a commit SHA, not `@main`.** A mixed-version jsdelivr tree (wireweave `src/` files resolved from different commits) broke boot; the pin makes the loaded tree one fixed commit. A wireweave push does not change zellous until zellous bumps the pin.
 
-The wireweave SHA lives at these sites, which must move together:
-- `docs/nostr-chat/index.html`: the `wireweave:` entry of the injector's `imports` map (`scripts/ship/pin.mjs <design sha> <wireweave sha>` rewrites it, together with the importmap `integrity` map).
-- `scripts/dev-server.mjs`: `CDN_WIREWEAVE`, which `npm run dev:local` rewrites to the sibling checkout. `pin.mjs` does not touch it; change it by hand.
+The wireweave pin is chosen in one place, the `wireweave:` entry of the injector's `imports` map in `docs/nostr-chat/index.html`. `scripts/dev-server.mjs` reads it from there, and `pin.mjs` writes the "Current pins" line of `README.md`. No other file holds a copy; `pin-check.mjs` fails if one does.
 
 **Bump procedure:**
 1. Commit and push `AnEntrypoint/wireweave` to `main`; take the full 40-character SHA.
-2. Replace the SHA at both sites (`pin.mjs` for the page, by hand for the dev server). Confirm with a codesearch literal for `wireweave@` that the SHA appears only at those sites and in the documentation that quotes it (`README.md`, this file).
+2. `node scripts/ship/pin.mjs <current design sha> <wireweave sha>`, then `node scripts/ship/pin-check.mjs`.
 3. Re-verify boot against the production CDN path (not `--local`) in a fresh browser session with an empty HTTP cache: `window.appReady===true`, zero console errors (Google Fonts failures excepted), `window.__boot` not in the failed state.
 4. Commit the bump in zellous.
 

@@ -1,9 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PIN_LINE, pagePin, pinLine } from './pins.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const FILES = ['docs/nostr-chat/index.html', 'docs/index.html', 'site/theme.mjs', 'scripts/dev-server.mjs', 'README.md', 'AGENTS.md'];
+const FILES = ['docs/nostr-chat/index.html', 'docs/index.html', 'site/theme.mjs'];
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const shas = (text, repo) => [...new Set([...text.matchAll(new RegExp(repo + '@([0-9a-f]{40})', 'g'))].map((m) => m[1]))];
 
@@ -15,6 +16,12 @@ for (const repo of ['wireweave', 'design']) {
   if (page.length !== 1) { console.log('PIN_FAIL ' + repo + ': docs/nostr-chat/index.html has ' + page.length + ' distinct pins'); failed = true; continue; }
   for (const [sha, files] of found) if (sha !== page[0]) { console.log('PIN_FAIL ' + repo + '@' + sha + ' in ' + files.join(', ') + ' differs from the page pin ' + page[0]); failed = true; }
   if (!failed) console.log('pin ' + repo + '@' + page[0] + ' in ' + [...found.values()].flat().length + ' file mentions');
+}
+const line = (read('README.md').match(PIN_LINE) || [''])[0];
+if (!failed && line !== pinLine(pagePin('wireweave'), pagePin('design'))) { console.log('PIN_FAIL README.md pin line is stale: run node scripts/ship/pin.mjs ' + pagePin('design')); failed = true; }
+for (const f of ['README.md', 'AGENTS.md', 'scripts/dev-server.mjs']) {
+  const copies = (read(f).replace(PIN_LINE, '').match(/(?:wireweave|design)@[0-9a-f]{40}/g) || []);
+  if (copies.length) { console.log('PIN_FAIL ' + f + ' holds its own copy of a pin: ' + copies.join(', ')); failed = true; }
 }
 const integrity = (read('docs/nostr-chat/index.html').match(/sha384-[A-Za-z0-9+/=]+/g) || []).length;
 if (!integrity) { console.log('PIN_FAIL no sha384 integrity values in docs/nostr-chat/index.html'); failed = true; }

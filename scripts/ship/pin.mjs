@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { PIN_LINE, pinLine } from './pins.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const read = (rel) => readFileSync(root + rel, 'utf8');
@@ -68,5 +69,9 @@ write('docs/nostr-chat/index.html', cssLink(repin(chat)).replace(/integrity: \{[
 write('docs/index.html', cssLink(repin(read('docs/index.html'))));
 write('site/theme.mjs', repin(read('site/theme.mjs'))
   .replace(/const SDK_INTEGRITY = '[^']*';/, `const SDK_INTEGRITY = '${jsHash}';`));
+
+const readme = read('README.md');
+if (!PIN_LINE.test(readme)) throw new Error('README.md has no "Current pins" line');
+write('README.md', readme.replace(PIN_LINE, () => pinLine(wireweaveSha, designSha)));
 
 console.log(`PIN_OK design=${designSha} wireweave=${wireweaveSha} integrity_entries=${Object.keys(integrity).length}`);

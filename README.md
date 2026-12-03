@@ -43,6 +43,8 @@ you're posting as after a later page reload.
 
 You can protect that key with a passphrase (Settings, Key & Security, Passphrase): it is then stored only as an NIP-49 `ncryptsec1…` string (scrypt plus XChaCha20-Poly1305), any other identity stored in this browser is encrypted with it, and the page asks for the passphrase each time it opens (you can read without unlocking; posting, voice and sync need the key). It is opt-in: the first-run key is minted without asking anything so you can look around, and a passphrase chosen later cannot be recovered if forgotten, so the choice stays yours. `Remove passphrase` stores the key plainly again.
 
+Current pins (written by `scripts/ship/pin.mjs` from the app page): wireweave `dfc2074b775896cdb143ae1b918e571a72c838d4`, design `ed8a159c0762bdc2d5f0fc4a5b3fa8f4ac5da10e`.
+
 ## Trust model
 
 This is a static client with no backend by design — that has real
@@ -60,8 +62,8 @@ tradeoffs, disclosed here rather than left implicit:
   through this app's own send path, not a hostile client that bypasses this
   UI and publishes directly against the relay's own event-rate limits.
 - **The protocol layer and UI kit are loaded live from jsdelivr's GitHub CDN,
-  with no vendored copy and no submodule.** wireweave is pinned to commit
-  `dfc2074b775896cdb143ae1b918e571a72c838d4` (`cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@<sha>`),
+  with no vendored copy and no submodule.** wireweave is pinned to a commit
+  (`cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@<sha>`),
   so a wireweave push does not change this app until the pin is bumped. The UI kit
   (`cdn.jsdelivr.net/gh/AnEntrypoint/design@<sha>`) is pinned the same way, in the app page,
   the landing page and the landing build, each with a subresource integrity hash, so a
@@ -105,7 +107,7 @@ Static site — `docs/` directory served via GitHub Pages. Full details (includi
 - `docs/nostr-chat/index.html` — app entry point
 - `docs/js/` — first-party client modules: feature logic (chat, voice, auth, files, queue, ...) plus `wireweave-bridge.js`, which wires the protocol layer to `window.*` globals, and `nostr-adapter.js`, which adapts app state to the UI layer
 - `docs/js/state.js` — shared Preact-signals state module
-- The real Nostr/voice protocol implementation (events, relay pool, auth, channels, roles, voice signaling) lives in the `wireweave` package, loaded live from `https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@dfc2074b775896cdb143ae1b918e571a72c838d4/src/index.js` (a pinned commit; see `AGENTS.md`) — no local vendored copy
+- The real Nostr/voice protocol implementation (events, relay pool, auth, channels, roles, voice signaling) lives in the `wireweave` package, loaded live from `https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@<sha>/src/index.js` (a pinned commit; see `AGENTS.md`) — no local vendored copy
 - The entire chat/community UI (`mountCommunityApp`) is owned by the `anentrypoint-design` SDK and loaded live from jsdelivr's GitHub CDN at a pinned commit with integrity hashes (`https://cdn.jsdelivr.net/gh/AnEntrypoint/design@<sha>/dist/247420.{js,css}`) — there is no local vendored copy or bespoke UI code in this repo
 
 Voice uses native WebRTC with Nostr kind 30078 events as the signaling channel. No server, no STUN/TURN required for LAN; uses default browser STUN for WAN. Hub election by agreement, failover and relay forwarding live in `wireweave`'s `voice.js`.
@@ -125,3 +127,4 @@ degrade there even though live voice itself works.
 ## License
 
 MIT
+

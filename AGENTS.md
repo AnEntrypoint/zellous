@@ -25,9 +25,9 @@ Static GH-Pages app under `docs/`. Protocol logic is **`wireweave`**, loaded fro
 
 The inline importmap injector in `docs/nostr-chat/index.html` maps `wireweave` to
 
-`https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@dfc2074b775896cdb143ae1b918e571a72c838d4/src/index.js`
+`https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@<sha>/src/index.js`
 
-The entry is a commit SHA, never `@main` (a mixed-version tree broke boot). A wireweave push changes nothing in zellous until the pin moves at both sites: `docs/nostr-chat/index.html` (`scripts/ship/pin.mjs` rewrites it with the importmap integrity map) and `scripts/dev-server.mjs` `CDN_WIREWEAVE` (by hand); `pin-check.mjs` fails when any file disagrees. The bump procedure, the tradeoffs and `dev:local` are in `docs/RUNBOOK.md`.
+The entry is a commit SHA, never `@main` (a mixed-version tree broke boot). The app page `docs/nostr-chat/index.html` is the only place a pin is chosen: `node scripts/ship/pin.mjs <design sha> <wireweave sha>` rewrites it (with the importmap integrity map), the landing pins and the "Current pins" line in `README.md`; `scripts/dev-server.mjs` reads the page. `pin-check.mjs` fails when a file disagrees or holds its own copy. Never write a pin SHA into prose. The bump procedure, the tradeoffs and `dev:local` are in `docs/RUNBOOK.md`.
 
 ## GUI ownership: the SDK owns the whole app
 
