@@ -1,6 +1,7 @@
 import { effect } from '@preact/signals';
 import { registerModule } from '../registry.js';
 import { reportFailure } from '../../failure.js';
+import { bridgeRows, bridgeModerationNote } from '../../features/bridge-limits.js';
 import { listenVolume, duckPeer, releaseDucks } from '../../features/soundboard-listen.js';
 
 const TOAST_MS = 3500;
@@ -23,6 +24,8 @@ registerModule({
     const guestsBy = ctx.signal('guestsBy', {});
     const bridgeBy = ctx.signal('bridgeBy', {});
     let guestsKey = '{}';
+    const bridged = ctx.signal('bridged', null);
+    let bridgedKey = 'null';
     const radioOn = ctx.signal('radioOn', false);
     const radioManage = ctx.signal('radioManage', null);
     let radioKey = '';
@@ -64,7 +67,11 @@ registerModule({
       if (nextKey !== occupantsKey) { occupantsKey = nextKey; occupants.value = next; }
       const gKey = JSON.stringify([gNext, bNext]);
       if (gKey !== guestsKey) { guestsKey = gKey; guestsBy.value = gNext; bridgeBy.value = bNext; }
-      if (Object.keys(next).length) startExpiryTick(); else stopExpiryTick();
+      const published = serverId ? voiceChannels().map((c) => ({ channelName: c.name, limits: rooms.bridgeLimits(serverId, c.name) })).filter((r) => r.limits) : [];
+      const room = published.find((r) => r.channelName === connectedName()) || published[0] || null;
+      const roomKey = JSON.stringify(room);
+      if (roomKey !== bridgedKey) { bridgedKey = roomKey; bridged.value = room; }
+      if (Object.keys(next).length || room) startExpiryTick(); else stopExpiryTick();
       const name = connectedName();
       const on = !!(name && rooms.radioOn(serverId, name));
       if (on !== radioOn.value) radioOn.value = on;
@@ -142,6 +149,7 @@ registerModule({
     document.addEventListener('keydown', onKey);
     ctx.onDispose(() => document.removeEventListener('keydown', onKey));
     ctx.onDispose(stopExpiryTick);
+    window.__zellous.helpers = Object.assign(window.__zellous.helpers || {}, { bridgeModerationNote: () => (bridged.value ? bridgeModerationNote(bridged.value) : '') });
     ctx.ww.roles.addEventListener('updated', refresh);
     ctx.onDispose(() => ctx.ww.roles.removeEventListener('updated', refresh));
 
@@ -149,7 +157,7 @@ registerModule({
       snapshot: () => {
         const name = connectedName();
         const cfg = radioManage.value && name ? radioManage.value.channels.find((c) => c.channel === name) : null;
-        return { voiceGuests: guestsBy.value, voiceBridgeKeys: bridgeBy.value, voiceOccupants: occupants.value, voiceRadioOn: radioOn.value, voiceRadioName: (cfg && cfg.name) || '', soundPlay: soundPlay.value, radioManage: radioManage.value, soundWait: soundWait.value, soundHistory: history.value };
+        return { voiceBridge: bridged.value ? bridgeRows(bridged.value) : null, voiceGuests: guestsBy.value, voiceBridgeKeys: bridgeBy.value, voiceOccupants: occupants.value, voiceRadioOn: radioOn.value, voiceRadioName: (cfg && cfg.name) || '', soundPlay: soundPlay.value, radioManage: radioManage.value, soundWait: soundWait.value, soundHistory: history.value };
       },
       actions: {
         playSound: (key) => call(async () => {

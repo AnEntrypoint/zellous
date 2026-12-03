@@ -10,7 +10,8 @@ Right-click, long-press on touch, or the keyboard menu key (also Shift+F10) on a
 - Receiving clients check the signer's role (wireweave `bans.js` `_mayModerate`) and hold an event that arrives before the roles do. Clients built before 2026-12-03 accept these events from the owner and admins only.
 - Kick from server is a signed event: the kicked person's app removes the server and leaves its voice, and others drop them from the member list until they are active again. They can rejoin with an invite. A moderator nickname shows to everyone until the person sets a newer one.
 - The menu says what is enforced: relays block nobody and every action works only because apps obey it. Server mute is applied by every listener, so a changed client is still silenced for them; deafen, move, disconnect and kick are obeyed only by the target's own app; Report removes nothing.
-- People from Discord reach a voice room mixed into one bridge connection. Their menu says so and offers mute and volume for the whole bridge.
+- People from Discord reach a voice room mixed into one bridge connection. Their menu says so, says Zellous cannot server mute, deafen, move or disconnect them, and offers mute and volume for the whole bridge.
+- A bridged room publishes what moderation reaches on Discord (kind 30078 `zellous-voice-bridge-limits:<roomId>`, accepted only from the server owner's key, ignored 25 minutes after the last publish; wireweave `voice-bridge-limits-schema.js`). Voice & Audio settings list it under "Discord bridge and moderation" and the moderation part of a person's menu summarises it (`docs/js/features/bridge-limits.js`). Witness: `node scripts/ship/bridge-limits.mjs` (`VP=phone`; needs a built `../zellous-discord`).
 
 ## Channels, categories and servers
 

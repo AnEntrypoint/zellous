@@ -1,6 +1,7 @@
 import { reportFailure } from '../failure.js';
 import { trait } from '../modules/registry.js';
 import { showNicknameDialog } from './nickname-dialog.js';
+import { GUEST_MODERATION_NOTE } from './bridge-limits.js';
 
 const PUBKEY = /^[0-9a-f]{64}$/;
 const MINUTE = 1;
@@ -39,6 +40,7 @@ const guestItems = (ref, extra) => tidy([
   { label: 'Copy name', onSelect: copy(ref.name, 'Name copied') },
   { separator: true },
   { note: GUEST_NOTE },
+  { note: GUEST_MODERATION_NOTE },
   ...bridgeItems(ref.bridges),
 ]);
 
@@ -85,6 +87,7 @@ const moderationItems = (id, name, inVoice) => {
   const mine = owner ? RANK.owner : admin ? RANK.admin : RANK.moderator;
   const theirs = roles.getRole(serverId, id);
   if ((RANK[theirs] || 0) >= mine) return [{ separator: true }, { note: name + ' ranks as high as you or higher here (' + theirs + '), so you cannot moderate them.' }];
+  const bridged = window.__zellous.helpers.bridgeModerationNote?.() || '';
   const banned = bans.isBanned(serverId, id);
   const timedOut = bans.isTimedOut(serverId, id);
   return [
@@ -97,6 +100,7 @@ const moderationItems = (id, name, inVoice) => {
     { label: 'Change nickname', onSelect: () => showNicknameDialog(serverId, id, name) },
     ...voiceModItems(serverId, id, name, inVoice).filter(Boolean),
     { note: VOICE_NOTE },
+    bridged && { note: bridged },
     { label: 'Timeout', items: [
       ...TIMEOUTS.map(([label, minutes]) => ({ label, danger: true, onSelect: confirmThen('Could not time them out', { title: 'Timeout ' + name + ' for ' + label + '?', message: 'Apps hide their messages and refuse them in voice until it ends. ' + ENFORCED, confirmLabel: 'Timeout' }, async () => { await bans.timeout(serverId, id, minutes); toast(name + ' is timed out for ' + label); }) })),
       timedOut && { label: 'Remove timeout', onSelect: run('Could not remove the timeout', async () => { await bans.clearTimeout(serverId, id); toast('Timeout removed'); }) },
