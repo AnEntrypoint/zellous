@@ -69,6 +69,19 @@ export function buildChat({ v, S, call }) {
     return window.chat.deleteMessage(id)?.catch?.((e) => { reportFailure('Could not delete a message', e); window.ui.showToast('Delete failed: ' + (e && e.message || 'unknown'), 4000, 'error'); }).finally(heldChanged);
   };
   const undoDelete = (id) => { const entry = held.get(id); if (!entry) return; clearTimeout(entry); held.delete(id); heldChanged(); };
+  let notice = null;
+  const showNotice = () => {
+    window.ui.showToast('Message deleted', Math.max(1000, notice.until - Date.now()), 'info', window.matchMedia && window.matchMedia('(hover: none)').matches ? 'Relays may keep copies.' : 'Relays may keep copies. Shift+delete skips this wait.', { label: 'Undo', onClick: () => undoDelete(notice.id) });
+    notice.el = document.getElementById('uiToast');
+    notice.away = false;
+  };
+  const scopeNotice = () => {
+    if (!notice) return;
+    if (!held.has(notice.id)) { if (!notice.away) notice.el?.remove(); notice = null; return; }
+    const here = notice.key === draftKey();
+    if (!here && notice.el?.isConnected) { notice.el.remove(); notice.away = true; }
+    else if (here && notice.away && !document.getElementById('uiToast')) showNotice();
+  };
   window.addEventListener('pagehide', () => { for (const id of [...held.keys()]) publishDelete(id); });
   const reminderOrigin = () => {
     const ch = window.state.homeMode ? null : v('currentChannel', null);
@@ -78,6 +91,7 @@ export function buildChat({ v, S, call }) {
     snapshot(f) {
       const { dm, curr, pageData, lock } = f;
       v('heldDeletes', 0);
+      queueMicrotask(scopeNotice);
       v('historyVersion', 0);
       return {
         pageHtml: pageData ? pageData.html : '',
@@ -175,7 +189,8 @@ export function buildChat({ v, S, call }) {
         if (held.has(id)) return;
         held.set(id, setTimeout(() => publishDelete(id), UNDO_MS));
         heldChanged();
-        window.ui.showToast('Message deleted', UNDO_MS, 'info', window.matchMedia && window.matchMedia('(hover: none)').matches ? 'Relays may keep copies.' : 'Relays may keep copies. Shift+delete skips this wait.', { label: 'Undo', onClick: () => undoDelete(id) });
+        notice = { id, key: draftKey(), until: Date.now() + UNDO_MS };
+        showNotice();
       }),
       loadOlder: () => call(() => window.chat.loadOlder()),
       pickMention: (person) => call(() => {
