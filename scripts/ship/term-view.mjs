@@ -11,6 +11,9 @@ if (process.argv.includes('--red')) {
   results.push(redRun(process.argv[1], { name: 'with neither side refusing a viewer, its keystrokes reach the PTY', env: { WIREWEAVE_DIR: eager, SHARESIES_HOST_DIR: trusting, TERM_VIEW_FORCE_ROLE: '1' }, expect: 'term-viewer-input' }));
   rmSync(eager, { recursive: true, force: true });
   rmSync(trusting, { recursive: true, force: true });
+  const raw = mutated(wireweaveDir, [['src/terminal-guest.js', 'filter: createTerminalFilter()', 'filter: (bytes) => bytes']]);
+  results.push(redRun(process.argv[1], { name: 'without the output filter, escape sequences reach the widget', env: { WIREWEAVE_DIR: raw }, expect: 'term-escape' }));
+  rmSync(raw, { recursive: true, force: true });
   console.log(results.every(Boolean) ? 'TERM_VIEW_RED_OK' : 'TERM_VIEW_RED_FAIL');
   process.exit(results.every(Boolean) ? 0 : 1);
 }
@@ -54,6 +57,14 @@ try {
   host.type('echo live-$((6*7+1))\r');
   check('the viewer sees new output', await eventually(async () => /live-43/.test(await screen())), (await screen()).slice(-200));
   check('the panel names the sharer and who is watching', /shared by /.test(await panelText()) && /Watching:\s*you/.test((await panelText()).replace(/\n/g, ' ')), (await panelText()).replace(/\n/g, ' | ').slice(0, 300));
+
+  at = 'escape';
+  const title = await guest.title();
+  host.type("printf '\\033]0;HIJACKED\\007\\033]52;c;c3RvbGVu\\007\\033]8;;https://evil.example\\033\\\\bank.example\\033]8;;\\033\\\\ done-%s\\n' $((11*11))\r");
+  await eventually(async () => /done-121/.test(await screen()));
+  await wait(500);
+  const links = await guest.locator('[data-terminal-view] .xterm-rows [class*=xterm-underline]').count();
+  check('term-escape a disguised link, a title and a clipboard write from the host never reach the widget', /bank\.example done-121/.test(await screen()) && links === 0 && (await guest.title()) === title, 'underlined=' + links + ' title=' + (await guest.title()));
 
   at = 'impostor';
   const delegation = (await rig.stored(rig.urls[0], { kinds: [30078], authors: [ids.pubkey], '#s': [ids.server] })).filter((e) => e.tags.some((t) => t[0] === 'd' && t[1].startsWith('zellous-delegation:'))).sort((a, b) => b.created_at - a.created_at)[0];
@@ -106,6 +117,10 @@ try {
     await guest.keyboard.type('echo typed-$((7*7))');
     await guest.keyboard.press('Enter');
     check('what the viewer types runs on the host', await eventually(async () => /typed-49/.test(host.text) && /typed-49/.test(await screen())), host.text.slice(-200));
+
+    host.type("printf '\\033[6n'; read -rs -t 6 -d R r; echo \"asked-$((3+4)) len=${#r}\"\r");
+    await eventually(() => /asked-7 len=\d+/.test(host.text), 20000);
+    check('term-escape-query a status query from the host is not answered by a typing viewer', /asked-7 len=0/.test(host.text), (host.text.match(/asked-7 len=\d+/) || [host.text.slice(-120)])[0]);
 
     at = 'revoke';
     await owner.getByRole('button', { name: /^Who may watch the terminal/ }).click();
