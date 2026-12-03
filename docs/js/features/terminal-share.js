@@ -93,7 +93,6 @@ export function showShareTerminal(serverId, channelId, channelName) {
       hint('Program: ' + (offer.label.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').slice(0, 80) || 'unnamed') + (offer.port ? ' (port ' + offer.port + ')' : ''), 'pairProgram'),
       el('div', { className: rule.danger ? 'modal-error' : 'modal-hint', id: 'pairSandbox', textContent: rule.note }),
       el('label', { className: 'modal-hint' }, typing, ' Allow typing (each person also needs your yes at the terminal)'),
-      offer.cap === 'forward' ? null : hint('Known fault in the current sharesies: after pairing it stops reading your own keyboard, so typing cannot be confirmed there yet. Watching works.', 'pairFault'),
       el('div', { className: 'modal-field' }, el('label', { className: 'modal-label', textContent: 'Lasts at most' }), hours),
       hint(admins.length ? 'Server admins who may give people viewing access: ' + admins.map(nameOf).join(', ') : 'Only you can give people access: the server has no other admin.', 'pairAdmins'),
       hint('Anyone reading the relays can see that this share exists and who was given access. They cannot see the screen. Someone who joins sees what is already on it.')].filter(Boolean));

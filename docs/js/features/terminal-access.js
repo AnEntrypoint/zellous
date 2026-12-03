@@ -33,7 +33,6 @@ export function showTerminalAccess({ title, mine, mayType, members, roles, nameO
     el('div', { className: 'modal-box modal-box-520' },
       el('div', { className: 'modal-title', textContent: title }),
       hint('Watching shows the whole screen, including what is already on it. Access lasts 15 minutes at a time and is renewed while you keep Zellous open.' + (mine ? '' : ' As a named admin you can let people watch, not type.')),
-      mine && mayType ? hint('Known fault in the current sharesies: after pairing it stops reading your own keyboard, so typing cannot be confirmed there yet. Watching works.', 'accessFault') : null,
       form, status, list,
       el('div', { className: 'modal-actions' }, close)));
   document.body.appendChild(modal);
