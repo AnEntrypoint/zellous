@@ -13,7 +13,8 @@ const run = (what, fn) => async () => { try { await fn(); } catch (e) { reportFa
 const copy = (text, said) => run('Could not copy', async () => { await navigator.clipboard.writeText(text); toast(said); });
 const confirmThen = (what, options, fn) => run(what, async () => { if (await window.ui.confirm({ danger: true, ...options })) await fn(); });
 const tidy = (items) => items.filter(Boolean).filter((it, i, all) => !it.separator || (i > 0 && i < all.length - 1 && !all[i - 1].separator));
-const show = (items, x, y, title) => window.__zellous.overlays.contextMenu.show(tidy(items), x, y, title);
+const returning = (items, opener) => items.map((it) => (it.items ? { ...it, items: returning(it.items, opener) } : it.onSelect && !it.keepOpen ? { ...it, onSelect: () => { if (opener && opener.isConnected) opener.focus({ preventScroll: true }); it.onSelect(); } } : it));
+const show = (items, x, y, title, anchor = '') => window.__zellous.overlays.contextMenu.show(returning(tidy(items), (anchor && document.querySelector(anchor)) || document.activeElement), x, y, title);
 const inviteLink = (serverId) => inviteUrl(serverId);
 const openSettings = (tab) => () => { window.state.gamePrefTab = tab; window.state.gamePrefOpen = true; };
 const notificationSettings = (scopes) => ({ label: 'Notification settings', items: [
@@ -56,7 +57,7 @@ export function showServerMenu(serverId, x, y) {
     !isPublic && !owner && { label: 'Leave server', danger: true, onSelect: confirmThen('Could not leave', { title: 'Leave ' + server.name + '?', message: 'You can rejoin with an invite link.', confirmLabel: 'Leave' }, () => manager.leave(serverId)) },
     !isPublic && owner && { label: 'Leave server', danger: true, onSelect: confirmThen('Could not leave', { title: 'Leave ' + server.name + '?', message: 'You own it. You can rejoin with an invite link.', confirmLabel: 'Leave' }, () => manager.leave(serverId)) },
     owner && !isPublic && { label: 'Delete server', danger: true, onSelect: confirmThen('Could not delete it', { title: 'Delete ' + server.name + '?', message: 'This cannot be undone.', confirmLabel: 'Delete' }, () => manager.delete(serverId)) },
-  ], x, y, server.name);
+  ], x, y, server.name, '.ca-rail-servers a[aria-label="' + CSS.escape(server.name) + '"]');
 }
 
 export function showChannelMenu(channelId, x, y) {
@@ -82,7 +83,7 @@ export function showChannelMenu(channelId, x, y) {
     canChange && { label: 'Rename', onSelect: () => manager.showRenameModal(channelId, channel.name) },
     canChange && { separator: true },
     canChange && { label: 'Delete ' + kind, danger: true, onSelect: () => manager.showDeleteConfirm(channelId) },
-  ], x, y, '#' + channel.name);
+  ], x, y, '#' + channel.name, '.ca-rail-channels a[data-channel="' + CSS.escape(channel.id) + '"]');
 }
 
 export function showCategoryMenu(categoryId, x, y, group) {

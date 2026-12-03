@@ -159,6 +159,7 @@ try {
   await dialog.locator('[data-pubkey="' + bridgeKey + '"]').waitFor({ timeout: 8000 });
   await A.screenshot({ path: (process.env.OUT_DIR || '.') + '/bridge-keys.png' });
   await dialog.getByRole('button', { name: 'Close' }).click();
+  check('closing the Bridge keys dialog puts focus back on the server it was opened from', await eventually(async () => (await A.evaluate(() => document.activeElement && document.activeElement.getAttribute('aria-label'))) === 'Mirror', 4000), await A.evaluate(() => document.activeElement.tagName + ' ' + document.activeElement.getAttribute('aria-label')));
 
   at = 'accepted';
   for (const [who, page] of [['owner', A], ['member', B]]) {
