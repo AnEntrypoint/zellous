@@ -24,6 +24,17 @@ const openMessageChannel = async (channel) => {
 
 const nameOf = (pk) => (window.chat && window.chat.resolveProfile(pk)) || String(pk || '').slice(0, 8);
 
+const mayModerateHere = () => {
+  const ww = window.__zellous && window.__zellous.wireweave;
+  const channel = window.state.currentChannel;
+  return !!ww && !!channel && ww.roles.policy.decide(window.state.currentServerId, ww.auth.pubkey, 'manage-messages', { channel: channel.id }).allow;
+};
+const ranked = (dm, messages) => {
+  if (dm || !window.serverRoles || window.serverRoles.isAdmin(window.state.currentServerId) || !mayModerateHere()) return messages;
+  const ww = window.__zellous.wireweave;
+  return messages.map((m) => (m.userId === ww.auth.pubkey || ww.chat.canModerate(window.state.currentServerId, m) ? m : { ...m, guarded: true }));
+};
+
 const lastJoinOf = (uid) => {
   const mem = window.nostrMembership;
   const list = (window.chat && window.chat.messages) || [];
@@ -111,11 +122,11 @@ export function buildChat({ v, S, call }) {
           return ((window.chat && window.chat.messages) || []).filter((m) => m.type !== 'system' && m.userId !== me && m.timestamp / 1000 > since).slice(-20).map((m) => ({ id: m.id, name: nameOf(m.userId), content: m.content }));
         })(),
         history: dm || !window.chat || !window.chat.history ? null : window.chat.history(),
-        canDeleteOthers: !dm && !!window.serverRoles && !!window.serverRoles.isAdmin(window.state.currentServerId),
+        canDeleteOthers: !dm && !!window.serverRoles && (!!window.serverRoles.isAdmin(window.state.currentServerId) || mayModerateHere()),
         recentEmoji: recentEmoji(),
         canThread: !dm && !!curr && trait(curr.type, 'history') && !curr.parentChannelId && !!window.channelManager && window.channelManager.canCreateThread(curr.id),
         mentionPeople: completionPeople(),
-        messages: annotate((dm ? dm.messages : ((window.chat && window.chat.messages) || v('chatMessages', []))).filter((m) => !held.has(m.id)).filter((m) => !dm || !v('chatSearch', '') || matches(m, parseQuery(v('chatSearch', '')), nameOf(m.userId))).map((m) => {
+        messages: ranked(dm, annotate((dm ? dm.messages : ((window.chat && window.chat.messages) || v('chatMessages', []))).filter((m) => !held.has(m.id)).filter((m) => !dm || !v('chatSearch', '') || matches(m, parseQuery(v('chatSearch', '')), nameOf(m.userId))).map((m) => {
           const rx = window.nostrReactions && m.id ? window.nostrReactions.getFor(m.id) : [];
           const base = rx.length ? { ...m, reactions: rx.map((r) => ({ emoji: r.content, count: r.count, you: r.mine, users: r.users })) } : m;
           const mv = membershipView(m, base);
@@ -125,7 +136,7 @@ export function buildChat({ v, S, call }) {
           const t = window.nostrPolls.tally(p.id, p.options.length);
           window.nostrPolls.subscribe(p.id);
           return { ...base, poll: { id: p.id, question: p.question, options: p.options, counts: t.counts, total: t.total, mine: t.mine } };
-        })),
+        }))),
         chatInputValue: (v('chatInputValue', ''), v('currentChannel', null), v('activeDmPeer', null), drafts.get(draftKey())),
         replyTarget: v('replyTarget', null),
         editTarget: editFor(),
