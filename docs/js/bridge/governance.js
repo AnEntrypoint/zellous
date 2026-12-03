@@ -9,6 +9,8 @@ export function installGovernance(ww) {
     isMod: (sid) => roles.isMod(sid),
     getRole: (sid, pk) => roles.getRole(sid, pk),
     setRole: (sid, pk, r) => roles.setRole(sid, pk, r),
+    bridgeKeys: (sid) => roles.bridgeKeys(sid),
+    setBridge: (sid, pk, on) => roles.setBridge(sid, pk, on),
     subscribe: (sid) => roles.subscribe(sid)
   };
 

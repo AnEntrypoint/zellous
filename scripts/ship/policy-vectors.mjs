@@ -96,10 +96,24 @@ const run = async (dir, only = null) => {
     const s = state([...base(), member('owner', 'bridge', ['bridge'], T - 500), member('admin', 'stranger', ['bridge'], T - 400),
       mod('bridge', 'ban', 'member', {}, T - 300), member('bridge', 'other', ['moderator'], T - 200), override('owner', 'general', pk('bridge'), { allow: ['ban'] }, T - 100)]);
     check('pol-bridge the bridge key only publishes bridge state', P.mayPublishBridgeState(s, pk('bridge')) && !ask(s, 'bridge', 'ban').allow && !ask(s, 'bridge', 'ban', { channel: 'general' }).allow && !ask(s, 'bridge', 'send').allow && ask(s, 'member', 'send').allow && !ask(s, 'other', 'timeout').allow);
-    check('pol-bridge the role carries bridge state, voice, flag and bridged delete, and nothing else', P.BUILTIN_ROLES.bridge.allow.slice().sort().join() === 'bridge-delete,bridge-flag,publish-bridge-state,voice-join,voice-speak' && ask(s, 'bridge', 'voice-join', { channel: 'general' }).allow && ask(s, 'bridge', 'voice-speak').allow && !ask(s, 'bridge', 'voice-video').allow);
+    check('pol-bridge the role carries bridge state, voice, flag and bridged delete, and nothing else', P.BUILTIN_ROLES.bridge.allow.slice().sort().join() === 'bridge-channels,bridge-delete,bridge-flag,publish-bridge-state,voice-join,voice-speak' && ask(s, 'bridge', 'voice-join', { channel: 'general' }).allow && ask(s, 'bridge', 'voice-speak').allow && !ask(s, 'bridge', 'voice-video').allow);
     const q = state([...base(), member('owner', 'bridge', ['bridge'], T - 500), override('owner', 'stage', 'everyone', { deny: ['voice-speak'] }, T - 100)]);
     check('pol-bridge a channel deny binds the bridge voice key too', !ask(q, 'bridge', 'voice-speak', { channel: 'stage' }).allow && ask(q, 'bridge', 'voice-join', { channel: 'stage' }).allow);
     check('pol-bridge only the owner assigns it and strangers cannot publish bridge state', !P.mayPublishBridgeState(s, pk('stranger')) && !P.mayPublishBridgeState(s, pk('member')) && !P.mayPublishBridgeState(s, pk('admin')) && P.mayPublishBridgeState(s, pk('owner')));
+    check('pol-bridge the role also publishes the bridged channel list, admins and strangers do not', P.mayPublishBridgeChannels(s, pk('bridge')) && P.mayPublishBridgeChannels(s, pk('owner')) && !P.mayPublishBridgeChannels(s, pk('admin')) && !P.mayPublishBridgeChannels(s, pk('stranger')));
+  }
+  {
+    const { parseBridgeChannels, mergeBridgeChannels } = await import(pathToFileURL(dir + '/src/bridge-channels.js').href);
+    const own = { categories: [{ id: 'general', name: 'TEXT', position: 0 }], channels: [{ id: 'general', name: 'general', type: 'text', categoryId: 'general', position: 0 }, { id: 'general-voice', name: 'Lounge', type: 'voice', categoryId: 'general', position: 1 }] };
+    const list = parseBridgeChannels(JSON.stringify({ categories: [{ id: 'general', name: 'TAKEN' }, { id: 'dc', name: 'DISCORD' }], channels: [
+      { id: 'general', name: 'renamed', type: 'text' }, { id: 'room-general', name: 'again', type: 'text' }, { id: 'v2', name: 'lounge', type: 'voice' },
+      { id: 'th-0123456789abcdef-abcd', name: 'fake thread', type: 'text' }, { id: 'odd', name: 'odd', type: 'sharesies' },
+      { id: 'dc-1', name: 'from-discord', type: 'text', categoryId: 'dc', restricted: false, createdBy: 'x', bridged: false }] }));
+    const merged = mergeBridgeChannels(own, [list]);
+    check('pol-bridgelist a bridged list adds channels and never renames, removes or reuses an owner one', merged.channels.map((c) => c.id + ':' + c.name).join() === 'general:general,general-voice:Lounge,dc-1:from-discord' && merged.categories.map((c) => c.name).join() === 'TEXT,DISCORD', merged.channels.map((c) => c.id).join());
+    const added = merged.channels[2];
+    check('pol-bridgelist every added entry is marked bridged and carries only listed fields', added.bridged === true && added.categoryId === 'dc' && !('createdBy' in added) && !('restricted' in added) && merged.channels.filter((c) => c.bridged).length === 1);
+    check('pol-bridgelist junk is refused', parseBridgeChannels('{') === null && parseBridgeChannels('{"channels":1}') === null);
   }
   {
     const s = state([...base(), role('owner', 'quiet', { position: 3, allow: [] }, T - 500), member('owner', 'member', ['quiet'], T - 400),
@@ -139,6 +153,7 @@ const run = async (dir, only = null) => {
 };
 
 const MUTANTS = [
+  ['pol-bridgelist', 'src/bridge-channels.js', 'channelIds.has(bare(channel.id)) || voices.has(voiceName(channel))', 'false'],
   ['pol-kick', 'src/policy/decide.js', "(s.serverKickedAt.get(subject) || 0) >= joinedAt", 'false'],
   ['pol-invite', 'src/invites.js', "(e.pubkey === ref.author || may(e.pubkey, 'manage-server'))", 'true'],
   ['pol-order', 'src/policy/resolve.js', 'if (p > rank || (p === rank && candidate < author))', 'if (author === null)'],

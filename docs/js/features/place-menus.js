@@ -1,5 +1,6 @@
 import { reportFailure } from '../failure.js';
 import { copyInvite, inviteUrl, showInvites } from './invites.js';
+import { showBridgeKeys } from './bridge-keys.js';
 import { MUTE_SPANS, mutedUntil, mutedLabel, setChannelMutes, channelMuteLabel } from './server-mute.js';
 import { channelLink } from './message-link.js';
 import { NOTIFY_LEVELS, scopeLevel, setScopeLevels, serverScope, categoryScope, channelScope } from './notify-levels.js';
@@ -47,6 +48,7 @@ export function showServerMenu(serverId, x, y) {
     manages(serverId) && state.currentServerId === serverId && { label: 'Create channel', onSelect: () => window.channelManager.showCreateModal(null, null) },
     manages(serverId) && state.currentServerId === serverId && { label: 'Create category', onSelect: () => window.channelManager.showCreateCategoryModal() },
     owner && { label: 'Edit server', onSelect: () => manager.showEditModal(serverId) },
+    owner && !isPublic && state.currentServerId === serverId && { label: 'Bridge keys', onSelect: () => showBridgeKeys(serverId) },
     owner && { label: 'Create page', onSelect: () => manager.showCreatePageModal(serverId) },
     !isPublic && { separator: true },
     !isPublic && !owner && { label: 'Leave server', danger: true, onSelect: confirmThen('Could not leave', { title: 'Leave ' + server.name + '?', message: 'You can rejoin with an invite link.', confirmLabel: 'Leave' }, () => manager.leave(serverId)) },
@@ -61,7 +63,7 @@ export function showChannelMenu(channelId, x, y) {
   if (!channel) return;
   const serverId = state.currentServerId;
   const manager = window.channelManager;
-  const canChange = manages(serverId) || (!!channel.createdBy && manager.canModerateThread(channelId));
+  const canChange = !channel.bridged && (manages(serverId) || (!!channel.createdBy && manager.canModerateThread(channelId)));
   const kind = channel.parentChannelId ? 'thread' : 'channel';
   const muted = isMutedChannel(channelId);
   show([
@@ -73,7 +75,7 @@ export function showChannelMenu(channelId, x, y) {
     { separator: true },
     serverId && { label: 'Copy link', onSelect: copy(channelLink({ serverId, channelId }), 'Link copied') },
     serverId && { label: 'Create invite', onSelect: () => copyInvite(serverId) },
-    { label: 'Channel settings', onSelect: () => manager.showSettingsModal(channelId) },
+    channel.bridged ? { note: 'Published by the bridge. Change it where the bridge mirrors it from.' } : { label: 'Channel settings', onSelect: () => manager.showSettingsModal(channelId) },
     canChange && { label: 'Rename', onSelect: () => manager.showRenameModal(channelId, channel.name) },
     canChange && { separator: true },
     canChange && { label: 'Delete ' + kind, danger: true, onSelect: () => manager.showDeleteConfirm(channelId) },
@@ -88,6 +90,7 @@ export function showCategoryMenu(categoryId, x, y, group) {
   const ids = group ? group.channelIds : (state.channels || []).filter((c) => c.categoryId != null && bare(c.categoryId) === bare(categoryId)).map((c) => c.id);
   const manager = window.channelManager;
   const canChange = manages(state.currentServerId);
+  const bridged = !group && !!category.bridged;
   const muted = ids.length > 0 && ids.every(isMutedChannel);
   show([
     ids.length && { label: 'Mark as read', onSelect: run('Could not mark it read', async () => { ids.forEach((id) => window.nostrUnread.markRead(id)); toast('Marked as read'); }) },
@@ -96,8 +99,9 @@ export function showCategoryMenu(categoryId, x, y, group) {
     state.currentServerId && { label: 'Copy link', onSelect: copy(ids.length ? channelLink({ serverId: state.currentServerId, channelId: ids[0] }) : inviteLink(state.currentServerId), 'Link copied') },
     state.currentServerId && { label: 'Create invite', onSelect: () => copyInvite(state.currentServerId) },
     canChange && { separator: true },
-    canChange && { label: 'Create channel', onSelect: () => manager.showCreateModal(group ? group.createType : null, group ? undefined : categoryId) },
-    canChange && !group && { label: 'Rename category', onSelect: () => manager.showRenameCategoryModal(categoryId, category.name) },
-    canChange && !group && { label: 'Delete category', danger: true, onSelect: () => manager.showDeleteCategoryConfirm(categoryId) },
+    canChange && !bridged && { label: 'Create channel', onSelect: () => manager.showCreateModal(group ? group.createType : null, group ? undefined : categoryId) },
+    bridged && { note: 'Published by the bridge.' },
+    canChange && !group && !bridged && { label: 'Rename category', onSelect: () => manager.showRenameCategoryModal(categoryId, category.name) },
+    canChange && !group && !bridged && { label: 'Delete category', danger: true, onSelect: () => manager.showDeleteCategoryConfirm(categoryId) },
   ], x, y, category.name || 'Category');
 }

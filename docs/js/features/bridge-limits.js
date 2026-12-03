@@ -17,7 +17,7 @@ export function bridgeRows({ channelName, limits }) {
     { key: 'remove', label: 'Disconnect or move', description: REMOVE[limits.disconnect] || UNSTATED },
     { key: 'missed', label: 'If the bridge misses an action', description: MISSED },
     { key: 'sent', label: 'What Discord receives', description: quality + 'Audio only: no camera or screen picture.' },
-    { key: 'source', label: 'Room', description: '#' + channelName + ' is bridged to Discord. The bridge publishes these limits, signed with the server owner’s key.' },
+    { key: 'source', label: 'Room', description: '#' + channelName + ' is bridged to Discord. The bridge publishes these limits, signed with the owner’s key or a key the owner gave the Bridge role.' },
   ];
 }
 

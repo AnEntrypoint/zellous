@@ -88,7 +88,7 @@ export function buildRail({ v, S, call }) {
       reorderChannel: (id, arg) => call(() => {
         const channels = window.state.channels || [];
         if (!channels.some((c) => c.id === id)) return;
-        const siblings = (cat) => channels.filter((c) => (c.categoryId || null) === (cat || null)).sort((a, b) => (a.position || 0) - (b.position || 0)).map((c) => c.id);
+        const siblings = (cat) => channels.filter((c) => !c.bridged && (c.categoryId || null) === (cat || null)).sort((a, b) => (a.position || 0) - (b.position || 0)).map((c) => c.id);
         let cat = (channels.find((c) => c.id === id) || {}).categoryId || null;
         let ids;
         if (typeof arg === 'number') {
