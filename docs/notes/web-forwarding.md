@@ -1,6 +1,6 @@
 # Web forwarding, version one (P0 design note)
 
-Status: **proposal for the dispatcher's review. No forwarding code exists, and none of the red checks below exists.** Spec: `zellous-platform.md` architecture 6, stage P4. The host side is sharesies `docs/notes/web-forwarding-host.md` (F1 to F20), which I agree with except where listed. Events, handshake, revocation and relay failure: [capabilities and grants](capabilities-and-grants.md).
+Status: **approved 2026-12-03, code held. No forwarding code exists, and none of the red checks below exists.** Dispatcher's decisions: HTTP only in version one (WebSocket after HTTP is witnessed); `full` scope to named people only, never a role; the signer extension risk is accepted and documented here; no public endpoint relay is designed for code. P4 code waits for the owner to decide decision 1 below (the separate domain). Spec: `zellous-platform.md` architecture 6, stage P4. The host side is sharesies `docs/notes/web-forwarding-host.md` (F1 to F20), which I agree with except where listed. Events, handshake, revocation and relay failure: [capabilities and grants](capabilities-and-grants.md).
 
 ## Decisions needed before code
 
