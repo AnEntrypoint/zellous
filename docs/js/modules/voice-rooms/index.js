@@ -12,7 +12,7 @@ const SILENCE_MARGIN_MS = 1500;
 const WAIT_TICK_MS = 250;
 const GATE_REFUSALS = { cooldown: 'Wait for the sound cooldown', busy: 'The room is busy: too many sounds in the last 10 seconds' };
 const DIGIT_KEY = /^[1-9]$/;
-const CLIP_REFUSALS = { 'not-connected': 'Join a voice channel to play a sound', muted: 'Your mic is muted, unmute to play a sound', 'no-audio': 'This browser has no audio output for clips', 'audio-suspended': 'Click the page once so audio can start, then try again', busy: 'Too many sounds are playing at once' };
+const CLIP_REFUSALS = { 'not-connected': 'Join a voice channel to play a sound', muted: 'Your mic is muted, unmute to play a sound', 'no-audio': 'This browser has no audio output for clips', 'audio-suspended': 'Click the page once so audio can start, then try again', busy: 'Too many sounds are playing at once', permission: 'You do not have permission to play sounds in this channel' };
 const EXPIRY_TICK_MS = 1500;
 
 registerModule({

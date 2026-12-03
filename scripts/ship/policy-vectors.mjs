@@ -95,12 +95,20 @@ const run = async (dir, only = null) => {
     const s = state([...base(), member('owner', 'bridge', ['bridge'], T - 500), member('admin', 'stranger', ['bridge'], T - 400),
       mod('bridge', 'ban', 'member', {}, T - 300), member('bridge', 'other', ['moderator'], T - 200), override('owner', 'general', pk('bridge'), { allow: ['ban'] }, T - 100)]);
     check('pol-bridge the bridge key only publishes bridge state', P.mayPublishBridgeState(s, pk('bridge')) && !ask(s, 'bridge', 'ban').allow && !ask(s, 'bridge', 'ban', { channel: 'general' }).allow && !ask(s, 'bridge', 'send').allow && ask(s, 'member', 'send').allow && !ask(s, 'other', 'timeout').allow);
+    check('pol-bridge the role carries bridge state, voice, flag and bridged delete, and nothing else', P.BUILTIN_ROLES.bridge.allow.slice().sort().join() === 'bridge-delete,bridge-flag,publish-bridge-state,voice-join,voice-speak' && ask(s, 'bridge', 'voice-join', { channel: 'general' }).allow && ask(s, 'bridge', 'voice-speak').allow && !ask(s, 'bridge', 'voice-video').allow);
+    const q = state([...base(), member('owner', 'bridge', ['bridge'], T - 500), override('owner', 'stage', 'everyone', { deny: ['voice-speak'] }, T - 100)]);
+    check('pol-bridge a channel deny binds the bridge voice key too', !ask(q, 'bridge', 'voice-speak', { channel: 'stage' }).allow && ask(q, 'bridge', 'voice-join', { channel: 'stage' }).allow);
     check('pol-bridge only the owner assigns it and strangers cannot publish bridge state', !P.mayPublishBridgeState(s, pk('stranger')) && !P.mayPublishBridgeState(s, pk('member')) && !P.mayPublishBridgeState(s, pk('admin')) && P.mayPublishBridgeState(s, pk('owner')));
   }
   {
     const s = state([...base(), role('owner', 'quiet', { position: 3, allow: [] }, T - 500), member('owner', 'member', ['quiet'], T - 400),
       override('owner', 'news', 'everyone', { deny: ['send'] }, T - 300), override('owner', 'news', 'quiet', { allow: ['send'] }, T - 290), override('owner', 'news', pk('member'), { deny: ['send'] }, T - 280)]);
     check('override everyone, then roles, then the person', !ask(s, 'other', 'send', { channel: 'news' }).allow && !ask(s, 'member', 'send', { channel: 'news' }).allow && ask(s, 'member', 'send', { channel: 'general' }).allow && ask(s, 'owner', 'send', { channel: 'news' }).allow);
+  }
+  {
+    const s = state([...base(), override('owner', 'news', 'everyone', { deny: ['send'] }, T - 300), override('owner', 'news', pk('mod'), { allow: ['send'] }, T - 200)]);
+    const since = (who, channel, permission = 'send') => P.deniedSince({ state: s, subject: pk(who), permission, channel });
+    check('since an override denial is dated by its override, so earlier messages stay', since('member', 'news') === T - 300 && since('mod', 'news') === null && since('owner', 'news') === null && since('member', 'general') === null && since('member', 'news', 'react') === null);
   }
   return failures;
 };

@@ -90,6 +90,10 @@ try {
   check('a speak deny on the channel mutes the member within 5 s', await eventually(muted, 5000));
   await press(B, 'unmute microphone');
   check('the unmute button cannot undo it', await muted());
+  const sound = B.locator('.ds-g3-sboard [role="button"]').first();
+  await B.evaluate(() => document.getElementById('uiToast')?.remove());
+  await sound.click({ timeout: 4000 }).catch(() => {});
+  check('the soundboard refuses to play and says why', await eventually(() => B.evaluate(() => (document.getElementById('uiToast')?.textContent || '').includes('permission to play sounds')), 5000), await B.evaluate(() => document.getElementById('uiToast')?.textContent || ''));
   await session(B, '(s.serverMuted = false, s.setMuted(false))');
   check('and a modified client that unmutes anyway is silenced by the others', !(await heard()));
   await deny(bKey, []);
@@ -97,6 +101,13 @@ try {
   await wait(1000);
   await unmute();
   check('lifting it lets the member speak again', !(await muted()) && (await heard()));
+  await B.evaluate(() => document.getElementById('uiToast')?.remove());
+  await press(B, 'mute microphone');
+  await unmute();
+  await session(B, '(window.__clips = 0, s.addEventListener("clip-started", () => window.__clips++))');
+  await sound.click({ timeout: 4000 }).catch(() => {});
+  check('control: without the deny a sound plays', await eventually(() => B.evaluate(() => window.__clips > 0), 8000), await B.evaluate(() => document.getElementById('uiToast')?.textContent || ''));
+  await wait(2500);
 
   at = 'camera';
   const camera = () => session(B, '!!s.cameraStream && !s.screenSharing');
