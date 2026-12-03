@@ -17,6 +17,9 @@ if (process.argv.includes('--red')) {
   const nagging = mutated(wireweaveDir, [['src/capabilities/ask.js', 'if (held.shown.size >= limit)', 'if (false)']]);
   results.push(redRun(process.argv[1], { name: 'without the limit, a viewer can ask again and again', env: { WIREWEAVE_DIR: nagging }, expect: 'term-nag' }));
   rmSync(nagging, { recursive: true, force: true });
+  const unlisted = mutated(sharesiesDir, [['src/zellous/host.js', '.filter((g) => g.scope).map(', '.filter((g) => g.scope && g.until === -1).map(']]);
+  results.push(redRun(process.argv[1], { name: 'without the watcher list from the host, the sharer does not see who watches', env: { SHARESIES_HOST_DIR: unlisted }, expect: 'term-watchers' }));
+  rmSync(unlisted, { recursive: true, force: true });
   console.log(results.every(Boolean) ? 'TERM_VIEW_RED_OK' : 'TERM_VIEW_RED_FAIL');
   process.exit(results.every(Boolean) ? 0 : 1);
 }
