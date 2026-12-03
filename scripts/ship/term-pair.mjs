@@ -142,6 +142,7 @@ try {
   await page.locator('#pairWords').waitFor({ timeout: 30000 });
   const words = (await page.locator('#pairWords').innerText()).trim();
   check('the browser and the terminal show the same six words', await eventually(() => host.text.includes('Fingerprint: ' + words)) && words.split(' ').length === 6, words);
+  check('the dialog says that nobody can join yet', /nobody can join it so far/.test(await page.locator('#pairUnreleased').innerText()));
   const rule = await page.locator('#pairSandbox').innerText();
   check('an unsandboxed shell is called dangerous before typing can be offered', /Danger: this shell is not sandboxed/.test(rule) && await page.locator('#pairTyping').isEnabled() && !(await page.locator('#pairTyping').isChecked()), rule);
   if (process.env.SHOTS) {

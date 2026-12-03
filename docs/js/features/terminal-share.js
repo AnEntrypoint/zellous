@@ -89,6 +89,7 @@ export function showShareTerminal(serverId, channelId, channelName) {
     const hours = el('select', { className: 'modal-input', id: 'pairHours', ariaLabel: 'How long the share may last' }, ...HOURS.map((h) => el('option', { value: String(h), textContent: h === 1 ? '1 hour' : h + ' hours' })));
     body.replaceChildren(
       hint('A program answered your code. Continue only if your terminal shows the same six words.'),
+      hint('Watching from Zellous is not released yet: this signs the share, but nobody can join it so far.', 'pairUnreleased'),
       el('div', { className: 'modal-title', id: 'pairWords', textContent: fingerprint.join(' ') }),
       hint('Program: ' + (offer.label.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').slice(0, 80) || 'unnamed') + (offer.port ? ' (port ' + offer.port + ')' : ''), 'pairProgram'),
       el('div', { className: rule.danger ? 'modal-error' : 'modal-hint', id: 'pairSandbox', textContent: rule.note }),
