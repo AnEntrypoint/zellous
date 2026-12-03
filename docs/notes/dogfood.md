@@ -47,6 +47,8 @@ The pass 3 window ran every journey with no failed step (member 50/50 desktop an
 
 Search results start under the header, toasts show at the top of the window on desktop as on phones (they no longer sit over the composer and voice controls), the theme swatches are named, the profile note field says "Add a note", a refused clip's error leaves with the voice room, and Discover no longer lists threads among a server's channels.
 
+The keyboard sweep runs on both viewports over the chat, direct messages, events, leaderboard, Discover, settings and the voice room (ledger 405); the event form fields were the one stop without a focus ring.
+
 ## Remaining, all minor
 
 - The relay-down banner waits a few seconds before it shows; a message sent meanwhile already says it will retry.
