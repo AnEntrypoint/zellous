@@ -1,0 +1,210 @@
+import { registerModule } from '../registry.js';
+import { showTerminalAccess } from '../../features/terminal-access.js';
+import { reportFailure } from '../../failure.js';
+import { cachedVerify, createShareWatch, standingGrants } from './shares.js';
+import { attachTerminal } from './terminal.js';
+
+const PUBLIC_SERVER_ID = '0'.repeat(64) + ':public';
+const TICK_MS = 2000;
+const RENEW_MS = 5 * 60 * 1000;
+const BUFFER_LIMIT = 200000;
+const clean = (text) => String(text || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').slice(0, 80);
+
+registerModule({
+  id: 'terminal-shares',
+  kind: 'service',
+  setup(ctx) {
+    const { ww } = ctx;
+    const shares = ctx.signal('shares', []);
+    const viewer = ctx.signal('viewer', null);
+    const renewals = new Map();
+    let live = [];
+    let current = null;
+    let queued = null;
+    let watch = null;
+
+    const caps = () => window.__zellous.capabilities;
+    const verify = cachedVerify((event) => window.NostrTools.verifyEvent(event));
+    const nameOf = (pubkey) => (ctx.chat && ctx.chat.resolveProfile ? ctx.chat.resolveProfile(pubkey) : pubkey.slice(0, 8));
+    const serverId = () => {
+      const id = ctx.state.currentServerId;
+      return id && id !== PUBLIC_SERVER_ID && ww.auth.pubkey ? id : '';
+    };
+    const isStaff = (server) => !!window.serverRoles && (window.serverRoles.isOwner(server) || window.serverRoles.isAdmin(server));
+    const canGrant = (delegation) => delegation.owner === ww.auth.pubkey || (delegation.admins.includes(ww.auth.pubkey) && isStaff(delegation.server));
+    const find = (session) => live.find((s) => s.delegation.session === session);
+    const ready = () => !!window.__zellous && !!window.__zellous.capabilities && !!ww.roles;
+
+    const publish = async (template) => {
+      const signed = await ww.auth.sign(template);
+      ww.pool.publish(signed);
+      watch.add(signed);
+      refresh();
+      return signed;
+    };
+
+    const rows = () => {
+      const server = serverId();
+      const channel = ctx.state.currentChannel;
+      if (!server || !channel || channel.bridged) return [];
+      const state = ww.roles.policy.state(server);
+      const owners = new Set();
+      return live.filter(({ delegation }) => delegation.cap === 'terminal' && delegation.channel === channel.id && !owners.has(delegation.owner) && owners.add(delegation.owner))
+        .map(({ delegation }) => {
+          const mine = delegation.owner === ww.auth.pubkey;
+          const access = mine ? null : caps().decide({ events: watch.events(), delegation, subject: ww.auth.pubkey, parents: state.parents, now: Date.now(), verify });
+          return { session: delegation.session, sharer: nameOf(delegation.owner), label: clean(delegation.label) || 'a program', mine, access: access && access.allow ? access.scope : null, canGrant: canGrant(delegation), canEnd: mine || isStaff(server) };
+        });
+    };
+
+    function refresh() {
+      if (queued) return;
+      queued = setTimeout(() => {
+        queued = null;
+        if (!ready()) return;
+        watch = watch || createShareWatch({ ww, caps: caps(), verify, changed: refresh });
+        live = watch.watch(serverId());
+        const next = rows();
+        if (JSON.stringify(next) !== JSON.stringify(shares.value)) shares.value = next;
+        paint();
+      }, 120);
+    }
+
+    const paint = () => {
+      if (!current) { if (viewer.value) viewer.value = null; return; }
+      const { guest, delegation } = current;
+      const view = guest.view;
+      const scope = view ? view.you.scope : 'view';
+      const left = view && view.you.until ? Math.max(0, Math.round(view.you.until - Date.now() / 1000)) : 0;
+      const sandbox = view && view.sandbox;
+      const next = {
+        session: delegation.session, sharer: nameOf(delegation.owner), label: clean(delegation.label) || 'a program',
+        state: guest.state === 'idle' ? 'signing' : guest.state, reason: guest.reason, scope,
+        readOnly: scope === 'input' && !guest.canType,
+        left: left > 90 ? Math.round(left / 60) + ' minutes' : left ? 'under two minutes' : '',
+        note: view && view.reason ? view.reason : '',
+        danger: scope === 'input' && sandbox && sandbox.shell && !sandbox.active ? 'This shell is not sandboxed: what you type runs as the sharer on their machine.' : '',
+        watchers: view ? view.watchers.map((w) => ({ pubkey: w.pubkey, scope: w.scope, name: w.pubkey === ww.auth.pubkey ? 'you' : nameOf(w.pubkey), removable: canGrant(delegation) && w.pubkey !== ww.auth.pubkey })) : [],
+      };
+      if (JSON.stringify(next) !== JSON.stringify(viewer.value)) viewer.value = next;
+      if (current.screen) current.screen.allow();
+    };
+
+    const leave = () => {
+      if (!current) return;
+      const gone = current;
+      current = null;
+      gone.guest.leave();
+      if (gone.screen) gone.screen.dispose();
+      paint();
+    };
+
+    const join = async (session) => {
+      const share = find(session);
+      if (!share) throw new Error('That share has ended');
+      leave();
+      const { delegation } = share;
+      const guest = window.__zellous.terminalGuest({ delegation, nostrTools: window.NostrTools, xstate: ctx.xstate, fsm: ww.fsm, sign: (template) => ww.auth.sign(template) });
+      const entry = { guest, delegation, buffer: [], held: 0, size: null, screen: null, node: null };
+      current = entry;
+      guest.addEventListener('output', (e) => {
+        entry.buffer.push(e.detail.bytes);
+        entry.held += e.detail.bytes.length;
+        while (entry.held > BUFFER_LIMIT && entry.buffer.length > 1) entry.held -= entry.buffer.shift().length;
+        if (entry.screen) entry.screen.write(e.detail.bytes);
+      });
+      guest.addEventListener('size', (e) => { entry.size = e.detail; if (entry.screen) entry.screen.size(e.detail); });
+      guest.addEventListener('state', () => { if (current === entry) paint(); });
+      guest.addEventListener('view', () => { if (current === entry) paint(); });
+      guest.addEventListener('fault', (e) => reportFailure('Terminal session', new Error(e.detail.message)));
+      paint();
+      await guest.join();
+    };
+
+    const attach = () => {
+      if (!current) return;
+      const node = document.querySelector('[data-terminal-view="' + current.delegation.session + '"]');
+      const entry = current;
+      if (!node || entry.node === node) return;
+      entry.node = node;
+      if (entry.screen) { entry.screen.dispose(); entry.screen = null; }
+      let seen = 0;
+      const snapshot = entry.buffer.slice();
+      seen = snapshot.length;
+      attachTerminal(node, { buffer: snapshot, size: () => entry.size, canType: () => entry.guest.canType, input: (text) => entry.guest.input(text), resize: (cols, rows) => entry.guest.resize(cols, rows) })
+        .then((screen) => {
+          if (current !== entry || entry.node !== node) { screen.dispose(); return; }
+          for (const bytes of entry.buffer.slice(seen)) screen.write(bytes);
+          entry.screen = screen;
+          screen.allow();
+        })
+        .catch((e) => { entry.node = null; reportFailure('Could not draw the terminal', e); });
+    };
+    const observer = new MutationObserver(attach);
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    const end = async (session) => {
+      const share = find(session);
+      if (!share) return;
+      const { delegation, event } = share;
+      if (delegation.owner === ww.auth.pubkey) await publish({ kind: event.kind, created_at: Math.max(Math.floor(Date.now() / 1000), event.created_at + 1), tags: event.tags, content: JSON.stringify({ ...JSON.parse(event.content), revoked: true }) });
+      else await publish(caps().adminBlockFor({ delegation, grantee: '*', now: Date.now() }));
+    };
+
+    const revoke = async (delegation, target, grantee) => {
+      renewals.delete(delegation.session + ' ' + grantee);
+      if (delegation.owner === ww.auth.pubkey) await publish(caps().grantFor({ delegation, target, scope: 'view', revoked: true, now: Date.now() }));
+      else await publish(caps().adminBlockFor({ delegation, grantee, now: Date.now() }));
+    };
+
+    const give = async (delegation, target, scope) => {
+      const now = Date.now();
+      await publish(caps().grantFor({ delegation, target, scope, now }));
+      renewals.set(delegation.session + ' ' + caps().granteeOf(target), { session: delegation.session, target, scope, at: now });
+    };
+
+    const renew = () => {
+      for (const [key, held] of renewals) {
+        if (Date.now() - held.at < RENEW_MS) continue;
+        const share = find(held.session);
+        if (!share) { if (serverId()) renewals.delete(key); continue; }
+        held.at = Date.now();
+        give(share.delegation, held.target, held.scope).catch((e) => reportFailure('Could not renew terminal access', e));
+      }
+    };
+
+    const access = (session) => {
+      const share = find(session);
+      if (!share) throw new Error('That share has ended');
+      const { delegation } = share;
+      const state = ww.roles.policy.state(delegation.server);
+      const members = [...new Set([...(ctx.state.roomMembers || []).map((m) => m.id), ...state.members.keys()])].filter((p) => /^[0-9a-f]{64}$/.test(p) && p !== ww.auth.pubkey);
+      showTerminalAccess({
+        title: 'Who may watch ' + (clean(delegation.label) || 'the terminal'),
+        mine: delegation.owner === ww.auth.pubkey,
+        mayType: delegation.scopes.includes('input'),
+        members, nameOf,
+        roles: [...state.roles.values()].filter((r) => r.id !== 'everyone').map((r) => ({ id: r.id, name: r.name })),
+        standing: () => standingGrants({ events: watch.events(), delegation, verify, now: Date.now() }),
+        give: (target, scope) => give(delegation, target, scope),
+        remove: (grant) => revoke(delegation, grant.target, grant.grantee),
+      });
+    };
+
+    const timer = setInterval(() => { refresh(); renew(); }, TICK_MS);
+    const onPolicy = () => refresh();
+    if (ww.roles && ww.roles.policy) ww.roles.policy.addEventListener('updated', onPolicy);
+    ctx.onDispose(() => { clearInterval(timer); clearTimeout(queued); observer.disconnect(); if (ww.roles && ww.roles.policy) ww.roles.policy.removeEventListener('updated', onPolicy); leave(); if (watch) watch.stop(); });
+
+    return {
+      snapshot: () => ({ terminal: { shares: shares.value, viewer: viewer.value } }),
+      actions: {
+        terminalWatch: (session) => ctx.guard(() => join(session)),
+        terminalLeave: () => leave(),
+        terminalAccess: (session) => ctx.guard(() => access(session)),
+        terminalEnd: (session) => ctx.guard(() => end(session)),
+        terminalRemove: (session, pubkey) => ctx.guard(() => { const share = find(session); return share && revoke(share.delegation, { user: pubkey }, pubkey); }),
+      },
+    };
+  },
+});

@@ -66,7 +66,7 @@ export function showShareTerminal(serverId, channelId, channelName) {
   };
 
   const shared = (template) => {
-    body.replaceChildren(hint('The share is signed. Your terminal says it was accepted. Closing this window leaves it running.'));
+    body.replaceChildren(hint('The share is signed. Your terminal says it was accepted. Nobody can watch until you give them access: close this and press Access on the share bar in the channel.', 'pairNext'));
     status.textContent = 'Shared.';
     const end = button('End share', false, 'pairEnd');
     end.addEventListener('click', async () => {
@@ -87,16 +87,16 @@ export function showShareTerminal(serverId, channelId, channelName) {
     const admins = adminsOf(serverId);
     const typing = el('input', { type: 'checkbox', id: 'pairTyping', disabled: !rule.offered });
     const hours = el('select', { className: 'modal-input', id: 'pairHours', ariaLabel: 'How long the share may last' }, ...HOURS.map((h) => el('option', { value: String(h), textContent: h === 1 ? '1 hour' : h + ' hours' })));
-    body.replaceChildren(
+    body.replaceChildren(...[
       hint('A program answered your code. Continue only if your terminal shows the same six words.'),
-      hint('Watching from Zellous is not released yet: this signs the share, but nobody can join it so far.', 'pairUnreleased'),
       el('div', { className: 'modal-title', id: 'pairWords', textContent: fingerprint.join(' ') }),
       hint('Program: ' + (offer.label.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').slice(0, 80) || 'unnamed') + (offer.port ? ' (port ' + offer.port + ')' : ''), 'pairProgram'),
       el('div', { className: rule.danger ? 'modal-error' : 'modal-hint', id: 'pairSandbox', textContent: rule.note }),
       el('label', { className: 'modal-hint' }, typing, ' Allow typing (each person also needs your yes at the terminal)'),
+      offer.cap === 'forward' ? null : hint('Known fault in the current sharesies: after pairing it stops reading your own keyboard, so typing cannot be confirmed there yet. Watching works.', 'pairFault'),
       el('div', { className: 'modal-field' }, el('label', { className: 'modal-label', textContent: 'Lasts at most' }), hours),
       hint(admins.length ? 'Server admins who may give people viewing access: ' + admins.map(nameOf).join(', ') : 'Only you can give people access: the server has no other admin.', 'pairAdmins'),
-      hint('Anyone reading the relays can see that this share exists and who was given access. They cannot see the screen. Someone who joins sees what is already on it.'));
+      hint('Anyone reading the relays can see that this share exists and who was given access. They cannot see the screen. Someone who joins sees what is already on it.')].filter(Boolean));
     status.textContent = 'Check the words, then share.';
     const share = button('The words match: share', false, 'pairConfirm');
     share.addEventListener('click', async () => {

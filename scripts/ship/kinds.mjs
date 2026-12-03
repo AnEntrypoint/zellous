@@ -27,13 +27,11 @@ try {
   await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
   await evalPoll(page, async () => { await window.__zellous.servers.create('gate-' + Date.now().toString(36)); });
   await waitInPage(page, () => !!window.state.currentServerId && !!document.querySelector('.ds-g3-comp textarea'), null, { what: 'created server open with composer' });
-  const seed = 'ab'.repeat(32);
   const kinds = [
     ['plain', 'plain gate message', '.ds-g3-tx'],
     ['sticker', '🏷¦mustard', '.ds-g3-stk'],
     ['poll', '📊¦Pick one¦red¦blue', '.ds-g3-poll, .ds-g3-pollc, [class*=ds-g3-poll]'],
     ['link', 'https://example.com/page', 'a[href="https://example.com/page"]'],
-    ['sharesies', 'https://anentrypoint.github.io/sharesies/#' + seed, '.ds-g3-shcard'],
   ];
   const sid = await page.evaluate(() => window.state.currentServerId);
   for (const [name, text, sel] of kinds) {

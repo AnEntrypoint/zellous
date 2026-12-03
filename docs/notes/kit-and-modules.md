@@ -54,14 +54,14 @@ Manifest: `{ id, kind, <kind>: {...}, setup(ctx) -> { snapshot, actions } }`. Id
 
 Registered modules, zellous (25, from `window.zModules.moduleList()`):
 - channelType: `type-text`, `type-announcement`, `type-voice`, `type-threaded`, `type-forum`, `type-page` (the built-in channel kinds); `hello-room` (documented toy, copy it to start).
-- service: `prefs` (settings toggles, mute), `devpanel` (developer info, local reset), `presence` (own status), `soundboard`, `xp` (level, leaderboard), `surfaces` (open and close surfaces), `events`, `split`, `pins` (pins and announcements), `polls`, `selfroles` (rules and roles), `inbox` (unread, saved, mentions, search), `servers` (create, discover, invites, leave), `servers-discovery` (Discovery settings pane data, promote, remove, listings), `sharesies` (live terminal sessions), `voice-thread`, `voice-room` (voice rooms and push to talk), `voice-rooms` (rail occupants, shared soundboard plays and the synthesised lofi radio over wireweave `voice-rooms`: one batched `#d` REQ per server, kind 30078 d `zellous-voice|sound|radio:<roomId>`; talking rings and the mic-off icon reach outsiders only as the explicit mute flag in presence), `share-web` (page and screen sharing).
+- service: `prefs` (settings toggles, mute), `devpanel` (developer info, local reset), `presence` (own status), `soundboard`, `xp` (level, leaderboard), `surfaces` (open and close surfaces), `events`, `split`, `pins` (pins and announcements), `polls`, `selfroles` (rules and roles), `inbox` (unread, saved, mentions, search), `servers` (create, discover, invites, leave), `servers-discovery` (Discovery settings pane data, promote, remove, listings), `terminal-shares` (signed terminal shares of the channel, watch, access, end; `docs/js/modules/terminal-shares/`), `voice-thread`, `voice-room` (voice rooms and push to talk), `voice-rooms` (rail occupants, shared soundboard plays and the synthesised lofi radio over wireweave `voice-rooms`: one batched `#d` REQ per server, kind 30078 d `zellous-voice|sound|radio:<roomId>`; talking rings and the mic-off icon reach outsiders only as the explicit mute flag in presence), `share-web` (page and screen sharing).
 
 Registered modules, design (from `src/modules/index.js`):
 - channelType: `type-*` x6 (builtin), `hello-room`, `voice-thread`.
 - surface: `surface-events`, `surface-leaderboard`, `surface-discover` (listings, search, tags, Join), `servers-discovery` (settingsPane, owner and admin only, requirements checklist, Promote and Remove; kind 30078, d `zellous-discover:<serverId>`, t `zellous-discover`, valid only when signed by a current admin), `surface-roles`, `surface-inbox`, `surface-pins`, `surface-recap`, `surface-announcements` (modal or popover bodies), `surface-rules`, `surface-pick-roles`, `surface-announcements-icon` (bound to channel names).
 - settingsPane: `settings-account` (account, profile, security, relays, privacy, data, sync) and `settings-app` (appearance, access, voice, notif, media, lang, keys, adv), one pane per tab.
-- messageKind: `message-poll`, `message-invite`, `message-sticker`, `message-unfurl`, `sharesies-card`.
-- popover: `sharesies-panel`, `sharesies-share`, `share-web-panel`; railSection: `sharesies-rail`, `share-web-rail`.
+- messageKind: `message-poll`, `message-invite`, `message-sticker`, `message-unfurl`.
+- popover: `terminal-viewer`, `share-web-panel`; channelBar: `terminal-bar`; railSection: `share-web-rail`.
 
 ## Account configuration (ledger entry 199)
 
