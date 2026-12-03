@@ -136,6 +136,7 @@ registerModule({
         if (entry.screen) entry.screen.write(e.detail.bytes);
       });
       guest.addEventListener('size', (e) => { entry.size = e.detail; if (entry.screen) entry.screen.size(e.detail); });
+      guest.addEventListener('skipped', () => { if (!entry.skipped) { entry.skipped = true; if (current === entry) paint(); } });
       guest.addEventListener('state', () => { if (current === entry) paint(); });
       guest.addEventListener('view', () => { if (current === entry) paint(); });
       guest.addEventListener('fault', (e) => reportFailure('Terminal session', new Error(e.detail.message)));
