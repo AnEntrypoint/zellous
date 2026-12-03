@@ -112,6 +112,26 @@ const run = async (dir, only = null) => {
     check('pol-thread an override on the thread itself is applied on top', ask(own, 'member', 'send', { channel: 'th-a' }).allow && !ask(own, 'member', 'send', { channel: 'news' }).allow && P.deniedSince({ state: own, subject: pk('stranger'), permission: 'send', channel: 'th-a' }) === T - 300);
   }
   {
+    const C = await import(pathToFileURL(dir + '/src/capabilities/index.js').href);
+    const session = 'a'.repeat(64);
+    const relays = ['wss://a.example', 'wss://b.example', 'wss://c.example'];
+    const body = (extra = {}) => ({ v: 1, host: pk('bridge'), dht: '', session, cap: 'terminal', server, channel: 'general', scopes: ['view', 'input'], admins: [pk('admin')], relays, label: 'shell\u202e', pair: 'p', exp: T + 3600, ...extra });
+    const share = (who, extra = {}, { at = T - 100, r = session, d = session, s = server } = {}) => NT.finalizeEvent({ kind: 30078, created_at: at, tags: [['d', 'zellous-delegation:' + d], ['s', s], ['r', r]], content: JSON.stringify(body(extra)) }, keys[who].sk);
+    const listed = (events) => C.shares({ events: [...base(), ...events], server, now: NOW, verify });
+    const read = (event) => C.readDelegation(event, { now: NOW, verify });
+    const good = listed([share('owner')]);
+    check('cap-share the owner\u2019s delegation is read from its event, with only the listed fields', good.length === 1 && good[0].delegation.owner === pk('owner') && good[0].delegation.host === pk('bridge') && good[0].delegation.label === 'shell' && !('pair' in good[0].delegation) && listed([share('admin')]).length === 1);
+    check('cap-share someone who may not share here is not listed, until they may', listed([share('member')]).length === 0 && listed([share('member'), role('owner', 'host', { position: 5, allow: ['cap-host:terminal'] }, T - 500), member('owner', 'member', ['host'], T - 400)]).length === 1);
+    check('cap-share the newest event of a session decides: a revocation hides the share', listed([share('owner', {}, { at: T - 300 }), share('owner', { revoked: true }, { at: T - 50 })]).length === 0 && listed([share('owner', { revoked: true }, { at: T - 300 }), share('owner', {}, { at: T - 50 })]).length === 1);
+    const bad = [share('owner', { exp: T - 1 }), share('owner', { exp: T + 90000 }), share('owner', { relays: relays.slice(0, 2) }), share('owner', { relays: ['ws://evil.example', ...relays.slice(0, 2)] }), share('owner', { scopes: ['view', 'full'] }), share('owner', { port: 22 }), share('owner', { cap: 'forward', scopes: ['read'] }), share('owner', {}, { r: 'b'.repeat(64) }), share('owner', { session: 'b'.repeat(64) }), share('owner', {}, { s: pk('owner') + ':elsewhere' }), share('owner', {}, { at: T + 4000 }), { ...share('owner'), sig: '0'.repeat(128) }];
+    check('cap-share expired, overlong, mismatched, forged and under-relayed delegations are refused', bad.every((e) => read(e).delegation === null), bad.map((e, i) => (read(e).delegation ? i : '')).join(''));
+    const [one] = good;
+    const grant = NT.finalizeEvent({ kind: 30078, created_at: T - 20, tags: [['d', C.dTag.grant(session, pk('member'))], ['s', server], ['r', session]], content: JSON.stringify({ v: 1, cap: 'terminal', scope: 'view', target: { user: pk('member') }, host: pk('bridge'), session, exp: T + 600 }) }, keys.owner.sk);
+    check('cap-share a delegation read this way resolves grants', C.decide({ events: [...base(), one.event, grant], delegation: one.delegation, subject: pk('member'), now: NOW, verify }).scope === 'view');
+    const asked = C.shareFilters({ server, state: state(base()) }).at(-1);
+    check('cap-share the subscription asks only people who may share', asked['#s'][0] === server && asked.authors.includes(pk('owner')) && asked.authors.includes(pk('admin')) && !asked.authors.includes(pk('member')));
+  }
+  {
     const { parseBridgeChannels, mergeBridgeChannels } = await import(pathToFileURL(dir + '/src/bridge-channels.js').href);
     const own = { categories: [{ id: 'general', name: 'TEXT', position: 0 }], channels: [{ id: 'general', name: 'general', type: 'text', categoryId: 'general', position: 0 }, { id: 'general-voice', name: 'Lounge', type: 'voice', categoryId: 'general', position: 1 }] };
     const list = parseBridgeChannels(JSON.stringify({ categories: [{ id: 'general', name: 'TAKEN' }, { id: 'dc', name: 'DISCORD' }], channels: [
@@ -162,6 +182,7 @@ const run = async (dir, only = null) => {
 };
 
 const MUTANTS = [
+  ['cap-share', 'src/capabilities/delegation.js', 'delegation && (channel === null || delegation.channel === channel) && mayHost(delegation)', 'delegation', 'if (c.revoked) return refuse', 'if (false) return refuse'],
   ['pol-thread', 'src/policy/decide.js', 'return parent ? [parent, channel] : [channel];', 'return [channel];'],
   ['pol-bridgelist', 'src/bridge-channels.js', 'channelIds.has(bare(channel.id)) || voices.has(voiceName(channel))', 'false'],
   ['pol-kick', 'src/policy/decide.js', "(s.serverKickedAt.get(subject) || 0) >= joinedAt", 'false'],
