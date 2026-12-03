@@ -17,7 +17,7 @@ export function buildMembers({ v, S, call }) {
   return {
     snapshot: () => ({
       memberCategories: (window.__zellous.uiMembers && window.__zellous.uiMembers.categories && window.__zellous.uiMembers.categories()) || [],
-      memberApps: [{ identity: 'mustardbot', name: 'MustardBot', color: '#5865f2', activity: '/help · @MustardBot' }],
+      memberApps: [{ identity: 'mustardbot', name: 'MustardBot', color: 'var(--g3-accent-text)', activity: '/help · @MustardBot' }],
       memberListOpen: v('memberListOpen', false) && !v('homeMode', false) && trait((v('currentChannel', {}) || {}).type, 'members') !== false,
       memberStats: statsFor(v('chatMessages', [])),
       noteVersion: v('noteVersion', 0),
