@@ -98,6 +98,14 @@ export async function createRig({ hostDir = sharesiesDir } = {}) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
     page.on('pageerror', (e) => errors.push(e.message));
+    for (const [suffix, from, to] of JSON.parse(process.env.TERM_PAGE_MUTATIONS || '[]')) {
+      await context.route((url) => url.pathname.endsWith(suffix), async (route) => {
+        const response = await route.fetch();
+        const source = await response.text();
+        if (from && !source.includes(from)) { console.log('MUTATION_MISSING ' + suffix + ': ' + from); return route.abort(); }
+        await route.fulfill({ response, body: from ? source.replace(from, () => to) : source + to });
+      });
+    }
     await page.addInitScript(mapWebSocketHosts, { hosts: {}, rest: relayPorts[0] });
     await page.addInitScript((list) => { if (!localStorage.getItem('zn_relays')) localStorage.setItem('zn_relays', JSON.stringify(list)); }, urls);
     await page.goto(APP + query);
