@@ -22,6 +22,7 @@ Zellous page --iframe--> share origin: bootstrap + service worker --iframe--> fo
 - The forwarded app can script the bootstrap frame, so **the port is treated as held by hostile code**: Zellous accepts only the message schema in the host note, for this one share, under this guest's grant, with the same size and rate caps applied before anything is sent. Nothing arriving on it can call an app action, sign, read storage or open another share.
 - Zellous checks `event.origin` equals the share's exact origin when handing over the port, once.
 - Required: the Zellous page's Content-Security-Policy limits `frame-src` to the share domain (and what page share needs, which has no `allow-same-origin`). This frame keeps `allow-same-origin`, so without the limit a forwarded app could navigate it to the Zellous origin and have the app run there inside a frame it can reach.
+- Required (sharesies attack pass, 2026-12-03): the forwarding host cannot stop a forwarded page navigating its own frame (a meta refresh, a redirect elsewhere, another port on the guest's own machine), so **the framing pages must hold it**, with `frame-src` and `sandbox` together. There are two framing pages. The share origin's bootstrap page frames the app and ships `frame-src 'self'`, so the app frame cannot leave its share origin; it frames the app with a sandbox no wider than the outer one. The Zellous page frames the bootstrap, and its `frame-src` lists the share domain, so the outer frame cannot be sent to a loopback port or to the Zellous origin. Page share frames arbitrary https sites from the same page, so when forwarding is built a `frame-src` on the Zellous page cannot be both narrow and open to them: forwarding needs page share moved behind a framing page of its own, or given up. Today the app page sets no `frame-src` at all.
 - Frame: `sandbox="allow-scripts allow-forms allow-same-origin"`, `allow=""`, `referrerpolicy="no-referrer"`; no top navigation, popups, downloads or modals.
 - Traffic uses a direct peer data channel, never the voice hub, and not the public demo TURN servers; a guest who cannot connect directly needs a TURN server set in the server rules.
 - Version one is HTTP only. WebSocket needs a page-side replacement and doubles the parser surface; add it after HTTP is witnessed. (The host may build its opt-in flag; Zellous will refuse `socket-*` until then.)
@@ -77,6 +78,7 @@ The host's F1 to F20 stay in sharesies. These need a real local web server, the 
 | W9 | Flood or endless response freezes Zellous | caps and backpressure in the page | `web-flood` |
 | W10 | A share card lures from someone without the right | delegation and `cap-host` check | `web-card` |
 | W11 | Storage persists after the share | wipe | `web-wipe` |
+| W12 | Forwarded page navigates its own frame: meta refresh, redirect off the share, another local port | `frame-src` of both framing pages, sandbox | `web-self-navigate`: with the bootstrap's `frame-src` removed, a second local server's page appears inside the share frame |
 
 ## Related defect in today's page share (fixed 2026-12-03)
 
