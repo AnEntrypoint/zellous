@@ -103,6 +103,15 @@ const run = async (dir, only = null) => {
     check('pol-bridge the role also publishes the bridged channel list, admins and strangers do not', P.mayPublishBridgeChannels(s, pk('bridge')) && P.mayPublishBridgeChannels(s, pk('owner')) && !P.mayPublishBridgeChannels(s, pk('admin')) && !P.mayPublishBridgeChannels(s, pk('stranger')));
   }
   {
+    const parents = new Map([['th-a', 'news']]);
+    const events = [...base(), override('owner', 'news', 'everyone', { deny: ['send'] }, T - 300), mod('admin', 'mute', 'other', { action: 'mute', channelId: 'quiet' }, T - 250, 'quiet')];
+    const s = { ...state(events), parents: new Map([...parents, ['th-b', 'quiet']]) };
+    check('pol-thread a thread inherits its parent\u2019s denies and mutes, other channels do not', !ask(s, 'member', 'send', { channel: 'th-a' }).allow && ask(s, 'member', 'send', { channel: 'th-b' }).allow && ask(s, 'member', 'send', { channel: 'th-c' }).allow && ask(s, 'other', 'send', { channel: 'th-b' }).reason === 'muted' && ask(s, 'owner', 'send', { channel: 'th-a' }).allow);
+    check('pol-thread the inherited denial is dated by the parent override', P.deniedSince({ state: s, subject: pk('member'), permission: 'send', channel: 'th-a' }) === T - 300);
+    const own = { ...state([...events, override('owner', 'th-a', pk('member'), { allow: ['send'] }, T - 200), override('owner', 'th-a', pk('stranger'), { deny: ['send'] }, T - 100)]), parents };
+    check('pol-thread an override on the thread itself is applied on top', ask(own, 'member', 'send', { channel: 'th-a' }).allow && !ask(own, 'member', 'send', { channel: 'news' }).allow && P.deniedSince({ state: own, subject: pk('stranger'), permission: 'send', channel: 'th-a' }) === T - 300);
+  }
+  {
     const { parseBridgeChannels, mergeBridgeChannels } = await import(pathToFileURL(dir + '/src/bridge-channels.js').href);
     const own = { categories: [{ id: 'general', name: 'TEXT', position: 0 }], channels: [{ id: 'general', name: 'general', type: 'text', categoryId: 'general', position: 0 }, { id: 'general-voice', name: 'Lounge', type: 'voice', categoryId: 'general', position: 1 }] };
     const list = parseBridgeChannels(JSON.stringify({ categories: [{ id: 'general', name: 'TAKEN' }, { id: 'dc', name: 'DISCORD' }], channels: [
@@ -153,6 +162,7 @@ const run = async (dir, only = null) => {
 };
 
 const MUTANTS = [
+  ['pol-thread', 'src/policy/decide.js', 'return parent ? [parent, channel] : [channel];', 'return [channel];'],
   ['pol-bridgelist', 'src/bridge-channels.js', 'channelIds.has(bare(channel.id)) || voices.has(voiceName(channel))', 'false'],
   ['pol-kick', 'src/policy/decide.js', "(s.serverKickedAt.get(subject) || 0) >= joinedAt", 'false'],
   ['pol-invite', 'src/invites.js', "(e.pubkey === ref.author || may(e.pubkey, 'manage-server'))", 'true'],
