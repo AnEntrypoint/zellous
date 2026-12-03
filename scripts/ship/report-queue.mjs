@@ -12,6 +12,8 @@ if (process.argv.includes('--red')) {
   process.exit(all ? 0 : 1);
 }
 
+const { dtag } = await import('../../../wireweave/src/dtag.js');
+const QUEUE = 'Report queue \\(\\d+\\)';
 const { generateSecretKey, getPublicKey, finalizeEvent } = createRequire(new URL('../../../wireweave/package.json', import.meta.url))('nostr-tools');
 const bridge = generateSecretKey();
 const stranger = generateSecretKey();
@@ -42,6 +44,7 @@ try {
   const pills = await say('cheap pills here');
   const nitro = await say('free nitro for all');
   const joke = await say('a harmless joke');
+  const gold = await say('buy gold now');
 
   at = 'member report';
   await row(reporter, 'cheap pills here').waitFor({ timeout: 20000 });
@@ -59,21 +62,21 @@ try {
   await owner.locator('#bridgeKeysList [data-pubkey]').waitFor({ timeout: 15000 });
   await owner.locator('#bridgeKeysModal button', { hasText: 'Close' }).click();
   const flag = (key, target, reason) => finalizeEvent({ kind: 1984, created_at: Math.floor(Date.now() / 1000), tags: [['p', ids.pubkey], ['e', target, reason], ['s', ids.server]], content: '' }, key);
-  for (const url of rig.urls) { await rig.publish(url, flag(bridge, nitro, 'malware')); await rig.publish(url, flag(stranger, joke, 'other')); }
+  for (const url of rig.urls) { await rig.publish(url, flag(bridge, nitro, 'malware')); await rig.publish(url, flag(stranger, joke, 'other')); await rig.publish(url, flag(bridge, gold, 'spam')); }
 
   at = 'queue';
   await serverMenu(author);
-  check('a member who is not staff is offered no report queue', (await menu(author, 'Report queue').count()) === 0 && (await menu(author, 'Invites').count() + await menu(author, 'Copy invite link').count()) > 0);
+  check('a member who is not staff is offered no report queue', (await menu(author, 'Report queue.*').count()) === 0 && (await menu(author, 'Invites').count() + await menu(author, 'Copy invite link').count()) > 0);
   await author.keyboard.press('Escape');
   await serverMenu(owner);
-  await menu(owner, 'Report queue').click();
-  await eventually(async () => (await items().count()) === 3 && /cheap pills here/.test(await text()) && /free nitro/.test(await text()));
+  await menu(owner, QUEUE).click();
+  await eventually(async () => (await items().count()) === 4 && /cheap pills here/.test(await text()) && /free nitro/.test(await text()));
   const spam = queue.locator('[data-target="' + pills + '"]');
   const flagged = queue.locator('[data-target="' + nitro + '"]');
   const other = queue.locator('[data-target="' + joke + '"]');
   const said = (locator) => locator.innerText().then((t) => t.replace(/\n/g, ' | ')).catch(() => '');
   check('a member report made by clicks reaches the queue with the message, reason and reporter', /Reported: a message by/.test(await said(spam)) && /cheap pills here/.test(await said(spam)) && /spam/.test(await said(spam)) && (await said(spam)).includes(NT.nip19.npubEncode(reporterKey).slice(0, 12)), await said(spam));
-  check('bridge-flag only a key with the Bridge role is shown as a flag, and flags come first', /^Flagged by the bridge/.test(await said(flagged)) && /^Reported/.test(await said(other)) && (await items().first().getAttribute('data-target')) === nitro, (await text()).slice(0, 400));
+  check('bridge-flag only a key with the Bridge role is shown as a flag, and flags come first', /^Flagged by the bridge/.test(await said(flagged)) && /^Reported/.test(await said(other)) && [nitro, gold].includes(await items().first().getAttribute('data-target')), (await text()).slice(0, 400));
 
   at = 'resolve';
   await author.evaluate(async ([server, target]) => { const ww = window.__zellous.wireweave; ww.pool.publish(await ww.auth.sign(window.__zellous.reports.resolutionFor({ serverId: server, target, action: 'dismissed', upTo: Math.floor(Date.now() / 1000), now: Date.now() }))); }, [ids.server, pills]);
@@ -85,6 +88,41 @@ try {
   await flagged.getByRole('button', { name: 'Delete message' }).click();
   check('the owner deletes a flagged message from the queue', await eventually(async () => (await flagged.count()) === 0 && (await row(author, 'free nitro for all').count()) === 0 && (await row(owner, 'free nitro for all').count()) === 0, 20000), await text());
 
+  at = 'warden';
+  await owner.locator('#reportQueueModal button', { hasText: 'Close' }).click();
+  const warden = await rig.joinServer(ids.server);
+  const wardenKey = (await rig.channelOf(warden)).pubkey;
+  const elsewhere = await owner.evaluate((general) => window.state.channels.find((c) => c.id !== general).id, ids.channel);
+  const grant = (d, body) => owner.evaluate(async ([server, d, body]) => { const ww = window.__zellous.wireweave; ww.pool.publish(await ww.auth.sign({ kind: 30078, created_at: Math.floor(Date.now() / 1000), tags: [['d', d], ['s', server]], content: JSON.stringify(body) })); }, [ids.server, d, body]);
+  const badge = (page) => page.locator('[data-reports]').getAttribute('data-reports', { timeout: 500 }).catch(() => '');
+  const wardenMenu = async () => { await serverMenu(warden); const labels = await menu(warden, 'Report queue.*').allInnerTexts(); await warden.keyboard.press('Escape'); return labels.join(' ').trim(); };
+  check('a member with no role is offered no report queue and no count', (await wardenMenu()) === '' && (await badge(warden)) === '', await wardenMenu());
+  await grant(dtag('role', ids.server) + ':warden', { name: 'Warden', position: 500, allow: ['timeout'] });
+  await grant(dtag('member', ids.server) + ':' + wardenKey, { roles: ['warden'] });
+  await grant(dtag('override', ids.server) + ':' + elsewhere + ':warden', { allow: ['manage-messages'] });
+  const offered = await eventually(async () => (await wardenMenu()) !== '');
+  await wait(4000);
+  check('queue-scope a moderator of another channel is shown none of these reports', offered && (await wardenMenu()) === 'Report queue (0)' && (await badge(warden)) === '', (await wardenMenu()) + ' badge ' + (await badge(warden)));
+  await grant(dtag('override', ids.server) + ':' + ids.channel + ':warden', { allow: ['manage-messages'] });
+  check('queue-badge a channel moderator sees how many reports are waiting', await eventually(async () => (await badge(warden)) === '2') && (await badge(author)) === '', 'warden ' + (await badge(warden)));
+  await warden.getByRole('button', { name: 'Open report queue' }).click({ timeout: 8000 });
+  const theirs = warden.locator('#reportQueueList [data-target]');
+  await eventually(async () => (await theirs.count()) === 2);
+  const goldItem = warden.locator('#reportQueueList [data-target="' + gold + '"]');
+  const spamItem = warden.locator('#reportQueueList [data-target="' + pills + '"]');
+  await goldItem.getByRole('button', { name: 'Delete message' }).click({ timeout: 8000 });
+  check('queue-delete a channel moderator deletes a reported message and it is gone for others', await eventually(async () => (await goldItem.count()) === 0 && (await row(author, 'buy gold now').count()) === 0 && (await row(owner, 'buy gold now').count()) === 0, 20000), (await warden.locator('#reportQueueList').innerText()).replace(/\n/g, ' | ').slice(0, 300));
+  check('the waiting count follows', await eventually(async () => (await badge(warden)) === '1' && (await badge(owner)) === '1'), 'warden ' + (await badge(warden)) + ' owner ' + (await badge(owner)));
+  const authorKey = (await rig.channelOf(author)).pubkey;
+  await spamItem.getByRole('combobox', { name: 'Time out for' }).selectOption('60');
+  await spamItem.getByRole('button', { name: 'Time out author' }).click();
+  const timed = await eventually(() => owner.evaluate(([s, p]) => window.__zellous.wireweave.bans.isTimedOut(s, p), [ids.server, authorKey]));
+  await wait(3000);
+  await author.locator('.ds-g3-comp textarea').fill('let me speak').catch(() => {});
+  await author.keyboard.press('Enter');
+  await wait(5000);
+  check('queue-timeout the moderator times out the author from the queue and their next message does not arrive', timed && (await row(owner, 'let me speak').count()) === 0 && (await row(warden, 'let me speak').count()) === 0, 'timed ' + timed);
+
   at = 'reload';
   await owner.reload();
   await owner.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
@@ -92,7 +130,7 @@ try {
   await owner.waitForFunction((s) => window.state.currentServerId === s, ids.server, { timeout: 20000 });
   await wait(3000);
   await serverMenu(owner);
-  await menu(owner, 'Report queue').click();
+  await menu(owner, QUEUE).click();
   await wait(4000);
   check('after a reload only the unresolved report is waiting', (await items().count()) === 1 && (await spam.count()) === 1, await text());
   check('no page errors', rig.errors.length === 0, rig.errors.slice(0, 3).join(' | '));
