@@ -1,7 +1,7 @@
 import { reportFailure } from '../failure.js';
 
 const NAMES = 5;
-const WORDS = { ban: 'Bans', unban: 'Unbans', timeout: 'Timeouts', mute: 'Channel mutes', vmod: 'Server mutes and deafens', modnick: 'Nicknames' };
+const WORDS = { ban: 'Bans', unban: 'Unbans', timeout: 'Timeouts', mute: 'Channel mutes', vmod: 'Server mutes and deafens', modnick: 'Nicknames', admit: 'People they let in' };
 
 const el = (tag, props = {}, ...children) => {
   const node = Object.assign(document.createElement(tag), props);

@@ -96,7 +96,7 @@ const run = async (dir, only = null) => {
     const s = state([...base(), member('owner', 'bridge', ['bridge'], T - 500), member('admin', 'stranger', ['bridge'], T - 400),
       mod('bridge', 'ban', 'member', {}, T - 300), member('bridge', 'other', ['moderator'], T - 200), override('owner', 'general', pk('bridge'), { allow: ['ban'] }, T - 100)]);
     check('pol-bridge the bridge key only publishes bridge state', P.mayPublishBridgeState(s, pk('bridge')) && !ask(s, 'bridge', 'ban').allow && !ask(s, 'bridge', 'ban', { channel: 'general' }).allow && !ask(s, 'bridge', 'send').allow && ask(s, 'member', 'send').allow && !ask(s, 'other', 'timeout').allow);
-    check('pol-bridge the role carries bridge state, voice, flag and bridged delete, and nothing else', P.BUILTIN_ROLES.bridge.allow.slice().sort().join() === 'bridge-channels,bridge-delete,bridge-flag,publish-bridge-state,voice-join,voice-speak' && ask(s, 'bridge', 'voice-join', { channel: 'general' }).allow && ask(s, 'bridge', 'voice-speak').allow && !ask(s, 'bridge', 'voice-video').allow);
+    check('pol-bridge the role carries bridge state, voice, flag and bridged delete, and nothing else', P.BUILTIN_ROLES.bridge.allow.slice().sort().join() === 'bridge-admit,bridge-channels,bridge-delete,bridge-flag,publish-bridge-state,voice-join,voice-speak' && ask(s, 'bridge', 'voice-join', { channel: 'general' }).allow && ask(s, 'bridge', 'voice-speak').allow && !ask(s, 'bridge', 'voice-video').allow);
     const q = state([...base(), member('owner', 'bridge', ['bridge'], T - 500), override('owner', 'stage', 'everyone', { deny: ['voice-speak'] }, T - 100)]);
     check('pol-bridge a channel deny binds the bridge voice key too', !ask(q, 'bridge', 'voice-speak', { channel: 'stage' }).allow && ask(q, 'bridge', 'voice-join', { channel: 'stage' }).allow);
     check('pol-bridge only the owner assigns it and strangers cannot publish bridge state', !P.mayPublishBridgeState(s, pk('stranger')) && !P.mayPublishBridgeState(s, pk('member')) && !P.mayPublishBridgeState(s, pk('admin')) && P.mayPublishBridgeState(s, pk('owner')));
@@ -174,6 +174,28 @@ const run = async (dir, only = null) => {
     check('keep a kept mute holds from when it began', kept.muted.get('general').get(pk('bridge')) === T - 60);
   }
   {
+    const code = '0123456789abcdef';
+    const rules = sign('owner', dtag('rules', server), { screening: { since: T - 500 } }, { at: T - 400 });
+    const admit = (who, target, body, at = T - 100) => sign(who, dtag('admit', server, pk(target)), body, { at });
+    const ticket = (who, target, extra = {}, at = T - 100) => admit(who, target, { invite: code, ...extra }, at);
+    const revoke = (who, maker, keep, at = T - 50) => sign(who, dtag('invite-revoke', server, pk(maker) + '.' + code), { revoked: true, keep: keep.map(pk) }, { at });
+    const on = (...events) => state([...base(), rules, ...events]);
+    const may = (s, who) => ask(s, who, 'send').allow;
+    const bare = on();
+    check('pol-admit a screened server lets in the owner and role holders, others may only look', may(bare, 'owner') && may(bare, 'mod') && ask(bare, 'member', 'send').reason === 'not-admitted' && ask(bare, 'member', 'voice-join').reason === 'not-admitted' && ask(bare, 'member', 'view').allow && may(state(base()), 'member'));
+    check('pol-admit refusal is dated from when screening began', P.deniedSince({ state: bare, subject: pk('member'), permission: 'send' }) === T - 500 && P.deniedSince({ state: bare, subject: pk('mod'), permission: 'send' }) === null);
+    check('pol-admit staff let a person in and take it back, a member can do neither', may(on(admit('mod', 'member', { admitted: true })), 'member') && !may(on(admit('other', 'member', { admitted: true })), 'member') && !may(on(admit('mod', 'member', { admitted: true }, T - 90), admit('admin', 'member', { admitted: false }, T - 80)), 'member') && may(on(admit('mod', 'member', { admitted: true }), admit('other', 'member', { admitted: false }, T - 80)), 'member'));
+    check('pol-admit an admitted maker\u2019s ticket lets in, a self-made or unadmitted one does not', may(on(admit('mod', 'member', {}), ticket('member', 'stranger')), 'stranger') && !may(on(ticket('member', 'stranger')), 'stranger') && !may(on(ticket('stranger', 'stranger')), 'stranger') && !may(on(invited('stranger', 'invite-use', pk('mod') + '.' + code)), 'stranger') && !may(on(ticket('member', 'stranger'), ticket('stranger', 'member')), 'stranger'));
+    check('pol-admit a ticket dated back past a revocation does not count unless the revoker kept it', !may(on(ticket('mod', 'stranger', {}, T - 300), revoke('mod', 'mod', [])), 'stranger') && may(on(ticket('mod', 'stranger', {}, T - 300), revoke('admin', 'mod', ['stranger'])), 'stranger') && may(on(ticket('mod', 'stranger'), revoke('other', 'mod', [])), 'stranger'));
+    check('pol-admit the maker\u2019s expiry and use limit hold', !may(on(ticket('mod', 'stranger', { expires: T - 200 })), 'stranger') && may(on(ticket('mod', 'stranger', { maxUses: 1 }, T - 90), ticket('mod', 'other', { maxUses: 1 }, T - 80)), 'stranger') && !may(on(ticket('mod', 'stranger', { maxUses: 1 }, T - 90), ticket('mod', 'other', { maxUses: 1 }, T - 80)), 'other'));
+    check('pol-admit a banned maker\u2019s tickets stop counting', !may(on(ticket('mod', 'stranger'), mod('admin', 'ban', 'mod', {}, T - 20)), 'stranger'));
+    const bridged = (...events) => on(member('owner', 'bridge', ['bridge'], T - 300), ...events);
+    check('pol-admit the bridge lets its own authors in and can take nobody out', may(bridged(admit('bridge', 'stranger', {})), 'stranger') && !may(on(admit('bridge', 'stranger', {})), 'stranger') && may(bridged(admit('mod', 'stranger', {}, T - 90), admit('bridge', 'stranger', { admitted: false }, T - 80)), 'stranger'));
+    const change = { pubkey: pk('owner'), tags: [['d', dtag('roles', server)]], content: JSON.stringify({ admins: [pk('admin'), pk('admin2')], mods: [], editors: [] }) };
+    const lapse = P.lapsing({ events: [...base(), rules, admit('mod', 'member', {})], server, change, now: NOW });
+    check('pol-admit demoting someone lists the people they let in', lapse.filter((i) => i.ns === 'admit').map((i) => i.pubkey).sort().join() === [pk('member'), pk('mod')].sort().join());
+  }
+  {
     const s = state([...base(), mod('admin', 'srvkick', 'member', { action: 'srvkick' }, T - 100)]);
     check('pol-kick a session older than a server kick is refused, a newer one is not', ask(s, 'member', 'send', { joinedAt: T - 200 }).reason === 'kicked' && ask(s, 'member', 'send', { joinedAt: T - 50 }).allow && ask(s, 'member', 'send').allow);
     check('pol-health the bridge imports the same health from the policy module', P.health({ lastGoodRead: NOW - 1000, now: NOW }) === 'full' && P.health({ lastGoodRead: NOW - 90000, now: NOW }) === 'reduced' && P.health({ lastGoodRead: NOW - 130000, now: NOW }) === 'closed' && P.health({ lastGoodRead: null, now: NOW }) === 'closed' && P.quorum(5) === 3);
@@ -187,6 +209,10 @@ const MUTANTS = [
   ['pol-bridgelist', 'src/bridge-channels.js', 'channelIds.has(bare(channel.id)) || voices.has(voiceName(channel))', 'false'],
   ['pol-kick', 'src/policy/decide.js', "(s.serverKickedAt.get(subject) || 0) >= joinedAt", 'false'],
   ['pol-invite', 'src/invites.js', "(e.pubkey === ref.author || may(e.pubkey, 'manage-server'))", 'true'],
+  ['pol-admit', 'src/policy/admission.js', "!admitted.has(t.author) || !holds(state, t.author, 'invite')", 'false'],
+  ['pol-admit', 'src/policy/admission.js', '(!revocations.length || kept.has(ticket.target))', 'true'],
+  ['pol-admit', 'src/policy/admission.js', "const staff = holds(state, author, 'admit') &&", 'const staff = true &&'],
+  ['pol-admit', 'src/policy/decide.js', "  if (screened(s, subject, permission)) return no('not-admitted');", ''],
   ['pol-order', 'src/policy/resolve.js', 'if (p > rank || (p === rank && candidate < author))', 'if (author === null)'],
   ['pol-escalate', 'src/policy/resolve.js', 'if (rankOf(was) >= rank || rankOf(wanted) >= rank) continue;', ''],
   ['pol-owner', 'src/policy/resolve.js', 'positionOf(state, author) <= positionOf(state, target)', 'false', 'if (!HEX64.test(target) || target === state.owner) continue;', 'if (!HEX64.test(target)) continue;'],
