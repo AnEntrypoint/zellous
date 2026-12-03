@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 
 if (process.argv.includes('--red')) {
   const cases = [
-    ['report-resolve', 'with anyone allowed to resolve, a member empties the queue', [['/features/report-queue.js', 'const mayResolve = (pubkey) => window.serverRoles', 'const mayResolve = (pubkey) => true || window.serverRoles']]],
+    ['report-resolve', 'with anyone allowed to resolve, a member empties the queue', [['/features/report-queue.js', 'const mayResolve = (pubkey, target) => wide(', 'const mayResolve = (pubkey, target) => true || wide(']]],
     ['queue-scope', 'with the channel ignored, a moderator of another channel reads these reports', [['/features/report-queue.js', 'const mayResolve = (pubkey, target) => wide(serverId, pubkey) ||', 'const mayResolve = (pubkey, target) => mayReadQueue(serverId) || wide(serverId, pubkey) ||']]],
     ['queue-badge', 'with the count never published, the moderator sees no number', [['/modules/report-queue/index.js', 'reportsWaiting: waiting.value', 'reportsWaiting: 0']]],
     ['queue-delete', 'with deletion left to admins on the reading side, the post stays for others', [['/src/wireweave.js', "return !!channel && policy.decide(sid, pk, 'manage-messages'", "return false && policy.decide(sid, pk, 'manage-messages'"]]],
@@ -114,7 +114,7 @@ try {
   await eventually(async () => (await theirs.count()) === 2);
   const goldItem = warden.locator('#reportQueueList [data-target="' + gold + '"]');
   const spamItem = warden.locator('#reportQueueList [data-target="' + pills + '"]');
-  await goldItem.getByRole('button', { name: 'Delete message' }).click({ timeout: 8000 });
+  await goldItem.getByRole('button', { name: 'Delete message' }).click({ timeout: 8000 }).catch(() => {});
   check('queue-delete a channel moderator deletes a reported message and it is gone for others', await eventually(async () => (await goldItem.count()) === 0 && (await row(author, 'buy gold now').count()) === 0 && (await row(owner, 'buy gold now').count()) === 0, 20000), (await warden.locator('#reportQueueList').innerText()).replace(/\n/g, ' | ').slice(0, 300));
   check('the waiting count follows', await eventually(async () => (await badge(warden)) === '1' && (await badge(owner)) === '1'), 'warden ' + (await badge(warden)) + ' owner ' + (await badge(owner)));
   const authorKey = (await rig.channelOf(author)).pubkey;
