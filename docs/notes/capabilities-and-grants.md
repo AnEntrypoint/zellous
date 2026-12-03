@@ -1,6 +1,6 @@
 # Capabilities and grants (P0 design note)
 
-Status: **approved for building (P2) in the review of 2026-12-03, with the pairing, kind 4400 and script integrity amendments. None of the red checks below exists yet.** Spec: `zellous-platform.md` architecture 2 to 4 and 7, stage P2. Answers sharesies `docs/notes/zellous-host-contract.md`. Permissions come from the [policy engine](policy-engine.md).
+Status: **approved for building (P2) in the review of 2026-12-03, with the pairing, kind 4400 and script integrity amendments. Grant resolution is built: wireweave `src/capabilities/` (`decide`, `needsPrompt`, `delegationState`, `filters`, `health`, `auditReaders`, vectors beside it), shared with the sharesies host. `decide` takes an already parsed delegation: the caller must have verified its chain. The Zellous UI half is not built.** Spec: `zellous-platform.md` architecture 2 to 4 and 7, stage P2. Answers sharesies `docs/notes/zellous-host-contract.md`. Permissions come from the [policy engine](policy-engine.md).
 
 ## Capability
 
@@ -52,11 +52,27 @@ Kind 30078, d tags in the `zellous-` namespace, and always the single letter tag
 - Input or full: the sharer only, to a named person only, never a role or the server, and the host prompts for that person before their first use.
 - Any server admin can revoke or kick any share in the server, including the server owner's. The owner can lift it.
 
+## Wire formats fixed by the host (normative, dispatcher 2026-12-03)
+
+| Thing | Form |
+| --- | --- |
+| Pairing code | bech32, prefix `zpair`: version byte 1, 16 byte nonce, 32 byte user key, expiry (u32 big endian, seconds), relay count (1 to 3), then length prefixed URLs |
+| MAC input | `JSON.stringify(["zellous-pair",1,host,dht,session,cap,label,scopes,port or null,user,expiry])`; `mac` is its HMAC-SHA256 under the nonce, hex |
+| Pair id | SHA-256 of the nonce, hex |
+| Fingerprint | the first six 11 bit groups of SHA-256 of the MAC input, as BIP-39 English words |
+| Pairing answer | kind 30078 by the session key, tags `d`, `r`, `p` (user), `expiration`; content `{v,host,dht,session,cap,label,scopes,port?,mac}`; no `s` tag. It also carries `sandbox` outside the MAC input |
+| Delegation content | the answer's `host,dht,session,cap,port` unchanged, plus `server,channel,scopes,admins,relays,label,pair,exp,revoked` |
+| WebRTC | the host session key is also the signalling key; the room is `roomForHost(host)` |
+| Frames | `CHALLENGE 9` host to guest `{nonce,session}`; `AUTH 5` guest to host `{delegation,answer}` within 5 s of connecting, so the guest delegation is signed before connecting; `WATCHERS 8`; `FORWARD 10` |
+| Audit content | kind 4400, `{"zellous":"audit","v":1,"to":{"<reader>":"<NIP-44 ciphertext>"}}`; plaintext `{zellous,v,type,at,...}`; readers include the built-in admin role (it holds view-audit) |
+
+Forwarding message encoding is the host's and is recorded in [web forwarding](web-forwarding.md).
+
 ## Resolving a grant
 
 1. Verify the chain: delegation signed by the sharer, `host` and `session` match, not expired or revoked, sharer holds `cap-host` now.
 2. Take the newest event **per (author, d)**. Two authors' events never replace each other.
-3. A grant event with `revoked:true`, or an admin revoke, is a **block** with its author's rank. It defeats every grant for that grantee whose author does not outrank it, whatever the timestamps, until its author or someone higher lifts it. A kicked guest is not let back by a newer grant from the person who was overruled.
+3. An admin revoke or kick (`zellous-revoke`) defeats every grant for that grantee, the server owner's included, whatever the timestamps, until an admin of equal or higher rank lifts it (so the owner can lift it). A grant with `revoked:true` from the sharer defeats every grant: a named admin never overrides the sharer's own revocation. A `revoked:true` grant from a named admin defeats grants whose author does not outrank that admin.
 4. The subject must pass `decide` now: not banned, timed out or (for input) muted in that channel.
 5. `until` is the earliest of grant, delegation and guest delegation expiry.
 

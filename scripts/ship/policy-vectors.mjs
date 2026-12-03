@@ -130,10 +130,16 @@ const run = async (dir, only = null) => {
     const kept = state([...events, mod('owner', 'mute', 'bridge', { action: 'mute', channelId: 'general', since: T - 60 }, T - 5, 'general')]);
     check('keep a kept mute holds from when it began', kept.muted.get('general').get(pk('bridge')) === T - 60);
   }
+  {
+    const s = state([...base(), mod('admin', 'srvkick', 'member', { action: 'srvkick' }, T - 100)]);
+    check('pol-kick a session older than a server kick is refused, a newer one is not', ask(s, 'member', 'send', { joinedAt: T - 200 }).reason === 'kicked' && ask(s, 'member', 'send', { joinedAt: T - 50 }).allow && ask(s, 'member', 'send').allow);
+    check('pol-health the bridge imports the same health from the policy module', P.health({ lastGoodRead: NOW - 1000, now: NOW }) === 'full' && P.health({ lastGoodRead: NOW - 90000, now: NOW }) === 'reduced' && P.health({ lastGoodRead: NOW - 130000, now: NOW }) === 'closed' && P.health({ lastGoodRead: null, now: NOW }) === 'closed' && P.quorum(5) === 3);
+  }
   return failures;
 };
 
 const MUTANTS = [
+  ['pol-kick', 'src/policy/decide.js', "(s.serverKickedAt.get(subject) || 0) >= joinedAt", 'false'],
   ['pol-invite', 'src/invites.js', "(e.pubkey === ref.author || may(e.pubkey, 'manage-server'))", 'true'],
   ['pol-order', 'src/policy/resolve.js', 'if (p > rank || (p === rank && candidate < author))', 'if (author === null)'],
   ['pol-escalate', 'src/policy/resolve.js', 'if (rankOf(was) >= rank || rankOf(wanted) >= rank) continue;', ''],

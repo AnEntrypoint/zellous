@@ -34,6 +34,10 @@ Frames AUTH 5, ROLE 6 and NOTICE 7 exist in sharesies 2.0.0. Zellous asks for on
 
 Kick or revoke: the terminal closes within 5 s with who did it. Ban, timeout, demotion: the same. Reduced health: "Moderation data is stale, you are read only". Closed: dropped, no automatic rejoin until a good read. Host gone: "Share ended"; nothing queued is sent on reconnect, input typed while disconnected is discarded.
 
+## Sandbox rule (dispatcher, 2026-12-03)
+
+The host reports `sandbox: {active, kind, witnessed, shell, dangerConfirmed}` in its pairing answer and in every `WATCHERS` frame. Zellous offers shell input grants only when the sandbox is active or the sharer typed the danger confirmation; the second shows a loud banner that input acts as the host user. Until a sandbox is witnessed on a real machine the UI says input is unsafe.
+
 ## Threat model
 
 Who: the sharer's host machine (trusted to enforce, may be careless); viewers; input holders, who **act as the sharer on the host** unless it is sandboxed; server admins; members without access; relays; a stranger who phishes a pairing string; the program on screen, which controls what viewers see.
@@ -51,7 +55,7 @@ Browser checks use a real PTY (sharesies from a pinned commit), the local relay,
 | T3 | A viewer types | host drops it; guest does not send | none | `term-viewer-input` with a modified guest: bytes reach the PTY |
 | T4 | Escape sequences write the clipboard, disguise links or answer queries | filter on both ends, widget features off | look-alike drawing | `term-escape` |
 | T5 | A viewer is invisible to the sharer | watcher list from the host; a connection with no entry cannot receive | a viewer screen sharing onward | `term-watchers` |
-| T6 | A nickname imitates a trusted person at the consent prompt | prompt shows npub, role and join date beside the name, at the host too | careless approval | `term-consent` |
+| T6 | A nickname imitates a trusted person at the consent prompt | prompt shows npub, role and nickname, at the host too (no join date: nothing signs one) | careless approval | `term-consent` |
 | T7 | Consent for one person used by another | prompt and grant bound to pubkey; handshake binds the connection | a shared identity key | `term-consent-bind` |
 | T8 | Repeated "ask to type" nags the sharer into yes | one pending request per person, 3 per share per hour, mute requests | persistence across accounts, bounded by who can view | `term-nag` |
 | T9 | Access survives kick, ban, timeout, demotion or admin end | engine and ranked blocks | up to 5 s of output | `term-revoke`: output keeps arriving after 5 s |

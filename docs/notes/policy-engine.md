@@ -63,7 +63,7 @@ These bind both halves. None is built beyond what the status line says.
 
 | Question | Decision |
 | --- | --- |
-| Shared code | The live pin carries wireweave `src/policy` and its vectors; the bridge imports `decide`, `filters` and `health` and never reimplements them (`health` is not built yet) |
+| Shared code | The live pin carries wireweave `src/policy` and its vectors; the bridge imports `decide`, `filters` and `health` from `wireweave/policy` (or `policy` on the main export) and never reimplements them; capability grant resolution is `wireweave/capabilities` |
 | Slowmode clock | The event's `created_at` (inside the 120 s future bound), never receipt time, so replay and backfill hide the same messages. Seconds per channel in `zellous-rules` |
 | Automod | No special executor: any online client holding the `automod` bit may run it. The action event's d tag is keyed by message id and rule, so repeats collapse (readers count one action per d across authors). The bridge runs no automod for Zellous traffic and honours flags and deletes; Discord's AutoMod stays authoritative on Discord |
 | Restricted channels | An owner-signed `restricted` marker on the channel list entry, as available as the list; `isPublic(state, channel)` is false when unknown. The bridge carries nothing marked or unknown |
@@ -75,6 +75,8 @@ These bind both halves. None is built beyond what the status line says.
 ## Policy relays
 
 The list in the server rules (3 to 8) must contain only relays with **no daily publish cap** that also accept these kinds and enough concurrent subscriptions. Default (decided 2026-12-03, from zellous-discord's relay probe; not yet read from server rules): relay.primal.net, nostr.sathoarder.com, relay.nostrcheck.me and relay.nostr.net; not purplerelay.com (daily cap) and not snort (unreachable from this host). A short probe cannot rule out an unadvertised daily cap. What its records show (its `docs/RUNBOOK.md` section 7, 2026-12-03): purplerelay.com caps at 2000 events a day and is excluded; relay.nostrcheck.me advertises no daily cap and 50 subscriptions; relay.primal.net allows 21 and nostr.sathoarder.com 22 subscriptions while the live client already holds about 30 (its ledger 290). Policy filters take one subscription per server and the pool schedules it first (witness `scripts/ship/subs-cap.mjs`, a relay capped at 21; the client still holds about 29 in a voice room, so background requests wait on a capped relay and are served by the others).
+
+A server kick is momentary: `decide` refuses it only for a session the caller dates with `joinedAt` (a guest delegation, a host session) at or before the kick.
 
 ## Resolution (order independent)
 

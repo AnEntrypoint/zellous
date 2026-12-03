@@ -27,6 +27,10 @@ Zellous page --iframe--> share origin: bootstrap + service worker --iframe--> fo
 - Version one is HTTP only. WebSocket needs a page-side replacement and doubles the parser surface; add it after HTTP is witnessed. (The host may build its opt-in flag; Zellous will refuse `socket-*` until then.)
 - Public internet URLs are not part of this.
 
+## Host decisions folded in (dispatcher, 2026-12-03)
+
+`frame-ancestors` on forwarded responses is `'self'` and the Zellous origin. The host caps in-flight request body memory per share at 32 MiB, streaming with backpressure. The forwarding message encoding the host built is normative; Zellous matches it. A host publishes its own difference list in sharesies `docs/notes/`.
+
 ## Flows
 
 Sharer: channel menu "Share a local web page", browser-started pairing as in the capabilities note, port and label shown, a confirm naming what a grant gives ("what the app gives someone on your computer"), grant read to people or a role, full to people. Guest: share card, then an interstitial on every first open naming the sharer (from the signature), label, expiry, "this is not Zellous, never type a password or key here", report button. While open: sharer name, close and report stay outside the frame.
