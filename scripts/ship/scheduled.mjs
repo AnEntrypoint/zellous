@@ -24,6 +24,9 @@ for (const theme of ['Dark', 'Light']) for (const vp of ['desktop', 'phone']) fo
 add('policy-red', 'policy-vectors', ['--red']);
 add('demoted', 'demoted');
 add('subs-cap', 'subs-cap');
+add('subs-cap-notice', 'subs-cap', [], { CAP_MODE: 'notice' });
+add('relay-limits', 'relay-limits');
+add('relay-limits-red', 'relay-limits', ['--red']);
 add('voice-perms', 'voice-perms');
 add('chat-perms', 'chat-perms');
 add('invites', 'invites');
