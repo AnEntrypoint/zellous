@@ -1,6 +1,8 @@
 import { reportFailure } from '../failure.js';
 import { copyInvite, inviteUrl, showInvites } from './invites.js';
 import { showBridgeKeys } from './bridge-keys.js';
+import { trait } from '../modules/registry.js';
+import { canShareTerminal, showShareTerminal } from './terminal-share.js';
 import { MUTE_SPANS, mutedUntil, mutedLabel, setChannelMutes, channelMuteLabel } from './server-mute.js';
 import { channelLink } from './message-link.js';
 import { NOTIFY_LEVELS, scopeLevel, setScopeLevels, serverScope, categoryScope, channelScope } from './notify-levels.js';
@@ -75,6 +77,7 @@ export function showChannelMenu(channelId, x, y) {
     { separator: true },
     serverId && { label: 'Copy link', onSelect: copy(channelLink({ serverId, channelId }), 'Link copied') },
     serverId && { label: 'Create invite', onSelect: () => copyInvite(serverId) },
+    serverId && serverId !== PUBLIC_SERVER_ID && !channel.bridged && trait(channel.type, 'history') && canShareTerminal(serverId, channel.id) && { label: 'Share a terminal', onSelect: () => showShareTerminal(serverId, channel.id, channel.name) },
     channel.bridged ? { note: 'Published by the bridge. Change it where the bridge mirrors it from.' } : { label: 'Channel settings', onSelect: () => manager.showSettingsModal(channelId) },
     canChange && { label: 'Rename', onSelect: () => manager.showRenameModal(channelId, channel.name) },
     canChange && { separator: true },

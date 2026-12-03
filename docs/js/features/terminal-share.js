@@ -1,0 +1,149 @@
+import { reportFailure } from '../failure.js';
+
+const WORDS_URL = new URL('../../vendor/bip39-english-2.4.0.mjs', import.meta.url).href;
+const RUN = 'npx github:AnEntrypoint/sharesies';
+const HOURS = [1, 8, 24];
+const MARGIN_S = 30;
+
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter(Boolean));
+  return node;
+};
+const hint = (text, id = '') => el('div', { className: 'modal-hint', textContent: text, ...(id ? { id } : {}) });
+const button = (text, secondary = false, id = '') => el('button', { type: 'button', className: 'modal-btn' + (secondary ? ' secondary' : ''), textContent: text, ...(id ? { id } : {}) });
+const wireweave = () => window.__zellous.wireweave;
+const shortKey = (pubkey) => window.NostrTools.nip19.npubEncode(pubkey).slice(0, 16);
+const nameOf = (pubkey) => (window.chat && window.chat.resolveProfile ? window.chat.resolveProfile(pubkey) + ' (' + shortKey(pubkey) + ')' : shortKey(pubkey));
+
+export const canShareTerminal = (serverId, channelId) => {
+  const ww = wireweave();
+  return !!ww && !!ww.auth.pubkey && ww.roles.policy.decide(serverId, ww.auth.pubkey, 'cap-host:terminal', { channel: channelId }).allow;
+};
+
+const adminsOf = (serverId) => [...wireweave().roles.policy.state(serverId).members].filter(([pubkey, roles]) => roles.includes('admin') && pubkey !== wireweave().auth.pubkey).map(([pubkey]) => pubkey);
+
+const inputRule = (offer, sandbox) => {
+  if (!offer.scopes.includes('input')) return { offered: false, note: 'The program offered viewing only.' };
+  if (!sandbox) return { offered: false, note: 'The program did not report how it is contained, so typing is not offered.' };
+  if (sandbox.active) return { offered: true, note: sandbox.witnessed ? 'The program runs in a sandbox (' + sandbox.kind + ').' : 'The program reports a sandbox (' + sandbox.kind + ') that has not been checked on a real machine: treat typing as unsafe.' };
+  if (!sandbox.shell) return { offered: true, note: 'The program is not sandboxed: typing is unsafe, it runs as your user.' };
+  if (sandbox.dangerConfirmed) return { offered: true, danger: true, note: 'Danger: this shell is not sandboxed. Anyone you let type acts as you on that machine.' };
+  return { offered: false, note: 'This shell is not sandboxed and you did not confirm the danger at the terminal, so typing is not offered.' };
+};
+
+export function showShareTerminal(serverId, channelId, channelName) {
+  document.getElementById('shareTerminalModal')?.remove();
+  const ww = wireweave();
+  const caps = window.__zellous.capabilities;
+  const body = el('div', { className: 'modal-field' });
+  const status = hint('Preparing a pairing code...', 'pairStatus');
+  status.setAttribute('role', 'status');
+  const actions = el('div', { className: 'modal-actions' });
+  const modal = el('div', { id: 'shareTerminalModal', className: 'modal-overlay open' },
+    el('div', { className: 'modal-box modal-box-520' },
+      el('div', { className: 'modal-title', textContent: 'Share a terminal in #' + channelName }),
+      body, status, actions));
+  document.body.appendChild(modal);
+  window.ui.dialog.attach(modal);
+
+  let listening = '';
+  let timer = null;
+  const stop = () => {
+    if (listening) ww.pool.unsubscribe(listening);
+    listening = '';
+    clearInterval(timer);
+  };
+  const close = () => { stop(); modal.remove(); };
+  const closer = (text = 'Cancel') => { const b = button(text, true, 'pairClose'); b.addEventListener('click', close); return b; };
+  modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+  const fail = (what, e) => { reportFailure(what, e); status.textContent = what + ': ' + (e && e.message || 'unknown error'); };
+
+  const publish = async (template) => {
+    const signed = await ww.auth.sign(template);
+    ww.pool.publish(signed);
+    return signed;
+  };
+
+  const shared = (template) => {
+    body.replaceChildren(hint('The share is signed. Your terminal says it was accepted. Closing this window leaves it running.'));
+    status.textContent = 'Shared.';
+    const end = button('End share', false, 'pairEnd');
+    end.addEventListener('click', async () => {
+      end.disabled = true;
+      try {
+        await publish({ ...template, created_at: Math.max(Math.floor(Date.now() / 1000), template.created_at + 1), content: JSON.stringify({ ...JSON.parse(template.content), revoked: true }) });
+        status.textContent = 'The share has ended.';
+        body.replaceChildren();
+        actions.replaceChildren(closer('Close'));
+      } catch (e) { end.disabled = false; fail('Could not end the share', e); }
+    });
+    actions.replaceChildren(closer('Close'), end);
+  };
+
+  const confirm = (pairing, answer) => {
+    const { offer, sandbox, fingerprint } = answer;
+    const rule = inputRule(offer, sandbox);
+    const admins = adminsOf(serverId);
+    const typing = el('input', { type: 'checkbox', id: 'pairTyping', disabled: !rule.offered });
+    const hours = el('select', { className: 'modal-input', id: 'pairHours', ariaLabel: 'How long the share may last' }, ...HOURS.map((h) => el('option', { value: String(h), textContent: h === 1 ? '1 hour' : h + ' hours' })));
+    body.replaceChildren(
+      hint('A program answered your code. Continue only if your terminal shows the same six words.'),
+      el('div', { className: 'modal-title', id: 'pairWords', textContent: fingerprint.join(' ') }),
+      hint('Program: ' + (offer.label.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').slice(0, 80) || 'unnamed') + (offer.port ? ' (port ' + offer.port + ')' : ''), 'pairProgram'),
+      el('div', { className: rule.danger ? 'modal-error' : 'modal-hint', id: 'pairSandbox', textContent: rule.note }),
+      el('label', { className: 'modal-hint' }, typing, ' Allow typing (each person also needs your yes at the terminal)'),
+      el('div', { className: 'modal-field' }, el('label', { className: 'modal-label', textContent: 'Lasts at most' }), hours),
+      hint(admins.length ? 'Server admins who may give people viewing access: ' + admins.map(nameOf).join(', ') : 'Only you can give people access: the server has no other admin.', 'pairAdmins'),
+      hint('Anyone reading the relays can see that this share exists and who was given access. They cannot see the screen. Someone who joins sees what is already on it.'));
+    status.textContent = 'Check the words, then share.';
+    const share = button('The words match: share', false, 'pairConfirm');
+    share.addEventListener('click', async () => {
+      share.disabled = true;
+      try {
+        const now = Date.now();
+        const scopes = offer.scopes.filter((s) => s === offer.scopes[0] || (typing.checked && rule.offered));
+        const template = caps.delegationFor({ answer, pairing, server: serverId, channel: channelId, scopes, admins, relays: ww.pool.urls, exp: Math.floor(now / 1000) + Number(hours.value) * 3600 - MARGIN_S, now });
+        if (!canShareTerminal(serverId, channelId)) throw new Error('You may no longer share a terminal here');
+        await publish(template);
+        stop();
+        shared(template);
+      } catch (e) { share.disabled = false; fail('Could not share', e); }
+    });
+    actions.replaceChildren(closer(), share);
+  };
+
+  const begin = async () => {
+    const { wordlist } = await import(WORDS_URL);
+    const pairing = await caps.createPairing({ user: ww.auth.pubkey, relays: ww.pool.urls, now: Date.now(), encodeBytes: window.NostrTools.nip19.encodeBytes });
+    if (!modal.isConnected) return;
+    const command = el('input', { className: 'modal-input modal-input-code', id: 'pairCommand', readOnly: true, ariaLabel: 'Command to run on the machine you share', value: RUN + ' --pair ' + pairing.code + ' bash' });
+    const copy = button('Copy command', false, 'pairCopy');
+    copy.addEventListener('click', () => navigator.clipboard.writeText(command.value).then(() => { copy.textContent = 'Copied'; }, (e) => fail('Could not copy', e)));
+    body.replaceChildren(hint('Run this yourself on the machine you want to share. Replace bash with the program to share. Never run a pairing command that someone sent you.'), command, copy);
+    status.textContent = 'Waiting for your terminal. The code works for 5 minutes.';
+    actions.replaceChildren(closer());
+    const answers = new Map();
+    let settling = null;
+    let settled = false;
+    const burn = (text) => { stop(); clearTimeout(settling); body.replaceChildren(); status.textContent = text; actions.replaceChildren(closer('Close')); };
+    listening = 'zpair-' + pairing.id.slice(0, 24);
+    ww.pool.subscribe(listening, caps.pairFilters(pairing), async (event) => {
+      try {
+        const { answer } = await caps.readPairAnswer(event, pairing, { now: Date.now(), verify: window.NostrTools.verifyEvent, words: wordlist });
+        if (!answer || !listening) return;
+        answers.set(answer.offer.host, answer);
+        if (answers.size > 1) { burn('Someone else has your pairing code: two different programs answered. Close this and start again.'); return; }
+        if (settling) return;
+        status.textContent = 'A program answered. Checking that it is the only one...';
+        settling = setTimeout(() => { if (!listening || !modal.isConnected) return; settled = true; confirm(pairing, [...answers.values()][0]); }, caps.PAIR_SETTLE_MS);
+      } catch (e) { fail('Could not read an answer', e); }
+    });
+    timer = setInterval(() => {
+      if (!modal.isConnected) { stop(); return; }
+      if (Math.floor(Date.now() / 1000) >= pairing.expiry) burn(settled ? 'The pairing code has expired before you confirmed. Close this and start again.' : 'No terminal answered in 5 minutes. Close this and start again.');
+    }, 500);
+  };
+  actions.replaceChildren(closer());
+  begin().catch((e) => fail('Could not start pairing', e));
+}

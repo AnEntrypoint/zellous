@@ -1,6 +1,6 @@
 # Terminal sharing (P0 design note)
 
-Status: **approved in the review of 2026-12-03; P3 may start now that the browser-started pairing is in this note. No code exists on the Zellous side, and none of the red checks below exists yet.** Spec: `zellous-platform.md` architecture 3 to 5, stage P3. The host side threat model is sharesies `docs/notes/host-security.md` (A1 to A17, built and red checked there). This note is the Zellous (guest and granting) side. Events, handshake, timing and relay failure: [capabilities and grants](capabilities-and-grants.md).
+Status: **approved in the review of 2026-12-03. Built on the Zellous side: flow 1 (browser pairing, signed delegation, End share) in `docs/js/features/terminal-share.js` over wireweave `capabilities/pairing.js`, witness `scripts/ship/term-pair.mjs` (`term-pair-stranger`). Not built: grants, the share card and viewer (today's viewer is still the one below), ask to type, the watcher bar and every other `term-*` check.** Spec: `zellous-platform.md` architecture 3 to 5, stage P3. The host side threat model is sharesies `docs/notes/host-security.md` (A1 to A17, built and red checked there). This note is the Zellous (guest and granting) side. Events, handshake, timing and relay failure: [capabilities and grants](capabilities-and-grants.md).
 
 ## Today's viewer (must be replaced, not extended)
 

@@ -1,6 +1,6 @@
 # Capabilities and grants (P0 design note)
 
-Status: **approved for building (P2) in the review of 2026-12-03, with the pairing, kind 4400 and script integrity amendments. Grant resolution is built: wireweave `src/capabilities/` (`decide`, `needsPrompt`, `delegationState`, `filters`, `health`, `auditReaders`, vectors beside it), shared with the sharesies host. `decide` takes an already parsed delegation: the caller must have verified its chain. The Zellous UI half is not built.** Spec: `zellous-platform.md` architecture 2 to 4 and 7, stage P2. Answers sharesies `docs/notes/zellous-host-contract.md`. Permissions come from the [policy engine](policy-engine.md).
+Status: **approved for building (P2) in the review of 2026-12-03, with the pairing, kind 4400 and script integrity amendments. Grant resolution is built: wireweave `src/capabilities/` (`decide`, `needsPrompt`, `delegationState`, `filters`, `health`, `auditReaders`, vectors beside it), shared with the sharesies host. `decide` takes an already parsed delegation: the caller must have verified its chain. Of the Zellous UI half, browser pairing is built (`capabilities/pairing.js`, witness `term-pair.mjs`); granting, joining and the live view are not.** Spec: `zellous-platform.md` architecture 2 to 4 and 7, stage P2. Answers sharesies `docs/notes/zellous-host-contract.md`. Permissions come from the [policy engine](policy-engine.md).
 
 ## Capability
 
