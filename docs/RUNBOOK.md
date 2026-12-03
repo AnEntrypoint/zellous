@@ -104,6 +104,15 @@ Deploy runs on every push to `main` (`.github/workflows/gh-pages.yml`). It is th
 
 Dated audit narratives, fixed-bug notes and the learning-audit log are in `docs/notes/agents-history.md`.
 
+## The daily opt-in witness run
+
+The user crontab (`/config/crontab`, block `zellous-opt-in-witnesses`) starts `node scripts/ship/scheduled.mjs` daily at 02:00 UTC and appends to `/config/logs/zellous-scheduled.log`. It witnesses the shared checkouts as they are at that moment; the first line of `.ship/scheduled/result.txt` names the heads.
+- A red run writes `../hyperagent/specs/zellous-RED-opt-in-witnesses.md` (`ALERT_FILE`), which shows as a spec line in the hyperagent cycle output; a later full green run removes it. A filtered run never removes it.
+- Rerun some jobs by name prefix: `node scripts/ship/scheduled.mjs voice-rejoin account-`.
+- A second run while one is going prints `SCHEDULED_SKIPPED`. Scratch goes under `/config/tmp/zl-scheduled` and each job's directory is removed when it ends.
+- The account jobs need Node 22 (`NODE22_BIN`) and the relay packages built for it (`RELAY_IMPL_DIR`, default `/config/.cache/zellous-relay-impl-node22`); see the next section.
+- Not scheduled: `parity.mjs` (no game-3 copy), `thread-catchup.mjs` (needs a speech corpus), everything that talks to public relays or a live room, and the measurement labs.
+
 ## Running the opt-in witnesses that need another Node or a sibling checkout
 
 - `account-relays.mjs` aborts on Node 24 (better-sqlite3 11.10.0 asserts in its Statement destructor at teardown, ledger 289). Use Node 22 in user space: `unset NPM_CONFIG_PREFIX; . $NVM_DIR/nvm.sh; nvm install 22` (remove with `nvm uninstall 22`), build the relay packages for it in a separate directory (`mkdir relay-impl; cp package.json package-lock.json relay-impl; cd relay-impl; PATH=<node22 bin>:$PATH npm ci --omit=optional`) and run `PATH=<node22 bin>:$PATH RELAY_IMPL_DIR=<relay-impl> CHROME_EXE=... node scripts/ship/account-relays.mjs`; it prints `ACCOUNT_RELAYS_OK`. The repo's own `node_modules` stays built for Node 24.
