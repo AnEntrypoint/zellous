@@ -76,10 +76,10 @@ serverManager.showJoinPreview = function(serverId, onConfirm, afterClose, invite
   var code = srv ? '' : invite || '';
   var confirm = modal.querySelector('#joinPreviewConfirm');
   var allowed = async function() {
-    if (!code) return true;
+    if (srv) return true;
     confirm.disabled = true;
     var refusal;
-    try { refusal = await invites.refusal(serverId, code); } catch (e) { console.warn('[join preview] the invite could not be checked', e.message); refusal = 'This invite could not be checked: ' + e.message; }
+    try { refusal = await invites.refusal(serverId, code); } catch (e) { console.warn('[join preview] the invite could not be checked', e.message); refusal = code ? 'This invite could not be checked: ' + e.message : ''; }
     var line = modal.querySelector('#joinPreviewRefusal');
     line.textContent = refusal;
     line.hidden = !refusal;

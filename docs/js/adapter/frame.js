@@ -4,6 +4,11 @@ import { dmSnapshot } from './dm.js';
 
 const LOCK_ANNOUNCEMENT = { permission: true, reason: 'Only admins can post here', toast: 'Only admins can post in announcement channels' };
 const LOCK_LOADING = { reason: 'Loading channels', toast: 'Channels are still loading, try again in a moment' };
+const LOCK_ADMISSION = { reason: 'Waiting to be let in', toast: 'This server only lets invited people take part. The person who invited you, or its staff, lets you in when they are online.' };
+const waitingToBeAdmitted = (sid) => {
+  const ww = window.__zellous && window.__zellous.wireweave;
+  return !!ww && !!sid && !!ww.auth.pubkey && !(window.state && window.state.homeMode) && ww.roles.policy.decide(sid, ww.auth.pubkey, 'send').reason === 'not-admitted';
+};
 export const LOCK_DM = { reason: 'Pick or start a conversation', toast: 'Start a conversation with New message in the direct messages list.' };
 
 export function composerLock(v) {
@@ -11,6 +16,7 @@ export function composerLock(v) {
   const curr = v('currentChannel', null);
   const sid = v('currentServerId', null);
   if (!(window.state && window.state.homeMode) && window.chat && window.chat.hasChannel && !window.chat.hasChannel()) return LOCK_LOADING;
+  if (waitingToBeAdmitted(sid)) return LOCK_ADMISSION;
   if (curr && composerAdminOnly(curr.type) && !(window.serverRoles && sid && window.serverRoles.isAdmin(sid))) return LOCK_ANNOUNCEMENT;
   return null;
 }

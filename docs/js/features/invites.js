@@ -35,8 +35,12 @@ export const copyInvite = async (serverId) => {
 };
 
 export const inviteRefusal = async (serverId, param) => {
-  const verdict = await api().check(serverId, param);
-  return verdict.ok ? '' : REFUSALS[verdict.reason] || 'This invite does not work';
+  if (param) {
+    const verdict = await api().check(serverId, param);
+    return verdict.ok ? '' : REFUSALS[verdict.reason] || 'This invite does not work';
+  }
+  const gate = await api().screening(serverId);
+  return gate.required && !gate.admitted ? 'This server is invite only. Ask for an invite link, or ask its staff to let you in.' : '';
 };
 
 export const noteInviteUse = (serverId, param) => api().use(serverId, param).catch((e) => failed('Could not record the invite', e));

@@ -59,6 +59,7 @@ export function installChat(ww) {
     _updateChatMembers(list); if (window.ui) ui.render.all();
   });
   ww.bans.addEventListener('updated', () => { _updateChatMembers(state.chatMessages || []); if (window.ui) ui.render.all(); });
+  ww.roles.policy.addEventListener('updated', () => { if (window.ui) ui.render.all(); });
   ww.account.addEventListener('nick', () => { _updateChatMembers(state.chatMessages || []); if (window.ui) ui.render.all(); });
   chat.addEventListener('typing', () => { state.typingVersion = (state.typingVersion || 0) + 1; });
   chat.addEventListener('profile', () => { state.profilesVersion = (state.profilesVersion || 0) + 1; _updateChatMembers(state.chatMessages || []); if (window.ui) ui.render.all(); });
@@ -83,6 +84,8 @@ export function installChat(ww) {
           ? 'Still signing in, try again in a moment'
         : e.detail?.reason === 'muted'
           ? 'You are muted in this channel'
+        : e.detail?.reason === 'not-admitted'
+          ? 'You have not been let in here yet'
         : e.detail?.reason === 'missing-permission'
           ? 'You do not have permission to send in this channel'
         : 'You cannot send messages in this server';
