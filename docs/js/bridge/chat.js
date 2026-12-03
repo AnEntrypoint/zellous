@@ -68,7 +68,7 @@ export function installChat(ww) {
   });
   chat.addEventListener('channel', (e) => {
     const next = (state.channels || []).find((c) => c.id === e.detail.channelId);
-    if (next && (!state.currentChannel || state.currentChannel.id !== next.id)) { state.currentChannel = next; state.currentChannelId = next.id; }
+    if (next && (!state.currentChannel || state.currentChannel.id !== next.id || state.currentChannelId !== next.id)) { state.currentChannel = next; state.currentChannelId = next.id; }
   });
   chat.addEventListener('send-blocked', (e) => {
     const msg = e.detail?.reason === 'announcement-admin-only'
