@@ -21,7 +21,7 @@ registerModule({
 
     const mayShare = (serverId, channelId) => (pubkey) => {
       const bans = ctx.ww.bans;
-      if (bans.isBanned(serverId, pubkey) || bans.isTimedOut(serverId, pubkey) || bans.isMuted(serverId, channelId, pubkey)) return false;
+      if (!bans.can(serverId, pubkey, 'page-share', channelId) || bans.isMuted(serverId, channelId, pubkey)) return false;
       return pubkey === ctx.ww.auth.pubkey || (ctx.state.voiceParticipants || []).some((p) => p.pubkey === pubkey);
     };
     const shared = (serverId, channelId) => share.current(serverId, channelId, mayShare(serverId, channelId));

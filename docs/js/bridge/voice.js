@@ -154,9 +154,9 @@ export function installVoice(ww) {
     voice.addEventListener('mic', (e) => { state.micMuted = !!e.detail.muted; });
     voice.addEventListener('playback', applyOutputSettings);
     const said = (text) => window.ui?.showToast?.(text, 5000, 'error');
-    voice.addEventListener('server-voice', (e) => { const { mute, deaf } = e.detail; said(mute && deaf ? 'A moderator muted and deafened you' : mute ? 'A moderator muted you' : deaf ? 'A moderator deafened you' : 'A moderator lifted your server mute and deafen. Unmute when you are ready.'); });
-    voice.addEventListener('server-mute-block', () => said('A moderator muted you, so your microphone stays off'));
-    voice.addEventListener('removed', (e) => said(e.detail.reason === 'kick' ? 'A moderator disconnected you from voice. You can join again.' : e.detail.reason === 'ban' ? 'You are banned from this server, so voice is closed' : 'You are timed out in this server, so voice is closed'));
+    voice.addEventListener('server-voice', (e) => { const { mute, deaf, permission } = e.detail; said(permission ? 'You do not have permission to speak in this channel, so your microphone stays off' : mute && deaf ? 'A moderator muted and deafened you' : mute ? 'A moderator muted you' : deaf ? 'A moderator deafened you' : 'A moderator lifted your server mute and deafen. Unmute when you are ready.'); });
+    voice.addEventListener('server-mute-block', () => said(voice.bans?.voiceMod?.(voice.serverId, ww.auth.pubkey)?.mute ? 'A moderator muted you, so your microphone stays off' : 'You do not have permission to speak in this channel'));
+    voice.addEventListener('removed', (e) => said(e.detail.reason === 'permission' ? 'You do not have permission to join this voice channel' : e.detail.reason === 'kick' ? 'A moderator disconnected you from voice. You can join again.' : e.detail.reason === 'ban' ? 'You are banned from this server, so voice is closed' : 'You are timed out in this server, so voice is closed'));
     voice.addEventListener('moved', (e) => { const name = e.detail.channel; const ch = (state.channels || []).find((c) => c.name === name && trait(c.type, 'voice')); if (!ch) return; window.ui?.showToast?.('A moderator moved you to ' + name, 4000, 'info'); window.ui.actions.switchChannel(ch); });
     let linkTimer = null;
     const stopLinks = () => { clearInterval(linkTimer); linkTimer = null; state.voiceLinks = null; };

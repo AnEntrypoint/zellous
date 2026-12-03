@@ -24,6 +24,7 @@ for (const theme of ['Dark', 'Light']) for (const vp of ['desktop', 'phone']) fo
 add('policy-red', 'policy-vectors', ['--red']);
 add('demoted', 'demoted');
 add('subs-cap', 'subs-cap');
+add('voice-perms', 'voice-perms');
 add('deletions', 'deletions');
 add('page-share', 'page-share');
 add('page-share-red', 'page-share', ['--red']);
