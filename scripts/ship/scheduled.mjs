@@ -40,7 +40,7 @@ add('term-guard', 'term-guard');
 add('term-guard-red-a', 'term-guard', ['--red=card,consent,bind'], {}, 900);
 add('term-guard-red-b', 'term-guard', ['--red=replay,chrome,flood,rejoin'], {}, 1100);
 add('report-queue', 'report-queue');
-add('report-queue-red', 'report-queue', ['--red']);
+add('report-queue-red', 'report-queue', ['--red'], {}, 1200);
 add('restricted', 'restricted');
 add('restricted-red', 'restricted', ['--red']);
 add('csp-red', 'csp-live', ['--red']);

@@ -36,7 +36,7 @@ try {
   };
   await settings();
   const warned = await owner.locator('#channelSettingsModal').innerText();
-  check('the setting says it is not secrecy', /not secrecy/.test(warned) && /readable on the relays/.test(warned));
+  check('the setting says it is not secrecy', /Restricted is not secrecy/.test(warned) && /reads your relays can still see/.test(warned) && /not built yet/.test(warned), warned.replace(/\n/g, ' ').slice(0, 400));
   await owner.locator('#csRestricted').check();
   await owner.locator('#csSave').click();
   await owner.locator('#channelSettingsModal').waitFor({ state: 'detached', timeout: 8000 });
