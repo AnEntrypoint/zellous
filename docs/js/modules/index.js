@@ -8,6 +8,7 @@ import './surfaces/index.js';
 import './events/index.js';
 import './split/index.js';
 import './pins/index.js';
+import './files/index.js';
 import './polls/index.js';
 import './selfroles/index.js';
 import './inbox/index.js';

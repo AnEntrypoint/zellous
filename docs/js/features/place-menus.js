@@ -8,6 +8,7 @@ import { mayReadAudit, showAudit } from './audit-view.js';
 import { mayAddBots, showBots } from './bots.js';
 import { isSealed, mayMakePrivate, showNewPrivate, showPrivateInfo } from './private-channels.js';
 import { showAutomod } from './automod-rules.js';
+import { holdsFiles, showFiles } from './files-panel.js';
 import { terminalMenuItems } from './terminal-entry.js';
 import { MUTE_SPANS, mutedUntil, mutedLabel, setChannelMutes, channelMuteLabel } from './server-mute.js';
 import { channelLink } from './message-link.js';
@@ -94,6 +95,7 @@ export function showChannelMenu(channelId, x, y) {
     serverId && { label: 'Copy link', onSelect: copy(channelLink({ serverId, channelId }), 'Link copied') },
     serverId && { label: 'Create invite', onSelect: () => copyInvite(serverId) },
     ...(serverId ? terminalMenuItems(serverId, channel) : []),
+    serverId && holdsFiles(channel) && { label: 'Files', onSelect: () => showFiles(serverId, channel) },
     serverId && channel.restricted && !isSealed(channel) && !channel.bridged && mayMakePrivate(serverId) && { label: 'Continue as a private channel', onSelect: () => showNewPrivate(serverId, channel) },
     serverId && isSealed(channel) && { label: 'About this private channel', onSelect: () => showPrivateInfo(serverId, channel) },
     channel.bridged ? { note: 'Published by the bridge. Change it where the bridge mirrors it from.' } : { label: 'Channel settings', onSelect: () => manager.showSettingsModal(channelId) },

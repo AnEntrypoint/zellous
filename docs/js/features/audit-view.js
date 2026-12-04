@@ -15,7 +15,7 @@ const el = (tag, props = {}, ...children) => {
   return node;
 };
 const short = (pubkey) => { const npub = window.NostrTools.nip19.npubEncode(pubkey); return npub.slice(0, 12) + '…' + npub.slice(-6); };
-const nameOf = (pubkey) => {
+export const nameOf = (pubkey) => {
   const name = String(window.chat.resolveProfile(pubkey) || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').slice(0, 40);
   return name ? name + ' (' + short(pubkey) + ')' : short(pubkey);
 };

@@ -106,3 +106,11 @@ html.ds-247420 .modal-swatch:focus-visible { outline: 2px solid var(--accent); o
 .mode-option strong { color: var(--fg); }
 html.ds-247420 body :is(.modal-error, .modal-hint, .modal-field, .modal-btn, .modal-input, #nostrConnectView, #nostrLoggedInView)[hidden] { display: none; }
 html.ds-247420 #authModal :is(#nostrConnectView, #nostrLoggedInView):not([hidden]) { display: flex; }
+
+.files-box { max-width: 560px; }
+.files-list { display: flex; flex-direction: column; gap: var(--space-4); max-height: 45vh; overflow-y: auto; }
+.files-row { display: flex; flex-direction: column; gap: 4px; border-bottom: 1px solid var(--rule); padding-bottom: var(--space-4); }
+.files-name { overflow-wrap: anywhere; color: var(--g3-strong); unicode-bidi: isolate; direction: ltr; text-align: left; }
+.files-actions, .files-rename { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.files-preview { max-width: 100%; max-height: 240px; object-fit: contain; align-self: flex-start; }
+.files-folder { overflow-wrap: anywhere; }
