@@ -66,13 +66,17 @@ const listed = async (id) => {
   return found();
 };
 
-export function showNewPrivate(serverId) {
+const staysPublic = (name) => 'What was already posted in #' + name + ' stays public on the relays, for good.';
+
+export function showNewPrivate(serverId, from = null) {
   const ww = wire();
-  const name = el('input', { type: 'text', id: 'privateName', className: 'modal-input', maxLength: 100, autocomplete: 'off' });
+  const name = el('input', { type: 'text', id: 'privateName', className: 'modal-input', maxLength: 100, autocomplete: 'off', value: from ? from.name : '' });
+  const hadAccess = (role) => (from ? !!serverState(serverId).overrides.get(from.id + ':' + role)?.allow.includes('view') : false) || role === 'admin';
   const roles = [...serverState(serverId).roles.values()].filter((r) => !['everyone', 'bridge'].includes(r.id) && !r.deleted).sort((a, b) => b.position - a.position);
-  const picks = roles.map((r) => ({ id: r.id, ...tick('privateRole-' + r.id, r.name || r.id, { checked: r.id === 'admin' }) }));
+  const picks = roles.map((r) => ({ id: r.id, ...tick('privateRole-' + r.id, r.name || r.id, { checked: hadAccess(r.id) }) }));
   const history = tick('privateHistory', 'New members can read the history. Once given, this cannot be taken back.');
-  const { actions, status, dismiss } = modal('privateNew', 'New private channel',
+  const { actions, status, dismiss } = modal('privateNew', from ? 'Continue #' + from.name + ' as a private channel' : 'New private channel',
+    from ? hint(staysPublic(from.name) + ' This makes a new channel for what comes next; the old one stays as it is.', 'privateFrom') : null,
     hint('Encrypted: only the owner and the roles you pick can read it. ' + LIMITS), field('Name', name),
     el('div', { className: 'modal-field' }, el('span', { className: 'modal-label', textContent: 'Roles that may read and post' }), ...picks.map((p) => p.node)),
     history.node, hint(SLOW_SIGNER));
@@ -87,6 +91,7 @@ export function showNewPrivate(serverId) {
       dismiss();
       if (made) window.ui.actions.switchChannel(made);
       else window.ui.showToast('The private channel was made. Open it from the channel list.', 5000, 'info');
+      if (from) window.ui.showToast('Made. ' + staysPublic(from.name), 6000, 'info');
     } catch (e) {
       reportFailure('Could not make the private channel', e);
       status.textContent = e.message || String(e);

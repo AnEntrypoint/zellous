@@ -94,6 +94,7 @@ export function showChannelMenu(channelId, x, y) {
     serverId && { label: 'Copy link', onSelect: copy(channelLink({ serverId, channelId }), 'Link copied') },
     serverId && { label: 'Create invite', onSelect: () => copyInvite(serverId) },
     ...(serverId ? terminalMenuItems(serverId, channel) : []),
+    serverId && channel.restricted && !isSealed(channel) && !channel.bridged && mayMakePrivate(serverId) && { label: 'Continue as a private channel', onSelect: () => showNewPrivate(serverId, channel) },
     serverId && isSealed(channel) && { label: 'About this private channel', onSelect: () => showPrivateInfo(serverId, channel) },
     channel.bridged ? { note: 'Published by the bridge. Change it where the bridge mirrors it from.' } : { label: 'Channel settings', onSelect: () => manager.showSettingsModal(channelId) },
     canChange && !isSealed(channel) && { label: 'Rename', onSelect: () => manager.showRenameModal(channelId, channel.name) },

@@ -10,6 +10,7 @@ if (process.argv.includes('--red')) {
     ['with drafts saved', ['/features/drafts.js', 'if (keep) unkept.delete(key); else unkept.add(key);', 'unkept.delete(key);'], 'priv-ui-store'],
     ['with the text kept in a reminder', ['/adapter/chat.js', "const withoutText = (item) => (sealedHere() ? { ...item, text: 'a message in a private channel', channelName: 'private channel' } : item);", 'const withoutText = (item) => item;'], 'priv-ui-store'],
     ['without opening the new channel', ['/features/private-channels.js', 'if (made) window.ui.actions.switchChannel(made);', 'if (!made) window.ui.actions.switchChannel(made);'], 'priv-ui-opens'],
+    ['without saying the old posts stay public', ['/features/private-channels.js', "from ? hint(staysPublic(from.name)", "false ? hint(staysPublic(from.name)"], 'priv-ui-convert'],
     ['without the lost-device text', ['/features/private-channels.js', '...LOST.map((line) => hint(line))', ''], 'priv-ui-lost'],
     ['with the text written to the console', ['/adapter/chat.js', 'const mentions = mentionsFor(key, text);', 'const mentions = mentionsFor(key, text); console.log(text);'], 'priv-ui-log'],
   ].map(([name, change, expect]) => redRun(process.argv[1], { name, env: { TERM_PAGE_MUTATIONS: JSON.stringify([change]) }, expect }));
@@ -149,6 +150,26 @@ try {
   await owner.waitForTimeout(300);
   const spoken = printed.flatMap((l) => found(l).map((s) => l.split(' ')[0] + ': ' + s));
   check('priv-ui-log no console line of the run holds the name, a message or a key', !spoken.length && printed.filter((l) => l.endsWith('witness listening')).length === 3, spoken.slice(0, 3).join(', ') || printed.length + ' lines read');
+  at = 'convert';
+  await menu(owner);
+  await choose(owner, 'Create channel');
+  await owner.locator('#ccName').fill('lounge');
+  await owner.locator('#ccSubmit').click();
+  const lounge = () => owner.locator('.ca-rail-channels a', { hasText: 'lounge' });
+  await lounge().first().waitFor({ timeout: 20000 });
+  await menu(owner, '.ca-rail-channels a:has-text("lounge")');
+  await choose(owner, 'Channel settings');
+  await owner.locator('#csRestricted').check();
+  await owner.locator('#csSave').click();
+  await owner.waitForTimeout(1500);
+  const offered = await menu(owner, '.ca-rail-channels a:has-text("lounge")');
+  await choose(owner, 'Continue as a private channel');
+  const before = flat(await owner.locator('#privateNew').innerText());
+  check('priv-ui-convert a restricted channel can be continued as a private one, saying first that the old posts stay public', offered.includes('Continue as a private channel') && /already posted in #lounge stays public on the relays, for good/.test(before) && (await owner.locator('#privateName').inputValue()) === 'lounge', before.slice(0, 140));
+  await owner.locator('#privateMake').click();
+  const after = await eventually(async () => /Made\. What was already posted in #lounge stays public/.test(flat(await owner.locator('body').innerText())), 20000);
+  const both = await owner.evaluate(() => window.state.channels.filter((c) => c.name === 'lounge').map((c) => c.type).sort().join(','));
+  check('priv-ui-converted the new channel is private and open, the old one stays, and it is said again', after && both === 'private,text' && (await owner.evaluate(() => window.state.currentChannel.type)) === 'private', both);
   check('priv-ui-errors no page error', !rig.errors.length, rig.errors.slice(0, 3).join(' | '));
 } catch (e) {
   check('priv-ui-run reached the end', false, 'at ' + at + ': ' + (e && e.message || e).split('\n')[0].slice(0, 1500));
