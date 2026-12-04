@@ -954,3 +954,4 @@ Done 2: "An unauthorised play and an unauthorised edit are refused on both sende
 468. slowmode.mjs green, all 11 checks, and red checks sender, receive and lift caught (2026-12-04). The red of 467 was real: the held-back text was given back before the composer's empty value had been drawn.
 469. Role editor and permission matrix (2026-12-04): server menu, Roles and permissions (roles, a person's roles, channel permissions, what everyone may do); member actions offered by bit; composer locked where sending is refused. role-editor.mjs 12 checks green, chat-perms, thread-perms green, context-menus 34 steps green. Red checks not yet run.
 470. role-editor.mjs red checks people, scope, menu and everyone all caught (2026-12-04).
+471. Audit log (2026-12-04): moderation actions write encrypted kind 4400 entries; viewer with filter and file export. audit.mjs 9 checks green. Red checks not yet run.
