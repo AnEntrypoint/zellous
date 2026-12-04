@@ -80,9 +80,9 @@ export async function createRig({ hostDir = sharesiesDir } = {}) {
     ws.on('message', (raw) => { const m = JSON.parse(String(raw)); if (m[0] === 'EVENT') seen.push(m[2]); if (m[0] === 'EOSE') { clearTimeout(timer); ws.close(); resolve(seen); } });
   });
 
-  const runHost = (code, { command = ['bash'] } = {}) => {
+  const runHost = (code, { command = ['bash'], flags = ['--input', '--danger-shell'] } = {}) => {
     const boot = testnet.bootstrap.map((n) => n.host + ':' + n.port);
-    const words = ['node', join(hostDir, 'sharesies.mjs'), '--pair', code, '--input', '--danger-shell', ...boot.flatMap((b) => ['--bootstrap', b]), ...command];
+    const words = ['node', join(hostDir, 'sharesies.mjs'), '--pair', code, ...flags, ...boot.flatMap((b) => ['--bootstrap', b]), ...command];
     const child = spawn('script', ['-qfec', words.map((w) => "'" + w + "'").join(' '), '/dev/null'], { detached: true, cwd: home, env: { PATH: process.env.PATH, HOME: home, TERM: 'xterm', COLUMNS: '100', LINES: '30' } });
     const host = { child, text: '', exited: false };
     child.stdout.on('data', (d) => { host.text += strip(String(d)); });
@@ -150,15 +150,16 @@ export async function createRig({ hostDir = sharesiesDir } = {}) {
     return (command.match(/--pair (zpair1[0-9a-z]+)/) || [])[1];
   };
 
-  const share = async (page, { typing = false, command } = {}) => {
-    const host = runHost(await openShare(page), { command });
+  const share = async (page, { typing = false, command, flags, started = /Ctrl\+C closes sharesies/, confirming } = {}) => {
+    const host = runHost(await openShare(page), { command, flags });
     if (!(await eventually(() => host.text.includes('Type yes to continue')))) throw new Error('the host did not ask: ' + host.text.slice(-300));
     host.type('yes\r');
     await page.locator('#pairWords').waitFor({ timeout: 30000 });
+    if (confirming) await confirming(page);
     if (typing) await page.locator('#pairTyping').check();
     await page.locator('#pairConfirm').click();
     await page.locator('#pairEnd').waitFor({ timeout: 20000 });
-    if (!(await eventually(() => /Ctrl\+C closes sharesies/.test(host.text), 30000))) throw new Error('the host did not start: ' + host.text.slice(-300));
+    if (!(await eventually(() => started.test(host.text), 30000))) throw new Error('the host did not start: ' + host.text.slice(-300));
     await page.locator('#pairClose').click();
     return host;
   };

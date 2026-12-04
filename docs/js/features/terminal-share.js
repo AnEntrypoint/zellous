@@ -15,12 +15,19 @@ const wireweave = () => window.__zellous.wireweave;
 const shortKey = (pubkey) => window.NostrTools.nip19.npubEncode(pubkey).slice(0, 16);
 const nameOf = (pubkey) => (window.chat && window.chat.resolveProfile ? window.chat.resolveProfile(pubkey) + ' (' + shortKey(pubkey) + ')' : shortKey(pubkey));
 
-export const canShareTerminal = (serverId, channelId) => {
+const mayHost = (cap, serverId, channelId) => {
   const ww = wireweave();
-  return !!ww && !!ww.auth.pubkey && ww.roles.policy.decide(serverId, ww.auth.pubkey, 'cap-host:terminal', { channel: channelId }).allow;
+  return !!ww && !!ww.auth.pubkey && ww.roles.policy.decide(serverId, ww.auth.pubkey, 'cap-host:' + cap, { channel: channelId }).allow;
 };
+export const canShareTerminal = (serverId, channelId) => mayHost('terminal', serverId, channelId);
 
 const adminsOf = (serverId) => [...wireweave().roles.policy.state(serverId).members].filter(([pubkey, roles]) => roles.includes('admin') && pubkey !== wireweave().auth.pubkey).map(([pubkey]) => pubkey);
+
+const plain = (text) => String(text || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').slice(0, 80);
+
+const forwardRule = (offer) => (offer.scopes.includes('full')
+  ? { offered: true, danger: true, note: 'The app sees every request as coming from that computer. With full use, the people you name can change whatever the app lets a local user change.' }
+  : { offered: false, note: 'The program offered reading only. The app still sees every request as coming from that computer.' });
 
 const inputRule = (offer, sandbox) => {
   if (!offer.scopes.includes('input')) return { offered: false, note: 'The program offered viewing only.' };
@@ -39,10 +46,9 @@ export function showShareTerminal(serverId, channelId, channelName) {
   const status = hint('Preparing a pairing code...', 'pairStatus');
   status.setAttribute('role', 'status');
   const actions = el('div', { className: 'modal-actions' });
+  const title = el('div', { className: 'modal-title', id: 'pairTitle', textContent: 'Share a terminal in #' + channelName });
   const modal = el('div', { id: 'shareTerminalModal', className: 'modal-overlay open' },
-    el('div', { className: 'modal-box modal-box-520' },
-      el('div', { className: 'modal-title', textContent: 'Share a terminal in #' + channelName }),
-      body, status, actions));
+    el('div', { className: 'modal-box modal-box-520' }, title, body, status, actions));
   document.body.appendChild(modal);
   window.ui.dialog.attach(modal);
 
@@ -64,8 +70,8 @@ export function showShareTerminal(serverId, channelId, channelName) {
     return signed;
   };
 
-  const shared = (template) => {
-    body.replaceChildren(hint('The share is signed. Your terminal says it was accepted. Nobody can watch until you give them access: close this and press Access on the share bar in the channel.', 'pairNext'));
+  const shared = (template, forward) => {
+    body.replaceChildren(hint('The share is signed. Your terminal says it was accepted. Nobody can ' + (forward ? 'use it' : 'watch') + ' until you give them access: close this and press Access on the share bar in the channel.', 'pairNext'));
     status.textContent = 'Shared.';
     const end = button('End share', false, 'pairEnd');
     end.addEventListener('click', async () => {
@@ -82,31 +88,34 @@ export function showShareTerminal(serverId, channelId, channelName) {
 
   const confirm = (pairing, answer) => {
     const { offer, sandbox, fingerprint } = answer;
-    const rule = inputRule(offer, sandbox);
+    const forward = offer.cap === 'forward';
+    const rule = forward ? forwardRule(offer) : inputRule(offer, sandbox);
+    const named = plain(offer.label);
+    if (forward) title.textContent = 'Share a local web app in #' + channelName;
     const admins = adminsOf(serverId);
     const typing = el('input', { type: 'checkbox', id: 'pairTyping', disabled: !rule.offered });
     const hours = el('select', { className: 'modal-input', id: 'pairHours', ariaLabel: 'How long the share may last' }, ...HOURS.map((h) => el('option', { value: String(h), textContent: h === 1 ? '1 hour' : h + ' hours' })));
     body.replaceChildren(...[
       hint('A program answered your code. Continue only if your terminal shows the same six words.'),
       el('div', { className: 'modal-title', id: 'pairWords', textContent: fingerprint.join(' ') }),
-      hint('Program: ' + (offer.label.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').slice(0, 80) || 'unnamed') + (offer.port ? ' (port ' + offer.port + ')' : ''), 'pairProgram'),
+      hint(forward ? 'Web app: ' + (named && named !== 'port ' + offer.port ? named + ', ' : '') + 'port ' + offer.port + ' on your computer' : 'Program: ' + (named || 'unnamed'), 'pairProgram'),
       el('div', { className: rule.danger ? 'modal-error' : 'modal-hint', id: 'pairSandbox', textContent: rule.note }),
-      el('label', { className: 'modal-hint' }, typing, ' Allow typing (each person also needs your yes at the terminal)'),
+      forward && !rule.offered ? null : el('label', { className: 'modal-hint' }, typing, forward ? ' Allow full use (each person also needs your yes at the computer)' : ' Allow typing (each person also needs your yes at the terminal)'),
       el('div', { className: 'modal-field' }, el('label', { className: 'modal-label', textContent: 'Lasts at most' }), hours),
       hint(admins.length ? 'Server admins who may give people viewing access: ' + admins.map(nameOf).join(', ') : 'Only you can give people access: the server has no other admin.', 'pairAdmins'),
-      hint('Anyone reading the relays can see that this share exists and who was given access. They cannot see the screen. Someone who joins sees what is already on it.')].filter(Boolean));
+      hint('Anyone reading the relays can see that this share exists and who was given access. ' + (forward ? 'They cannot reach the app. The page that lets someone you allow open it is not available yet.' : 'They cannot see the screen. Someone who joins sees what is already on it.'))].filter(Boolean));
     status.textContent = 'Check the words, then share.';
     const share = button('The words match: share', false, 'pairConfirm');
     share.addEventListener('click', async () => {
       share.disabled = true;
       try {
         const now = Date.now();
-        const scopes = offer.scopes.filter((s) => s === offer.scopes[0] || (typing.checked && rule.offered));
+        const scopes = offer.scopes.filter((s) => s === caps.CAPS[offer.cap].weak || (typing.checked && rule.offered));
         const template = caps.delegationFor({ answer, pairing, server: serverId, channel: channelId, scopes, admins, relays: ww.pool.urls, exp: Math.floor(now / 1000) + Number(hours.value) * 3600 - MARGIN_S, now });
-        if (!canShareTerminal(serverId, channelId)) throw new Error('You may no longer share a terminal here');
+        if (!mayHost(offer.cap, serverId, channelId)) throw new Error('You may not share ' + (forward ? 'a web app' : 'a terminal') + ' here');
         await publish(template);
         stop();
-        shared(template);
+        shared(template, forward);
       } catch (e) { share.disabled = false; fail('Could not share', e); }
     });
     actions.replaceChildren(closer(), share);
@@ -119,7 +128,7 @@ export function showShareTerminal(serverId, channelId, channelName) {
     const command = el('input', { className: 'modal-input modal-input-code', id: 'pairCommand', readOnly: true, ariaLabel: 'Command to run on the machine you share', value: caps.SHARESIES_RUN_COMMAND + ' --pair ' + pairing.code + ' bash' });
     const copy = button('Copy command', false, 'pairCopy');
     copy.addEventListener('click', () => navigator.clipboard.writeText(command.value).then(() => { copy.textContent = 'Copied'; }, (e) => fail('Could not copy', e)));
-    body.replaceChildren(hint('Run this yourself on the machine you want to share. Replace bash with the program to share. Never run a pairing command that someone sent you.'), command, copy);
+    body.replaceChildren(hint('Run this yourself on the machine you want to share. Replace bash with the program to share, or with --forward and a port number to share a web app that runs there. Never run a pairing command that someone sent you.'), command, copy);
     status.textContent = 'Waiting for your terminal. The code works for 5 minutes.';
     actions.replaceChildren(closer());
     const answers = new Map();

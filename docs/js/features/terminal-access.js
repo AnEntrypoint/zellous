@@ -9,8 +9,14 @@ const el = (tag, props = {}, ...children) => {
 const hint = (text, id = '') => el('div', { className: 'modal-hint', textContent: text, ...(id ? { id } : {}) });
 const field = (label, control) => el('div', { className: 'modal-field' }, el('label', { className: 'modal-label', textContent: label, htmlFor: control.id }), control);
 
-export function showTerminalAccess({ title, mine, mayType, members, roles, nameOf, standing, give, remove }) {
+const WORDS = {
+  terminal: { may: 'May type (you also confirm this person at the terminal)', admin: ' As a named admin you can let people watch, not type.', strong: ' may type', weak: ' may watch', given: 'Given. Confirm this person at your terminal when they join.', about: 'Watching shows the whole screen, including what is already on it.' },
+  forward: { may: 'Full use: may send changes (you also confirm this person at the computer)', admin: ' As a named admin you can let people read, not change anything.', strong: ' has full use', weak: ' may read', given: 'Given. Confirm this person at your computer when they connect.', about: 'Whoever you let in reaches the app as if they were on the computer that shares it. Read only lets them open its pages.' },
+};
+
+export function showTerminalAccess({ forward = false, title, mine, mayType, members, roles, nameOf, standing, give, remove }) {
   document.getElementById('terminalAccessModal')?.remove();
+  const words = WORDS[forward ? 'forward' : 'terminal'];
   const kind = el('select', { className: 'modal-input', id: 'accessKind' },
     el('option', { value: 'user', textContent: 'One person' }),
     roles.length ? el('option', { value: 'role', textContent: 'Everyone with a role' }) : null,
@@ -22,7 +28,7 @@ export function showTerminalAccess({ title, mine, mayType, members, roles, nameO
   const personField = field('Person', person);
   const roleField = field('Role', role);
   const typing = el('input', { type: 'checkbox', id: 'accessType' });
-  const typingRow = el('label', { className: 'modal-hint' }, typing, ' May type (you also confirm this person at the terminal)');
+  const typingRow = el('label', { className: 'modal-hint' }, typing, ' ' + words.may);
   const status = hint('', 'accessStatus');
   status.setAttribute('role', 'status');
   const list = el('div', { className: 'modal-field', id: 'accessList' });
@@ -32,7 +38,7 @@ export function showTerminalAccess({ title, mine, mayType, members, roles, nameO
   const modal = el('div', { id: 'terminalAccessModal', className: 'modal-overlay open' },
     el('div', { className: 'modal-box modal-box-520' },
       el('div', { className: 'modal-title', textContent: title }),
-      hint('Watching shows the whole screen, including what is already on it. Access lasts 15 minutes at a time and is renewed while you keep Zellous open.' + (mine ? '' : ' As a named admin you can let people watch, not type.')),
+      hint(words.about + ' Access lasts 15 minutes at a time and is renewed while you keep Zellous open.' + (mine ? '' : words.admin)),
       form, status, list,
       el('div', { className: 'modal-actions' }, close)));
   document.body.appendChild(modal);
@@ -50,7 +56,7 @@ export function showTerminalAccess({ title, mine, mayType, members, roles, nameO
       const stop = el('button', { type: 'button', className: 'modal-btn secondary', textContent: 'Remove' });
       stop.setAttribute('aria-label', 'Remove access of ' + whoOf(grant.grantee));
       stop.addEventListener('click', () => run(stop, () => remove(grant), 'Access removed.'));
-      const row = el('div', { className: 'modal-field' }, el('span', { textContent: whoOf(grant.grantee) + (grant.scope === 'input' ? ' may type' : ' may watch') }), stop);
+      const row = el('div', { className: 'modal-field' }, el('span', { textContent: whoOf(grant.grantee) + (grant.strong ? words.strong : words.weak) }), stop);
       row.dataset.grantee = grant.grantee;
       return row;
     }));
@@ -73,7 +79,7 @@ export function showTerminalAccess({ title, mine, mayType, members, roles, nameO
       if (!pubkey) { status.textContent = 'That is not a valid npub or public key.'; person.focus(); return; }
       target = { user: pubkey };
     } else target = kind.value === 'role' ? { role: role.value } : { server: true };
-    run(submit, async () => { await give(target, typing.checked ? 'input' : 'view'); person.value = ''; }, typing.checked ? 'Given. Confirm this person at your terminal when they join.' : 'Given.');
+    run(submit, async () => { await give(target, typing.checked); person.value = ''; }, typing.checked ? words.given : 'Given.');
   });
   shape();
   draw();

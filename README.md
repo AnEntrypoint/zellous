@@ -43,7 +43,7 @@ you're posting as after a later page reload.
 
 You can protect that key with a passphrase (Settings, Key & Security, Passphrase): it is then stored only as an NIP-49 `ncryptsec1…` string (scrypt plus XChaCha20-Poly1305), any other identity stored in this browser is encrypted with it, and the page asks for the passphrase each time it opens (you can read without unlocking; posting, voice and sync need the key). It is opt-in: the first-run key is minted without asking anything so you can look around, and a passphrase chosen later cannot be recovered if forgotten, so the choice stays yours. `Remove passphrase` stores the key plainly again.
 
-Current pins (written by `scripts/ship/pin.mjs` from the app page): wireweave `fcc3ccb32b657c59b7053a0b5a0bd69ba105f8ee`, design `2b3b4fdc544624fa2180163f89197debd3f0c6d1`.
+Current pins (written by `scripts/ship/pin.mjs` from the app page): wireweave `fcc3ccb32b657c59b7053a0b5a0bd69ba105f8ee`, design `913cd50a066fef19d61742a1ea66e4a9c4f6e7ca`.
 
 ## Trust model
 

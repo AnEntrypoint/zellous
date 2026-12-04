@@ -104,5 +104,5 @@ html.ds-247420 .modal-swatch:focus-visible { outline: 2px solid var(--accent); o
 .mode-option.locked { cursor: not-allowed; opacity: 0.7; }
 .mode-option input { accent-color: var(--accent); }
 .mode-option strong { color: var(--fg); }
-html.ds-247420 body :is(.modal-error, .modal-btn, .modal-input, #nostrConnectView, #nostrLoggedInView)[hidden] { display: none; }
+html.ds-247420 body :is(.modal-error, .modal-hint, .modal-field, .modal-btn, .modal-input, #nostrConnectView, #nostrLoggedInView)[hidden] { display: none; }
 html.ds-247420 #authModal :is(#nostrConnectView, #nostrLoggedInView):not([hidden]) { display: flex; }

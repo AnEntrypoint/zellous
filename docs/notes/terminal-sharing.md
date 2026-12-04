@@ -34,6 +34,10 @@ Frames AUTH 5, ROLE 6 and NOTICE 7 exist in sharesies 2.0.0. Zellous asks for on
 
 Kick or revoke: the terminal closes within 5 s with who did it. The viewer also reads the relays itself: once it has seen its access and then sees it gone, it closes its own screen without waiting for the host (`term-view.mjs`, `term-revoke-guest`, with the host process frozen: 218 ms; without it the screen stays live past 12 s). Ban, timeout, demotion: the same. Reduced health: "Moderation data is stale, you are read only". Closed: dropped, no automatic rejoin until a good read. Host gone: "Share ended"; nothing queued is sent on reconnect, input typed while disconnected is discarded.
 
+## Forwarded web apps in the app (2026-12-04)
+
+The same pairing dialog signs a `sharesies --pair <code> --forward <port>` share; once the program answers, the dialog is titled for a web app, names the port once and offers full use in place of typing. The channel gets a bar with Who is there, Access and End share. Access gives read only, or full use to one named person (confirmed at the computer). Who is there joins the share only to read the host's watcher list; a named admin may do the same, and remove people. Nobody can open the app from Zellous until the share domain is chosen, and the bar says so. Witness: `scripts/ship/forward-share.mjs` (`--red`).
+
 ## Sandbox rule (dispatcher, 2026-12-03)
 
 The host reports `sandbox: {active, kind, witnessed, shell, dangerConfirmed}` in its pairing answer and in every `WATCHERS` frame. Zellous offers shell input grants only when the sandbox is active or the sharer typed the danger confirmation; the second shows a loud banner that input acts as the host user. Until a sandbox is witnessed on a real machine the UI says input is unsafe.

@@ -41,6 +41,8 @@ registerModule({
     const isStaff = (server) => !!window.serverRoles && (window.serverRoles.isOwner(server) || window.serverRoles.isAdmin(server));
     const canGrant = (delegation) => delegation.owner === ww.auth.pubkey || (delegation.admins.includes(ww.auth.pubkey) && isStaff(delegation.server));
     const idOf = (delegation) => delegation.owner + '.' + delegation.session;
+    const kindOf = (delegation) => caps().CAPS[delegation.cap];
+    const forwardOf = (delegation) => (delegation.cap === 'forward' ? { port: delegation.port } : null);
     const find = (id) => live.find((s) => idOf(s.delegation) === id);
     const ready = () => !!window.__zellous && !!window.__zellous.capabilities && !!ww.roles;
 
@@ -56,6 +58,7 @@ registerModule({
       book = book || caps().createAskBook();
       const now = Date.now();
       const may = (subject, scope) => caps().decide({ events: watch.events(), delegation, subject, scope, parents: state.parents, now, verify }).allow;
+      if (delegation.cap !== 'terminal') return [];
       const waiting = caps().readAsks({ events: watch.events(), delegation, now, verify }).filter((ask) => may(ask.subject, null) && !may(ask.subject, 'input'));
       return book.pending(delegation.session, waiting, now).map((ask) => {
         if (!told.has(ask.id)) { told.add(ask.id); window.ui.showToast(nameOf(ask.subject) + ' asks to type into your terminal', 6000); }
@@ -70,11 +73,11 @@ registerModule({
       if (!server || !channel || channel.bridged) return [];
       const state = ww.roles.policy.state(server);
       const owners = new Set();
-      return live.filter(({ delegation }) => delegation.cap === 'terminal' && delegation.channel === channel.id && !owners.has(delegation.owner) && owners.add(delegation.owner))
+      return live.filter(({ delegation }) => delegation.channel === channel.id && !owners.has(delegation.cap + delegation.owner) && owners.add(delegation.cap + delegation.owner))
         .map(({ delegation }) => {
           const mine = delegation.owner === ww.auth.pubkey;
           const access = mine ? null : caps().decide({ events: watch.events(), delegation, subject: ww.auth.pubkey, parents: state.parents, now: Date.now(), verify });
-          return { session: idOf(delegation), sharer: nameOf(delegation.owner), label: clean(delegation.label) || 'a program', mine, access: access && access.allow ? access.scope : null, canGrant: canGrant(delegation), canEnd: mine || isStaff(server), asks: mine && delegation.scopes.includes('input') ? asksFor(delegation, state) : [] };
+          return { session: idOf(delegation), forward: forwardOf(delegation), sharer: nameOf(delegation.owner), label: clean(delegation.label) || 'a program', mine, access: access && access.allow ? access.scope : null, canGrant: canGrant(delegation), canEnd: mine || isStaff(server), asks: mine && delegation.scopes.includes('input') ? asksFor(delegation, state) : [] };
         });
     };
 
@@ -108,20 +111,21 @@ registerModule({
       if (!current) { if (viewer.value) viewer.value = null; return; }
       const { guest, delegation } = current;
       const view = guest.view;
-      const scope = view ? view.you.scope : 'view';
+      const { weak, strong } = kindOf(delegation);
+      const scope = view ? view.you.scope : weak;
       const left = view && view.you.until ? Math.max(0, Math.round(view.you.until - Date.now() / 1000)) : 0;
       const mine = delegation.owner === ww.auth.pubkey;
-      if ((asked.get(delegation.session) || 0) <= Date.now() || scope === 'input') asked.delete(delegation.session);
+      if ((asked.get(delegation.session) || 0) <= Date.now() || scope === strong) asked.delete(delegation.session);
       const sandbox = view && view.sandbox;
       const next = {
-        session: idOf(delegation), sharer: nameOf(delegation.owner), label: clean(delegation.label) || 'a program', mine,
+        session: idOf(delegation), forward: forwardOf(delegation), sharer: nameOf(delegation.owner), label: clean(delegation.label) || 'a program', mine,
         mayAsk: !mine && scope === 'view' && delegation.scopes.includes('input'), asked: asked.has(delegation.session),
         state: guest.state === 'idle' ? 'signing' : guest.state, reason: guest.reason, scope,
         readOnly: scope === 'input' && !guest.canType,
         left: left > 90 ? Math.round(left / 60) + ' minutes' : left ? 'under two minutes' : '',
         note: [view && view.reason, current.skipped ? 'Output arrived faster than this screen could draw, so some of it was skipped.' : ''].filter(Boolean).join(' '),
         danger: scope === 'input' && sandbox && sandbox.shell && !sandbox.active ? 'This shell is not sandboxed: what you type runs as the sharer on their machine.' : '',
-        watchers: view ? view.watchers.map((w) => ({ pubkey: w.pubkey, scope: w.scope, name: w.pubkey === ww.auth.pubkey ? 'you' : nameOf(w.pubkey), removable: canGrant(delegation) && w.pubkey !== ww.auth.pubkey, demotable: mine && w.scope === 'input' && w.pubkey !== ww.auth.pubkey })) : [],
+        watchers: view ? view.watchers.map((w) => ({ pubkey: w.pubkey, scope: w.scope, name: w.pubkey === ww.auth.pubkey ? 'you' : nameOf(w.pubkey), removable: canGrant(delegation) && w.pubkey !== ww.auth.pubkey, demotable: mine && w.scope === strong && w.pubkey !== ww.auth.pubkey })) : [],
       };
       if (JSON.stringify(next) !== JSON.stringify(viewer.value)) viewer.value = next;
       if (current.screen) current.screen.allow();
@@ -142,7 +146,8 @@ registerModule({
       if (!share) throw new Error('That share has ended');
       leave();
       const { delegation } = share;
-      if (delegation.owner === ww.auth.pubkey) await give(delegation, { user: ww.auth.pubkey }, 'view');
+      // A forwarded app has no screen to watch here, so whoever may give access joins only to read who is connected.
+      if (delegation.owner === ww.auth.pubkey || (delegation.cap === 'forward' && canGrant(delegation))) await give(delegation, { user: ww.auth.pubkey }, kindOf(delegation).weak);
       const guest = window.__zellous.terminalGuest({ delegation, nostrTools: window.NostrTools, xstate: ctx.xstate, fsm: ww.fsm, sign: (template) => ww.auth.sign(template) });
       const entry = { guest, delegation, buffer: [], held: 0, size: null, screen: null, node: null };
       current = entry;
@@ -193,7 +198,7 @@ registerModule({
 
     const revoke = async (delegation, target, grantee) => {
       renewals.delete(delegation.session + ' ' + grantee);
-      if (delegation.owner === ww.auth.pubkey) await publish(caps().grantFor({ delegation, target, scope: 'view', revoked: true, now: Date.now() }));
+      if (delegation.owner === ww.auth.pubkey) await publish(caps().grantFor({ delegation, target, scope: kindOf(delegation).weak, revoked: true, now: Date.now() }));
       else await publish(caps().adminBlockFor({ delegation, grantee, now: Date.now() }));
     };
 
@@ -239,14 +244,17 @@ registerModule({
       const { delegation } = share;
       const state = ww.roles.policy.state(delegation.server);
       const members = [...new Set([...(ctx.state.roomMembers || []).map((m) => m.id), ...state.members.keys()])].filter((p) => /^[0-9a-f]{64}$/.test(p) && p !== ww.auth.pubkey);
+      const { weak, strong } = kindOf(delegation);
+      const forward = delegation.cap === 'forward';
       showTerminalAccess({
-        title: 'Who may watch ' + (clean(delegation.label) || 'the terminal'),
+        forward,
+        title: (forward ? 'Who may use ' : 'Who may watch ') + (clean(delegation.label) || (forward ? 'the web app' : 'the terminal')),
         mine: delegation.owner === ww.auth.pubkey,
-        mayType: delegation.scopes.includes('input'),
+        mayType: delegation.scopes.includes(strong),
         members, nameOf: (pubkey) => nameOf(pubkey) + ' (' + shortKey(pubkey) + ')',
         roles: [...state.roles.values()].filter((r) => r.id !== 'everyone').map((r) => ({ id: r.id, name: r.name })),
-        standing: () => standingGrants({ events: watch.events(), delegation, verify, now: Date.now() }),
-        give: (target, scope) => give(delegation, target, scope),
+        standing: () => standingGrants({ events: watch.events(), delegation, verify, now: Date.now() }).map((grant) => ({ ...grant, strong: grant.scope === strong })),
+        give: (target, typed) => give(delegation, target, typed ? strong : weak),
         remove: (grant) => revoke(delegation, grant.target, grant.grantee),
       });
     };
@@ -266,7 +274,7 @@ registerModule({
         terminalEnd: (session) => ctx.guard(() => end(session)),
         terminalAsk: (session) => ctx.guard(() => ask(session)),
         terminalAnswer: (session, subject, id, what) => ctx.guard(() => answer(session, subject, id, what)),
-        terminalReadOnly: (session, pubkey) => ctx.guard(() => { const share = find(session); return share && give(share.delegation, { user: pubkey }, 'view'); }),
+        terminalReadOnly: (session, pubkey) => ctx.guard(() => { const share = find(session); return share && give(share.delegation, { user: pubkey }, kindOf(share.delegation).weak); }),
         terminalRemove: (session, pubkey) => ctx.guard(() => { const share = find(session); return share && revoke(share.delegation, { user: pubkey }, pubkey); }),
       },
     };
