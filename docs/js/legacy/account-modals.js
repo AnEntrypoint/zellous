@@ -28,6 +28,15 @@ channelManager.showSettingsModal = function(channelId) {
       '</div>';
   }
 
+  var ownsServer = window.serverRoles.isOwner(state.currentServerId);
+  var bans = window.__zellous.wireweave.bans;
+  var slowNow = ownsServer ? bans.slowmodeSet(state.currentServerId, channelId) : 0;
+  var slowSection = ownsServer && !window.zModules.trait(ch.type, 'voice')
+    ? '<div class="modal-field"><label class="modal-label" for="csSlowmode">Slowmode</label><select class="modal-input" id="csSlowmode">' +
+        [[0, 'Off'], [5, '5 seconds'], [10, '10 seconds'], [30, '30 seconds'], [60, '1 minute'], [300, '5 minutes'], [900, '15 minutes'], [3600, '1 hour'], [21600, '6 hours']].map(function(o) { return '<option value="' + o[0] + '"' + (o[0] === slowNow ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
+      '</select><div class="modal-hint">One message per person in this time. People who can delete others\u2019 messages are not slowed. Messages sent too soon by other apps are hidden here, not removed from the relays.</div></div>'
+    : '';
+
   var modal = document.createElement('div');
   modal.id = 'channelSettingsModal';
   modal.className = 'modal-overlay open';
@@ -40,6 +49,7 @@ channelManager.showSettingsModal = function(channelId) {
       '<div class="modal-field"><label class="modal-label">Topic</label>' +
         '<input type="text" class="modal-input" id="csTopic" value="' + escHtml(topicNow) + '" maxlength="200" placeholder="What is this channel about?"' + (isOwner ? '' : ' disabled') + '></div>' +
       voiceSection +
+      slowSection +
       (window.serverRoles.isOwner(state.currentServerId) && !ch.bridged
         ? '<div class="modal-field"><label class="modal-label"><input type="checkbox" id="csRestricted"' + (ch.restricted ? ' checked' : '') + '> Restricted channel</label>' +
           '<div class="modal-hint">Zellous lists it only for you and admins, and the bridge does not carry it. <b>Restricted is not secrecy.</b> Anyone who reads your relays can still see this channel’s name, topic and messages. Private channels with encrypted messages are not built yet.</div></div>'
@@ -64,9 +74,12 @@ channelManager.showSettingsModal = function(channelId) {
         var modeEl = modal.querySelector('input[name="csMode"]:checked');
         if (modeEl && modeEl.value !== modeNow) patch.voiceMode = modeEl.value;
       }
-      if (!Object.keys(patch).length) { modal.remove(); return; }
+      var slowEl = modal.querySelector('#csSlowmode');
+      var slow = slowEl && Number(slowEl.value) !== slowNow ? Number(slowEl.value) : null;
+      if (!Object.keys(patch).length && slow === null) { modal.remove(); return; }
       try {
-        await channelManager.update(channelId, patch);
+        if (slow !== null) await window.__zellous.wireweave.invites.setSlowmode(state.currentServerId, channelId, slow);
+        if (Object.keys(patch).length) await channelManager.update(channelId, patch);
         if (window.ui?.showToast) ui.showToast('Channel settings saved');
         modal.remove();
       } catch (e) {

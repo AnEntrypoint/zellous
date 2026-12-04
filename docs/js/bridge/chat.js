@@ -83,6 +83,8 @@ export function installChat(ww) {
           ? 'Still signing in, try again in a moment'
         : e.detail?.reason === 'muted'
           ? 'You are muted in this channel'
+        : e.detail?.reason === 'slowmode'
+          ? 'Slowmode: you can post again in ' + Math.ceil((e.detail.retryAfterMs || 0) / 1000) + ' s'
         : e.detail?.reason === 'not-admitted'
           ? 'You have not been let in here yet'
         : e.detail?.reason === 'missing-permission'

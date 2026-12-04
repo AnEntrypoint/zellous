@@ -180,7 +180,7 @@ export function buildChat({ v, S, call }) {
           return;
         }
         const mentions = mentionsFor(key, text);
-        return unfurlText(text).then((previews) => window.chat.send(text, { ...opts, ...(previews.length ? { previews } : {}), ...(mentions.length ? { mentions } : {}) })).then(() => { if (S.replyTarget) S.replyTarget.value = null; setDraft(key, ''); }); }),
+        return unfurlText(text).then((previews) => window.chat.send(text, { ...opts, ...(previews.length ? { previews } : {}), ...(mentions.length ? { mentions } : {}) })).then((sent) => { if (sent === false) { setDraft(key, text); return; } if (S.replyTarget) S.replyTarget.value = null; setDraft(key, ''); }); }),
       retrySend: (id) => call(() => (window.state.homeMode ? window.dm.retry(id) : window.chat.retrySend(id))),
       toggleSave: (item) => call(() => toggleSaved({ ...reminderOrigin(), ...item })),
       markChannelRead: () => call(() => { const cur = window.state.currentChannel; if (cur) window.nostrUnread.markRead(cur.id); }),
