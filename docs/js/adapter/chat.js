@@ -69,7 +69,7 @@ export function buildChat({ v, S, call }) {
   // Nothing typed or read in a private channel is written to this device.
   const sealedHere = () => !window.state.homeMode && isSealed(v('currentChannel', null));
   const unbuilt = (what) => window.ui.showToast(what + ' not built for private channels yet', 3000, 'info');
-  const withoutText = (item) => (sealedHere() ? { ...item, text: 'a message in a private channel' } : item);
+  const withoutText = (item) => (sealedHere() ? { ...item, text: 'a message in a private channel', channelName: 'private channel' } : item);
   const setDraft = (key, val) => { drafts.set(key, val, { keep: !(key.includes('|ch|') && key === draftKey() && sealedHere()) }); if (key === draftKey() && S.chatInputValue) S.chatInputValue.value = val; };
   // The composer empties itself on send, and the view only writes a value that differs from the last one it drew:
   // a draft is given back after the empty one has been drawn, and only if nothing new has been typed.

@@ -8,7 +8,7 @@ if (process.argv.includes('--red')) {
   const results = [
     ['without the menu entry', ['/features/place-menus.js', "mayMakePrivate(serverId) && { label: 'Create private channel'", "false && { label: 'Create private channel'"], 'priv-ui-menu'],
     ['with drafts saved', ['/features/drafts.js', 'if (keep) unkept.delete(key); else unkept.add(key);', 'unkept.delete(key);'], 'priv-ui-store'],
-    ['with the text kept in a reminder', ['/adapter/chat.js', "const withoutText = (item) => (sealedHere() ? { ...item, text: 'a message in a private channel' } : item);", 'const withoutText = (item) => item;'], 'priv-ui-store'],
+    ['with the text kept in a reminder', ['/adapter/chat.js', "const withoutText = (item) => (sealedHere() ? { ...item, text: 'a message in a private channel', channelName: 'private channel' } : item);", 'const withoutText = (item) => item;'], 'priv-ui-store'],
     ['without opening the new channel', ['/features/private-channels.js', 'if (made) window.ui.actions.switchChannel(made);', 'if (!made) window.ui.actions.switchChannel(made);'], 'priv-ui-opens'],
     ['without the lost-device text', ['/features/private-channels.js', '...LOST.map((line) => hint(line))', ''], 'priv-ui-lost'],
     ['with the text written to the console', ['/adapter/chat.js', 'const mentions = mentionsFor(key, text);', 'const mentions = mentionsFor(key, text); console.log(text);'], 'priv-ui-log'],
@@ -22,7 +22,7 @@ const WORDS = { first: 'the vault code is heron-4411', draft: 'unsent thought ab
 const flat = (text) => String(text).replace(/\s+/g, ' ').trim();
 const shot = async (page, name) => { if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, name + '.png') }); };
 const printed = [];
-const watch = (page, who) => { page.on('console', (m) => printed.push(who + ' ' + m.text())); return page; };
+const watch = (page, who) => { page.on('console', (m) => { printed.push(who + ' ' + m.text()); }); return page; };
 
 let rig;
 let at = 'start';
@@ -81,7 +81,7 @@ try {
   await row(owner).first().waitFor({ timeout: 30000 });
   const opened = await eventually(async () => (await input(owner).getAttribute('placeholder')) === 'Message #' + NAME, 15000);
   check('priv-ui-opens making it opens it, so nothing typed next goes to the channel left behind', opened, await input(owner).getAttribute('placeholder'));
-  if (!opened) throw new Error('not in the new channel: ' + await owner.evaluate(() => JSON.stringify({ cur: window.state.currentChannel, active: window.__zellous.wireweave.chat.activeChannelId, wwcur: window.__zellous.wireweave.currentChannelId, list: window.state.channels.map((c) => [c.id, c.name]), toast: document.getElementById('uiToast')?.innerText, dialog: !!document.getElementById('privateNew'), status: document.getElementById('privateNewStatus')?.textContent })) + ' ' + printed.filter((l) => l.startsWith('owner')).slice(-4).join(' | '));
+  if (!opened) throw new Error('not in the new channel');
   await say(owner, WORDS.first);
   check('priv-ui-post the owner posts in it', await sees(owner, WORDS.first));
 
@@ -89,7 +89,6 @@ try {
   check('priv-ui-listed the member sees it by name, someone without the role does not', await eventually(async () => (await row(member).count()) === 1, 30000) && (await row(stranger).count()) === 0, 'member ' + await row(member).count() + ', stranger ' + await row(stranger).count());
   await row(member).first().click();
   check('priv-ui-read the member reads the post', await sees(member, WORDS.first), flat(await member.locator('.ds-g3-comp').first().innerText().catch(() => '')));
-  if (process.env.DEBUG) for (const [who, page] of [['owner', owner], ['member', member]]) console.log(who, await page.evaluate(() => { const ww = window.__zellous.wireweave; const id = window.state.currentChannel.id; if (!/^[0-9a-f]{32}$/.test(id)) return JSON.stringify({ ch: window.state.currentChannel, list: window.state.channels.map((c) => [c.id, c.name, c.type]), html: (document.querySelector('.ca-rail-channels') || {}).innerText }); const room = ww.privateSessions.open(window.state.currentServerId, id); return JSON.stringify({ ch: window.state.currentChannel, active: ww.chat.activeChannelId, lock: room.canSend(), epochs: [...room.epochs.keys()], held: [...room.held.keys()], records: room.records.size, wraps: room.wraps.size, posts: room.posts.size, msgs: room.messages.length, chat: window.state.chatMessages.map((m) => m.content), sealed: !!ww.chat.sealed(), nip: !!ww.privateSessions }); }), (await page.locator('.ds-g3-comp').first().innerText()), await page.locator('.ds-g3-comp textarea').first().getAttribute('placeholder'));
   await say(member, WORDS.reply);
   check('priv-ui-reply and replies', await sees(owner, WORDS.reply));
   await shot(member, '2-member');
@@ -97,6 +96,7 @@ try {
   at = 'storage';
   await input(owner).fill(WORDS.draft);
   await owner.waitForTimeout(900);
+  const whileTyping = await owner.evaluate(() => JSON.stringify({ ...localStorage }));
   const general = owner.locator('.ca-rail-channels a', { hasText: 'general' }).first();
   await general.click();
   await row(owner).first().click();
@@ -131,7 +131,7 @@ try {
   const found = (text) => secrets.filter((s) => String(text).includes(s));
   const events = (await Promise.all(rig.urls.map((url) => rig.stored(url, {})))).flat();
   check('priv-ui-plain no stored event of the run holds the name, a message or a key', events.length > 20 && keys.length >= 4 && !found(JSON.stringify(events)).length, events.length + ' events, ' + keys.length / 2 + ' keys, found ' + found(JSON.stringify(events)).join(', '));
-  const stored = [];
+  const stored = ['owner-while-typing ' + whileTyping];
   for (const [who, page] of [['owner', owner], ['member', member], ['stranger', stranger]]) {
     stored.push(who + ' ' + await page.evaluate(async () => {
       const dump = [JSON.stringify({ ...localStorage }), JSON.stringify({ ...sessionStorage }), document.cookie];
@@ -144,9 +144,11 @@ try {
     }));
   }
   const kept = stored.flatMap((dump) => found(dump).map((s) => dump.split(' ')[0] + ': ' + s));
-  check('priv-ui-store nothing of it is written to any browser, drafts and reminders included', !kept.length && /zellous-reminders/.test(stored[0]), kept.join(', ') || 'reminder kept ' + /zellous-reminders/.test(stored[0]));
+  check('priv-ui-store nothing of it is written to any browser, drafts and reminders included', !kept.length && /zellous-reminders/.test(stored[1]), kept.join(', ') || 'reminder kept ' + /zellous-reminders/.test(stored[1]));
+  for (const page of [owner, member, stranger]) await page.evaluate(() => console.log('witness listening'));
+  await owner.waitForTimeout(300);
   const spoken = printed.flatMap((l) => found(l).map((s) => l.split(' ')[0] + ': ' + s));
-  check('priv-ui-log no console line of the run holds the name, a message or a key', !spoken.length, spoken.slice(0, 3).join(', ') || printed.length + ' lines read');
+  check('priv-ui-log no console line of the run holds the name, a message or a key', !spoken.length && printed.filter((l) => l.endsWith('witness listening')).length === 3, spoken.slice(0, 3).join(', ') || printed.length + ' lines read');
   check('priv-ui-errors no page error', !rig.errors.length, rig.errors.slice(0, 3).join(' | '));
 } catch (e) {
   check('priv-ui-run reached the end', false, 'at ' + at + ': ' + (e && e.message || e).split('\n')[0].slice(0, 1500));

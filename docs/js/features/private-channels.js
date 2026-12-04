@@ -49,13 +49,12 @@ const modal = (id, title, ...children) => {
   const actions = el('div', { className: 'modal-actions' });
   const overlay = el('div', { id, className: 'modal-overlay open' }, el('div', { className: 'modal-box' }, el('div', { className: 'modal-title', textContent: title }), ...children, status, actions));
   document.body.append(overlay);
-  let open = null;
-  const dismiss = () => open?.close();
+  const dismiss = () => overlay.remove();
   const closing = button('Close', true, id + 'Close');
   closing.addEventListener('click', dismiss);
   actions.append(closing);
-  open = window.ui.dialog.attach(overlay, { onClose: dismiss, remove: true });
-  return { overlay, actions, status, dismiss };
+  window.ui.dialog.attach(overlay);
+  return { actions, status, dismiss };
 };
 
 export const mayMakePrivate = (serverId) => !!wire() && !!wire().auth.pubkey && serverId.split(':')[0] === wire().auth.pubkey;

@@ -1,6 +1,6 @@
 # Encrypted private channels (D4 design note)
 
-Status: **approved on 2026-12-04, all four decisions as recommended. The wireweave functions exist (`privateChannels`, witness `scripts/ship/private-vectors.mjs`); no private channel exists in the app yet. Until it does, "restricted" is not secrecy and every screen and note keeps saying so.** Spec: `zellous-next.md` D4. Builds on the [policy engine](policy-engine.md).
+Status: **approved on 2026-12-04, all four decisions as recommended. The app makes, reads and posts in private channels (wireweave `private-session.js`; witnesses `private-vectors.mjs`, `private-channel.mjs`, `private-page.mjs`). "Restricted" is still not secrecy and every screen and note keeps saying so.** Spec: `zellous-next.md` D4. Builds on the [policy engine](policy-engine.md).
 
 ## What it promises
 
@@ -89,7 +89,7 @@ Keys and opened texts are held in memory only, for the signed in identity, and a
 ## Build order
 
 1. Done: wireweave epochs, wraps, the reading and sending rules as pure functions with vectors (K2 to K10, with `--red`).
-2. Half done (2026-12-04): wireweave runs a private channel (wireweave `private-session.js`, `chat-sealed.js`; witness `scripts/ship/private-channel.mjs`). Still to do, the Zellous screens: make a private channel, join, read, post, remove, rotate; the warnings above; witnesses from the first screen (K1 to K3, K7, K10, K11).
+2. Done (2026-12-04): wireweave runs a private channel (`private-session.js`, `chat-sealed.js`) and the app has the screens: the server menu makes one (owner only), "About this private channel" says what is promised and what to do after a lost device or key. Nothing typed or read in one is saved or published in the clear: no draft, reminder, bookmark text or channel name, link preview, reaction, thread, pin or poll. Not built for them: unread marks and notifications, renaming, search, files.
 3. Files, search over the local cache, converting a restricted channel.
 
 ## Decisions (approved as recommended, 2026-12-04)

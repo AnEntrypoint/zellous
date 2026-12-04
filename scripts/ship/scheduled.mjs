@@ -37,6 +37,8 @@ add('page-share', 'page-share');
 add('csp-cdn', 'csp-live', [], { CSP_CDN: '1' });
 add('private-channel', 'private-channel');
 add('private-channel-red', 'private-channel', ['--red']);
+add('private-page', 'private-page');
+add('private-page-red', 'private-page', ['--red'], {}, 900);
 add('relay-auth', 'relay-auth');
 add('relay-auth-red', 'relay-auth', ['--red']);
 add('sharesies-tag', 'sharesies-tag');
