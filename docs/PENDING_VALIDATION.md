@@ -1075,3 +1075,6 @@ An extension sign-in made a new local key on reload (a silent second identity). 
 
 ## 559 pin wireweave 602980c: a chosen signer is asked again after a reload, live
 watch.sh checks the deployed page.
+
+## 560 sign-in witnesses
+PART_DONE 1 
