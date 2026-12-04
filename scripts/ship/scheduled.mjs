@@ -37,6 +37,7 @@ add('page-share', 'page-share');
 add('csp-cdn', 'csp-live', [], { CSP_CDN: '1' });
 add('term-pair', 'term-pair');
 add('term-pair-red', 'term-pair', ['--red']);
+add('atomic', 'atomic');
 add('terminal-entry', 'terminal-entry');
 add('terminal-entry-red', 'terminal-entry', ['--red'], {}, 1200);
 add('term-view', 'term-view');

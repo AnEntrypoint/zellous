@@ -111,7 +111,7 @@ dist/                                CI build artifact
 scripts/dev-server.mjs               static dev server; dev:local repoints deps at sibling checkouts
 ```
 
-**How `docs/` reaches production.** `.github/workflows/gh-pages.yml` runs `npx --yes flatspace@1.0.23 build` and uploads `./dist` as the Pages artifact; Pages serves `dist/`, not `docs/`. `site/theme.mjs`'s `assets` map copies `docs/nostr-chat`, `docs/vendor`, `docs/css` and `docs/js` into `dist/` verbatim; flatspace renders only the landing page from `site/content/`. Edit `docs/`; `dist/nostr-chat/` is a copy made on every deploy.
+**How `docs/` reaches production.** `.github/workflows/gh-pages.yml` runs `npx --yes flatspace@1.0.23 build` and uploads `./dist` as the Pages artifact; Pages serves `dist/`, not `docs/`. `site/theme.mjs`'s `assets` map copies `docs/nostr-chat`, `docs/vendor`, `docs/css` and `docs/js` into `dist/` verbatim; flatspace renders only the landing page from `site/content/`. Edit `docs/`; `dist/nostr-chat/` is a copy made on every deploy. `scripts/ship/stamp.mjs dist` then points the deployed page at `dist/b/<build>/{js,css,vendor}` and rebuilds the folders of recent builds from git history (CI checks out 200 commits for it), because Pages lets every file be cached for ten minutes on its own: a cached page must only ever meet the scripts it was built with. Anything the app loads from those three folders has to be addressed relative to the page's HTML or to `import.meta.url`.
 
 ## Kit consumption (SDK JS + CSS, live from jsdelivr)
 
