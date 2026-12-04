@@ -32,7 +32,7 @@ Frames AUTH 5, ROLE 6 and NOTICE 7 exist in sharesies 2.0.0. Zellous asks for on
 
 ## Revocation and failure as the user sees them
 
-Kick or revoke: the terminal closes within 5 s with who did it. Ban, timeout, demotion: the same. Reduced health: "Moderation data is stale, you are read only". Closed: dropped, no automatic rejoin until a good read. Host gone: "Share ended"; nothing queued is sent on reconnect, input typed while disconnected is discarded.
+Kick or revoke: the terminal closes within 5 s with who did it. The viewer also reads the relays itself: once it has seen its access and then sees it gone, it closes its own screen without waiting for the host (`term-view.mjs`, `term-revoke-guest`, with the host process frozen: 218 ms; without it the screen stays live past 12 s). Ban, timeout, demotion: the same. Reduced health: "Moderation data is stale, you are read only". Closed: dropped, no automatic rejoin until a good read. Host gone: "Share ended"; nothing queued is sent on reconnect, input typed while disconnected is discarded.
 
 ## Sandbox rule (dispatcher, 2026-12-03)
 

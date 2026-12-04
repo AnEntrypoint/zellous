@@ -89,11 +89,20 @@ registerModule({
         if (channels.join() !== sharing.value.join()) sharing.value = channels;
         const may = JSON.stringify(currentTerminalEntry());
         if (may !== lastMay) { lastMay = may; rights.value += 1; }
+        heedRemoval();
         const next = rows();
         if (JSON.stringify(next) !== JSON.stringify(shares.value)) shares.value = next;
         paint();
       }, 120);
     }
+
+    const heedRemoval = () => {
+      if (!current || current.delegation.owner === ww.auth.pubkey) return;
+      if (serverId() !== current.delegation.server) { current.had = false; return; }
+      const { allow } = caps().decide({ events: watch.events(), delegation: current.delegation, subject: ww.auth.pubkey, parents: ww.roles.policy.state(serverId()).parents, now: Date.now(), verify });
+      if (allow) current.had = true;
+      else if (current.had) { current.had = false; current.guest.drop('your access was removed'); }
+    };
 
     const paint = () => {
       if (!current) { if (viewer.value) viewer.value = null; return; }

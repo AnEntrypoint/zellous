@@ -1,4 +1,5 @@
-import { rmSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { readFileSync, rmSync } from 'node:fs';
 import { check, createRig, eventually, failed, mutated, NT, redRun, sharesiesDir, wait, wireweaveDir } from './term-rig.mjs';
 
 if (process.argv.includes('--red')) {
@@ -20,6 +21,7 @@ if (process.argv.includes('--red')) {
   const unlisted = mutated(sharesiesDir, [['src/zellous/host.js', '.filter((g) => g.scope).map(', '.filter((g) => g.scope && g.until === -1).map(']]);
   results.push(redRun(process.argv[1], { name: 'without the watcher list from the host, the sharer does not see who watches', env: { SHARESIES_HOST_DIR: unlisted }, expect: 'term-watchers' }));
   rmSync(unlisted, { recursive: true, force: true });
+  results.push(redRun(process.argv[1], { name: 'with the viewer waiting for the host, a silent host keeps the screen open', env: { TERM_PAGE_MUTATIONS: JSON.stringify([['/modules/terminal-shares/index.js', "current.guest.drop('your access was removed');", '']]) }, expect: 'term-revoke-guest' }));
   console.log(results.every(Boolean) ? 'TERM_VIEW_RED_OK' : 'TERM_VIEW_RED_FAIL');
   process.exit(results.every(Boolean) ? 0 : 1);
 }
@@ -158,17 +160,40 @@ try {
     await owner.locator('#accessList [data-grantee="' + guestKey + '"] button').click();
     const since = Date.now();
     const closed = await eventually(async () => (await panel.getAttribute('data-state')) === 'ended', 15000);
-    check('term-revoke removing access closes the remote screen within seconds', closed && Date.now() - since < 8000, (Date.now() - since) + ' ms ' + (await panelText()).replace(/\n/g, ' | ').slice(0, 200));
+    check('term-revoke removing access closes the remote screen within five seconds', closed && Date.now() - since < 5000, (Date.now() - since) + ' ms ' + (await panelText()).replace(/\n/g, ' | ').slice(0, 200));
     host.type('echo secret-$((9*9))\r');
     await wait(3000);
     check('nothing more arrives after removal', !/secret-81/.test(await screen()));
+    at = 'revoke with a silent host';
+    await guest.locator('.ds-g3-termpanel button[aria-label="close the remote screen"]').click();
+    await owner.locator('#accessPerson').fill(NT.nip19.npubEncode(guestKey));
+    await wait(1100);
+    await owner.locator('#accessGive').click();
+    await eventually(async () => /You may watch/.test(await barText(guest)), 20000);
+    await wait(3000);
+    await guest.getByRole('button', { name: /^Watch the terminal/ }).click({ timeout: 20000 });
+    const again = await eventually(async () => (await panel.getAttribute('data-state')) === 'live', 45000);
+    await wait(1500);
+    check('given access again the viewer watches again', again && (await panel.getAttribute('data-state')) === 'live', (await panelText()).replace(/\n/g, ' | ').slice(0, 200));
+    const all = execFileSync('ps', ['-e', '-o', 'pid=,ppid=']).toString().trim().split('\n').map((l) => l.trim().split(/\s+/).map(Number));
+    const tree = [host.child.pid];
+    for (const pid of tree) tree.push(...all.filter(([, parent]) => parent === pid).map(([child]) => child));
+    const program = tree.slice(1).filter((pid) => /node\0[^\0]*sharesies\.mjs/.test(readFileSync('/proc/' + pid + '/cmdline', 'utf8')));
+    if (program.length !== 1) throw new Error('expected one sharesies program under the host, found ' + program.length);
+    process.kill(program[0], 'SIGSTOP');
+    try {
+      await owner.locator('#accessList [data-grantee="' + guestKey + '"] button').click();
+      const asked = Date.now();
+      const dropped = await eventually(async () => (await panel.getAttribute('data-state')) === 'ended', 12000);
+      check('term-revoke-guest and the screen closes within five seconds even while the host does nothing', dropped && Date.now() - asked < 5000 && /your access was removed/.test(await panelText()), (Date.now() - asked) + ' ms ' + (await panelText()).replace(/\n/g, ' | ').slice(0, 200));
+    } finally { process.kill(program[0], 'SIGCONT'); }
     await owner.locator('#terminalAccessModal button', { hasText: 'Close' }).click();
     check('the bar says there is no access any more', await eventually(async () => /no access yet/.test(await barText(guest))), await barText(guest));
 
     at = 'end';
     await guest.locator('.ds-g3-termpanel button[aria-label="close the remote screen"]').click();
     await owner.getByRole('button', { name: /^End the share/ }).click();
-    check('End share removes the bar for everyone and stops the host sharing', await eventually(async () => (await guest.locator('.ds-g3-termbar').count()) === 0 && (await owner.locator('.ds-g3-termbar').count()) === 0 && /sharing ended/.test(host.text), 30000), host.text.slice(-200));
+    check('End share removes the bar for everyone and stops the host sharing', await eventually(async () => (await guest.locator('.ds-g3-termbar').count()) === 0 && (await owner.locator('.ds-g3-termbar').count()) === 0 && /sharing ended/.test(host.text), 30000), 'bars guest=' + (await guest.locator('.ds-g3-termbar').count()) + ' owner=' + (await owner.locator('.ds-g3-termbar').count()) + ' ended=' + /sharing ended/.test(host.text) + ' ' + (await barText(owner)) + ' ' + host.text.slice(-200));
   }
   check('no page errors', rig.errors.length === 0, rig.errors.slice(0, 3).join(' | '));
 } catch (e) {
