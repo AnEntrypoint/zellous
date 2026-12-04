@@ -1,3 +1,4 @@
+import { applyStoredTurn } from '../features/turn-settings.js';
 import { trait } from '../modules/registry.js';
 import { LEVEL_METER_CEILING, SPEAKING_MIN_MS, AUDIO_GESTURE_EVENTS } from '../voice-constants.js';
 import { playCue } from '../features/voice-cues.js';
@@ -15,6 +16,7 @@ const LINK_POLL_MS = 3000;
 const rounded = (l) => (l ? { level: l.level, rttMs: l.rttMs == null ? null : Math.round(l.rttMs / 5) * 5, lossPct: Math.round(l.lossPct || 0), viaHub: !!l.viaHub } : null);
 
 export function installVoice(ww) {
+  applyStoredTurn(ww);
   const a = ww.auth;
   const chat = ww.chat;
   let voice = null;

@@ -3,6 +3,7 @@ import { LEVEL_METER_CEILING } from '../voice-constants.js';
 import { reportFailure } from '../failure.js';
 import { startMicTest, stopMicTest, setMicLoopback, setMicTestGain } from '../features/mic-test.js';
 import { playTestSound } from '../features/test-sound.js';
+import { turnText, saveTurn, checkTurn } from '../features/turn-settings.js';
 
 const LEVEL_WORDS = { good: 'Good connection', fair: 'Fair connection', poor: 'Poor connection', unknown: 'Measuring connection' };
 const linkView = (l) => (l ? { level: l.level, text: l.rttMs == null ? LEVEL_WORDS.unknown : LEVEL_WORDS[l.level] + ' · ' + l.rttMs + ' ms · ' + l.lossPct + '% loss' + (l.viaHub ? ' (through the hub)' : '') } : null);
@@ -13,6 +14,9 @@ const persistSetting = (name, value) => {
 };
 
 export function buildVoice({ v, S, call }) {
+  let relayReport = '';
+  const sayRelay = (text) => { relayReport = text; if (S.voiceSettingsVersion) S.voiceSettingsVersion.value += 1; };
+  const relayDo = async (what) => { try { sayRelay(await what()); } catch (e) { reportFailure('Relay server settings', e); sayRelay(e && e.message || 'That did not work'); } };
   const applyVoicePatch = (patch) => {
     if ('mode' in patch && S.vadEnabled) S.vadEnabled.value = patch.mode === 'vad';
     for (const [key, signalName] of Object.entries(PATCH_SIGNALS)) if (key in patch && S[signalName]) S[signalName].value = patch[key];
@@ -99,7 +103,7 @@ export function buildVoice({ v, S, call }) {
       pttUiMode: v('vadEnabled', false) ? 'vad' : 'ptt',
       isSpeaking: v('pttState', 'idle') === 'live',
       voicePttHold: v('voiceConnected', false) && !v('pttDisabled', false) && v('pttLabel', '') === 'Hold to talk',
-      voicePage: settingsShown() ? { advanced: advancedSnapshot(), mode: v('vadEnabled', false) ? 'vad' : 'ptt', forceTurn: v('forceTurnEnabled', false), hubLine: v('voiceHubLine', ''), micTest: v('micTest', null), canShare: canShare() } : null,
+      voicePage: settingsShown() ? { advanced: advancedSnapshot(), mode: v('vadEnabled', false) ? 'vad' : 'ptt', forceTurn: v('forceTurnEnabled', false), hubLine: v('voiceHubLine', ''), relay: (v('voiceSettingsVersion', 0), { text: turnText(), report: relayReport }), micTest: v('micTest', null), canShare: canShare() } : null,
     }); },
     actions: {
       toggleCamera: () => call(() => { const api = window.nostrVoice; if (!api) return; api.setCamera(!(v('voiceParticipants', []) || []).some(p => p.isLocal && p.hasVideo && !p.screen)); }),
@@ -117,6 +121,8 @@ export function buildVoice({ v, S, call }) {
       micTestStart: (on) => call(() => (on ? beginMicTest(false) : endMicTest())),
       micTestLoopback: (on) => call(() => { setMicLoopback(on); if (S.micTest && v('micTest', null)) S.micTest.value = { loopback: on }; }),
       voicePreset: (id) => call(() => window.nostrVoice.settings.usePreset(id)),
+      voiceTurnSave: (text) => call(() => relayDo(() => saveTurn(window.__zellous.wireweave, text))),
+      voiceTurnCheck: (text) => call(() => { sayRelay('Asking the relay server…'); return relayDo(() => checkTurn(window.__zellous.wireweave, text)); }),
       voiceTestSound: () => call(() => playTestSound(v('outputDeviceId', null)).catch((e) => { reportFailure('Could not play the test sound', e); window.ui.showToast('Could not play the test sound: ' + e.message, 5000, 'error'); })),
       voicePreview: (on) => call(() => window.nostrVoice.camera.preview(on)),
       videoFullscreen: (el) => call(() => el.requestFullscreen().catch((e) => { reportFailure('Could not go full screen', e); window.ui.showToast('Could not go full screen: ' + e.message, 4000, 'error'); })),
