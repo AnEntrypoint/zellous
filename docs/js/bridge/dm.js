@@ -62,6 +62,7 @@ export function installDm(ww) {
       const stage = (s) => { if (onStage) onStage(s); };
       if (!peerPubkey) throw new Error('Pick a conversation first');
       if (!file || !file.size) throw new Error('that file is empty');
+      file = await ww.media.prepare(file);
       if (file.size > ww.dmFile.MAX_DM_FILE_BYTES) throw new Error('"' + file.name + '" is ' + (file.size / 1048576).toFixed(1) + ' MB, the limit for a direct message file is 20 MB');
       stage('encrypting');
       const enc = await ww.dmFile.encryptFile(new Uint8Array(await file.arrayBuffer()));

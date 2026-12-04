@@ -14,6 +14,7 @@ export const prefSignals = {
   pref_textscale: signal(storedTextScale()),
   pref_ulinks: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-ulinks') === '1' : false),
   pref_embeds: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-embeds') !== '0' : true),
+  pref_strippics: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-strippics') !== '0' : true),
   pref_jumbo: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-jumbo') !== '0' : true),
   pref_spoilers: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-spoilers') === '1' : false),
   pref_vcsounds: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-vcsounds') !== '0' : true),

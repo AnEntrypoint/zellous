@@ -287,11 +287,12 @@ export function showFiles(serverId, channel) {
     say((only ? 'Listing ' : 'Uploading ') + file.name + '\u2026');
     try {
       if (store && file.size > store.grant.perFile) throw new Error('that file is over what the store takes in one file');
-      const record = await files.add({ serverId, channelId: channel.id, file, folder: replaces ? folder.value || replaces.folder : folder.value, replaces: replaces?.id || null, stores: store ? [store.key] : [], publicCopy: !only });
+      const sending = await files.media.prepare(file);
+      const record = await files.add({ serverId, channelId: channel.id, file: sending, folder: replaces ? folder.value || replaces.folder : folder.value, replaces: replaces?.id || null, stores: store ? [store.key] : [], publicCopy: !only });
       say('Added ' + file.name + '.');
       if (store) {
         const listed = { ...JSON.parse(record.content), id: record.tags.find((t) => t[0] === 'd')[1].split(':').pop(), author: record.pubkey, versions: [] };
-        try { await deposit(store.key, listed, new Uint8Array(await file.arrayBuffer())); } catch (e) {
+        try { await deposit(store.key, listed, new Uint8Array(await sending.arrayBuffer())); } catch (e) {
           // A file listed only on a store that never got it would be a name with nothing behind it.
           if (only) await files.remove(serverId, channel.id, listed);
           throw new Error((only ? 'it is not listed, because the store did not take it: ' : 'it is added, but the store did not take it: ') + e.message);

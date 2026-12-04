@@ -1054,3 +1054,6 @@ The rule of 547 lost function (macOS and Windows hosts, non-shell programs, --da
 
 ## 552 pin wireweave efe2e60: typing restored for a confirmed danger, live
 watch.sh checks the deployed page.
+
+## 553 picture details are removed before upload
+JPEG, PNG, WebP lose place, device, author, thumbnails and appended data (wireweave image-metadata.js), orientation and colour profile kept; switch in Chat and Media (design settings list, which also now shows the link-preview hint added in 549: it had only been changed in the zellous list, which the library does not draw). pictures.mjs by clicks PICTURES_OK (channel, Files, direct message, switch off). wireweave tests 51/51.

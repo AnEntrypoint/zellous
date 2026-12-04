@@ -22,6 +22,8 @@ run() { n=\$1; shift; timeout -s KILL "\${T:-420}" "\$@" > "$OUT/$NAME-\$n.log" 
 . "$BODY"
 echo PART_DONE \$fail
 RUNNER
-(cd "$(dirname "$GATE")/.." && setsid nohup node "$GATE" run "zellous-$NAME" -- bash "$OUT/$NAME.sh" >> "$LOG" 2>&1 < /dev/null &)
+# Every stream is redirected on the subshell itself, so the caller's pipe closes now and not when the window ends.
+(cd "$(dirname "$GATE")/.." && exec setsid nohup node "$GATE" run "zellous-$NAME" -- bash "$OUT/$NAME.sh") >> "$LOG" 2>&1 < /dev/null &
+disown
 printf '%s\n' "$COMMITS"
 echo "WINDOW_LOG $LOG"

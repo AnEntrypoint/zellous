@@ -1,5 +1,6 @@
 export function installMedia(ww) {
   const media = ww.media;
+  media.keepDetails = () => state.pref_strippics === false;
   window.nostrMedia = {
     upload: (f) => media.upload(f),
     isMedia: (u) => media.isMedia(u),

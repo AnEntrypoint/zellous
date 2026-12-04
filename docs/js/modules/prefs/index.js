@@ -13,6 +13,7 @@ const PREFS = [
   { key: 'rolecolors', signal: 'roleColorsEnabled', store: 'zellous-role-colors', def: true, label: 'Show role colours on names', hint: 'off: every name in the chat is plain' },
   { key: 'previews', signal: 'messagePreviewEnabled', store: 'zellous-message-preview', def: true, label: 'Link previews', hint: 'a card under links, with YouTube thumbnails; off, a link you send is not fetched either' },
   { key: 'embeds', signal: 'pref_embeds', store: 'zellous-pref-embeds', def: true, label: 'Show pictures and media from links', hint: 'direct picture, video and audio links show inline' },
+  { key: 'strippics', signal: 'pref_strippics', store: 'zellous-pref-strippics', def: true, label: 'Remove location and camera details from pictures', hint: 'from JPEG, PNG and WebP pictures you send or add, before they leave this browser; videos and other files go as they are' },
   { key: 'jumbo', signal: 'pref_jumbo', store: 'zellous-pref-jumbo', def: true, label: 'Big emoji', hint: 'a message of only emoji shows them large' },
   { key: 'spoilers', signal: 'pref_spoilers', store: 'zellous-pref-spoilers', def: false, label: 'Always reveal spoilers', hint: 'no click needed on ||hidden|| text' },
   { key: 'vcsounds', signal: 'pref_vcsounds', store: 'zellous-pref-vcsounds', def: true, label: 'Voice sounds', hint: 'a short cue when someone joins or leaves your voice room, and when you mute or deafen' },
@@ -24,7 +25,7 @@ const PREFS = [
   { key: 'devinspect', signal: 'pref_devinspect', store: 'zellous-pref-devinspect', def: false, label: 'Channel and member inspector', hint: 'channel and member ids with their status' },
 ];
 
-const PREF_GROUP = { desktop: 'notif', rolecolors: 'access', motion: 'access', contrast: 'access', ulinks: 'access', sound: 'notif', mentionsonly: 'notif', vcsounds: 'voice', sbsounds: 'voice', previews: 'media', embeds: 'media', jumbo: 'media', spoilers: 'media', h24: 'lang', devmode: 'adv', devevents: 'adv', devinspect: 'adv', devtraffic: 'adv' };
+const PREF_GROUP = { desktop: 'notif', rolecolors: 'access', motion: 'access', contrast: 'access', ulinks: 'access', sound: 'notif', mentionsonly: 'notif', vcsounds: 'voice', sbsounds: 'voice', previews: 'media', strippics: 'media', embeds: 'media', jumbo: 'media', spoilers: 'media', h24: 'lang', devmode: 'adv', devevents: 'adv', devinspect: 'adv', devtraffic: 'adv' };
 
 const ROOT_CLASS = { motion: 'zellous-motion-reduced', contrast: 'zellous-contrast', ulinks: 'zellous-ulinks', spoilers: 'zellous-spoilers' };
 const rootClassPrefs = PREFS.filter((p) => ROOT_CLASS[p.key]);
