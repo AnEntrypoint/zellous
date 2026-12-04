@@ -1039,3 +1039,6 @@ wireweave chat.js asks for a profile once per session while its author is in the
 
 ## 547 an uncontained shell gets no typing; sharesies v2.0.13 printed
 firejail let a guest out in sharesies 2.0.0-2.0.12. wireweave capabilities.isContained (bwrap or docker, witnessed) gates the pairing dialog, the ask-to-type button, the access dialog and TerminalGuest.canType. term-contain.mjs by clicks: TERM_CONTAIN_OK (7 checks) with stand-in bwrap/firejail and the exported 2.0.12; wireweave tests 47/47. Release file v2.0.13 sum 227cea8a... verified by download. term-pair and term-view expect the new rule; term-rig hosts now run under the stand-in bwrap.
+
+## 548 pin: uncontained shells get no typing, live
+sharesies-tag OK (v2.0.13 newest, sum matches the file). Pinned wireweave a7ca6b4; watch.sh checks the deployed page.
