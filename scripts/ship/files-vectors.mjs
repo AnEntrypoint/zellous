@@ -12,7 +12,7 @@ if (process.argv.includes('--red')) {
   const { rmSync } = await import('node:fs');
   const cases = [
     ['with one timestamp counter for every role change', ['src/roles.js', 'created_at: replaceableTs(d), tags: [[\'d\', d], [\'s\', serverId]], content: JSON.stringify(body) });', 'created_at: replaceableTs(), tags: [[\'d\', d], [\'s\', serverId]], content: JSON.stringify(body) });'], 'file-grant'],
-    ['with records listed whoever made them', ['src/files.js', 'if (!urls.length || refused(event)) continue;', 'if (!urls.length) continue;'], 'file-grant'],
+    ['with records listed whoever made them', ['src/files.js', 'if ((!urls.length && !stores.length) || refused(event)) continue;', 'if (!urls.length && !stores.length) continue;'], 'file-grant'],
     ['with a removal taken from anyone', ['src/files.js', 'event.pubkey === author || mayRemove(event.pubkey, author)', 'true'], 'file-remove'],
     ['without the channel in the record being checked', ['src/files.js', 'if (!body || body.channel !== channel) continue;', 'if (!body) continue;'], 'file-replay'],
     ['with any version allowed to replace any file', ['src/files.js', '|| (old.author !== file.author && !mayRemove(file.author, old.author))', ''], 'file-version'],

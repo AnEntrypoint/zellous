@@ -7,7 +7,10 @@ const SAID = {
   'message-deleted': 'deleted a message by', 'report-resolved': 'resolved a report about',
   'share-start': 'started a share', 'grant-used': 'used a grant', join: 'let a viewer join', leave: 'saw a viewer leave', 'input-enabled': 'enabled typing for', denied: 'refused', revoke: 'revoked', panic: 'pressed panic', 'share-end': 'ended a share', requests: 'recorded forwarded requests',
   'bot-granted': 'added the bot', 'bot-revoked': 'removed the bot', 'bot-started': 'started', 'bot-stopped': 'stopped', 'bot-refused': 'refused calls', 'bot-limited': 'hit its rate limit',
+  'store-granted': 'added the file store', 'store-revoked': 'removed the file store', 'store-started': 'started', 'store-deposit': 'kept', 'store-delete': 'deleted', 'store-refused': 'refused requests',
 };
+const bytes = (n) => (n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(1) + ' MB');
+const kept = (files) => files.map((f) => 'a file of ' + bytes(f.size) + ' (' + f.sha256.slice(0, 8) + ')' + (f.subject ? ' from ' + nameOf(f.subject) : '')).join(', ');
 
 const el = (tag, props = {}, ...children) => {
   const node = Object.assign(document.createElement(tag), props);
@@ -24,7 +27,7 @@ const channelName = (id) => (window.state.channels || []).find((c) => c.id === i
 
 export const mayReadAudit = (serverId) => wire().roles.policy.decide(serverId, wire().auth.pubkey, 'view-audit').allow;
 
-const sentence = (e) => (e.bot ? ['The bot', nameOf(e.by), SAID[e.type] || e.type, e.count ? e.count + ' times' : ''].filter(Boolean).join(' ') : [
+const sentence = (e) => (e.store ? ['The file store', nameOf(e.by), SAID[e.type] || e.type, kept(e.files || []), e.count ? e.count + ' times' : ''].filter(Boolean).join(' ') : e.bot ? ['The bot', nameOf(e.by), SAID[e.type] || e.type, e.count ? e.count + ' times' : ''].filter(Boolean).join(' ') : [
   e.host ? 'Share host of ' + nameOf(e.by) : nameOf(e.by),
   SAID[e.type] || e.type,
   e.subject && /^[0-9a-f]{64}$/.test(e.subject) ? nameOf(e.subject) : '',
