@@ -71,6 +71,8 @@ add('events-page', 'events-page', [], {}, 300);
 add('events-page-red', 'events-page', ['--red'], {}, 700);
 add('presence-order', 'presence-order', [], {}, 200);
 add('presence-order-red', 'presence-order', ['--red'], {}, 600);
+add('forum-deleted', 'forum-deleted', [], {}, 300);
+add('forum-deleted-red', 'forum-deleted', ['--red'], {}, 900);
 add('private-vectors', 'private-vectors');
 add('private-vectors-red', 'private-vectors', ['--red'], {}, 600);
 add('forward-share', 'forward-share');

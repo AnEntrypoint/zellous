@@ -7,8 +7,25 @@ const threadManager = {
     return this._threads.get(channelId) || [];
   },
 
+  _forumPost() {
+    return window.zModules.trait(state.currentChannel?.type, 'forumPosts') ? state.activeThreadId : null;
+  },
+
+  _showReplies() {
+    state.threads = window.nostrForum.repliesFor(state.activeThreadId).map((r) => ({ id: r.id, title: r.content, author: window.chat.resolveProfile(r.author), time: r.timestamp }));
+  },
+
+  // Replies arrive and removals take effect while a post is open.
+  forumChanged() {
+    const post = this._forumPost();
+    if (!post || !state.threadPanelOpen) return;
+    if (window.nostrForum.removed(post)) { state.activeThreadId = null; state.threads = []; return this.closePanel(); }
+    this._showReplies();
+  },
+
   _syncOpenPanel() {
     if (!state.threadPanelOpen) return;
+    if (this._forumPost()) return this._showReplies();
     const parentId = state.currentChannel?.id;
     state.threads = this.listFor(parentId);
   },
@@ -79,9 +96,6 @@ const threadManager = {
     window.nostrForum.loadReplies(postId);
     const posts = window.nostrForum.listFor(state.currentChannel?.id);
     const post = posts.find((p) => p.id === postId);
-    state.threads = window.nostrForum.repliesFor(postId).map((r) => ({
-      id: r.id, title: r.content, author: r.author, time: r.timestamp
-    }));
     this.openPanel(state.currentChannel?.id);
     return post;
   },
@@ -97,9 +111,7 @@ const threadManager = {
     const post = posts.find((p) => p.id === state.activeThreadId);
     const result = await window.nostrForum.reply(state.activeThreadId, post?.author, content);
     window.nostrForum.loadReplies(state.activeThreadId);
-    state.threads = window.nostrForum.repliesFor(state.activeThreadId).map((r) => ({
-      id: r.id, title: r.content, author: r.author, time: r.timestamp
-    }));
+    this._showReplies();
     return result;
   }
 };
