@@ -58,6 +58,8 @@ add('term-admin-end-red', 'term-admin-end', ['--red']);
 add('bot-real', 'bot-real', [], {}, 600);
 add('files-vectors', 'files-vectors', [], {}, 600);
 add('files-vectors-red', 'files-vectors', ['--red'], {}, 1500);
+add('store-live', 'store-live', [], {}, 330);
+add('store-live-red', 'store-live', ['--red'], {}, 700);
 add('store-vectors', 'store-vectors', [], {}, 120);
 add('store-vectors-red', 'store-vectors', ['--red'], {}, 600);
 add('files-page', 'files-page', [], {}, 400);
