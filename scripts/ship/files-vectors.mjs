@@ -122,6 +122,8 @@ try {
   await mod.files.add({ serverId: server, channelId: channel, file: text('banned.txt', 'soon gone') });
   const first = await settled('banned.txt before-denial.txt plan.txt');
   await pause(1100);
+  // A burst of unrelated changes just before: with one counter for all of them the denial would be dated ahead of what follows it.
+  for (let i = 0; i < 12; i++) await owner.roles.setMemberRoles(server, nostrTools.getPublicKey(nostrTools.generateSecretKey()), ['sharer']);
   await owner.roles.setOverride(server, channel, ben.auth.pubkey, { deny: ['upload'] });
   await pause(1100);
   await crafted(ben, { name: 'after-denial.txt' });

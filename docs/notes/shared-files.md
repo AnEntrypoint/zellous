@@ -1,6 +1,6 @@
 # Shared files
 
-Status: **approved 2026-12-04**, all four decisions as recommended, with the additions below. Built: the rules in wireweave `src/files.js` (`scripts/ship/files-vectors.mjs`: F1, F2, F4, F8, F9) and the Files panel (`scripts/ship/files-page.mjs`, by clicks: F3, F7, F10, the warning, the off switch, the size line). Not built: files in private channels, so F5 and F6 are not run. Written 2026-12-04. Spec: `zellous-platform.md` P5. Builds on the [policy engine](policy-engine.md) and [private channels](private-channels.md).
+Status: **approved 2026-12-04**, all four decisions as recommended, with the additions below. Built: the rules in wireweave `src/files.js` (`scripts/ship/files-vectors.mjs`: F1, F2, F4, F8, F9) and the Files panel (`scripts/ship/files-page.mjs`, by clicks: F3, F7, F10, the warning, the off switch, the size line). Files in private channels since 2026-12-04: F5 and F6 run in `private-channel.mjs` (real clients, a file server that keeps every body and header) and by clicks in `private-page.mjs`. The off switch, the warnings for programs, the svg rule and the size line are all built; the size line leaves private channels out and says so. Written 2026-12-04. Spec: `zellous-platform.md` P5. Builds on the [policy engine](policy-engine.md) and [private channels](private-channels.md).
 
 ## Which one first: shared files, not a shared board
 
@@ -26,6 +26,10 @@ It is a list of pointers. The bytes stay on public file servers (Blossom, at mos
 - Who may: **read** = `view`; **add** = `send` and `upload`; **remove or rename own** = the author; **remove others'** = `manage-messages` in that channel, with an audit entry. No new permission bit. Per-role access is the channel's own overrides, set where they are set today. Bans, time outs, slowmode, verification levels and join screening apply to adding as to posting.
 - Reading rule: a record counts only if its author may add there by `decide` at its time; a removal only from the author or someone who may remove. Same rule in every reader.
 - Bridge and bots: neither adds or reads files in this version.
+
+## Private channels, as built (2026-12-04)
+
+The file is encrypted with AES-GCM under a random key made for it and uploaded under the name `blob`; the message under the epoch key carries `{id, name, folder, size, type, sha256, urls, key, nonce, x, replaces?, rev?}`, and a removal is a message carrying `{unfile: {id, author}}`. A rename is a new message for the same id with a higher `rev`, since messages of one second have no order. The channel shows one line for an added file ("Added a file: name (see Files)"), which search and unread marks see; renames and removals add none. Who may add, remove and replace is the rule above, read over the opened messages; the panel reads every message under the keys held, page by page. File stores are not offered there. A moderator removal is recorded in the audit log without the file's name. A copy someone still holds is encrypted with the same key and nonce, so it has the listed address by hash. A newcomer without history is listed nothing added before; a person removed keeps what they could already read, the keys of those files included. Removing a file takes it out of the list and leaves the encrypted bytes on the file server.
 
 ## Added at approval
 

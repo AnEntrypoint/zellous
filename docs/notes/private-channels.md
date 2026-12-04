@@ -80,17 +80,20 @@ Restricted keeps its meaning and its warning: **listed only to some, readable by
 | K9 | Wrap tags reveal membership | derived tags, no `p` | `priv-tags` |
 | K10 | Policy relays unreadable | no send, no rotation | `priv-health` |
 | K12 | A key, wrap content or plaintext reaching a log, a report, a screenshot or a relay event other than as ciphertext | nothing in the key code prints; witnessed over a whole run of the app | `priv-log` (with the app half) |
+| F5 | File name, folder, bytes or key in anything a relay or file server is given | encryption before upload, generic name, key inside the message | `priv-file-plain`, `priv-plain` |
+| F6 | The same in storage or the console | held in memory | `priv-log`, `priv-ui-store`, `priv-ui-log` |
+| K13 | A notification carrying a private text out of the page | generic body and title | `priv-ui-notify` |
 | K11 | Another identity on the same device reads cached plaintext | cache per identity, wiped on switch | `priv-cache` |
 
 ## What the client holds
 
-Keys and opened texts are held in memory only, for the signed in identity, and are dropped with it: nothing of them is written to storage (checks `priv-log`, `priv-cache`). A reload reads the wraps again from the relays. The channel's entry in the owner's list carries no name; the name travels inside the wraps, so renaming is not built yet. A channel whose list entry has not arrived is treated as private when its id has the private shape, so nothing leaves in the clear by being early.
+Keys and opened texts are held in memory only, for the signed in identity, and are dropped with it: nothing of them is written to storage (checks `priv-log`, `priv-cache`). A reload reads the wraps again from the relays. The channel's entry in the owner's list carries no name; the name travels inside the wraps, so renaming (since 2026-12-04) makes a new key and wraps it, under the new name, to everyone allowed. Only someone who hands out keys and holds the current one can do it, from the channel's menu. A channel whose list entry has not arrived is treated as private when its id has the private shape, so nothing leaves in the clear by being early.
 
 ## Build order
 
 1. Done: wireweave epochs, wraps, the reading and sending rules as pure functions with vectors (K2 to K10, with `--red`).
-2. Done (2026-12-04): wireweave runs a private channel (`private-session.js`, `chat-sealed.js`) and the app has the screens: the server menu makes one (owner only), "About this private channel" says what is promised and what to do after a lost device or key. Nothing typed or read in one is saved or published in the clear: no draft, reminder, bookmark text or channel name, link preview, reaction, thread, pin or poll. Search finds what this device has opened since the page loaded (2026-12-04; checks `priv-ui-search`, `priv-ui-search-closed`). Not built for them: unread marks and notifications, renaming, files.
-3. Files and converting a restricted channel. Search over the local cache is done.
+2. Done (2026-12-04): wireweave runs a private channel (`private-session.js`, `chat-sealed.js`) and the app has the screens: the server menu makes one (owner only), "About this private channel" says what is promised and what to do after a lost device or key. Nothing typed or read in one is saved or published in the clear: no draft, reminder, bookmark text or channel name, link preview, reaction, thread, pin or poll. Search finds what this device has opened since the page loaded (2026-12-04; checks `priv-ui-search`, `priv-ui-search-closed`). 
+3. Done (2026-12-04): files (see [shared files](shared-files.md)), converting a restricted channel, search, unread marks and notifications, renaming. Unread marks come from the messages this device opened, for the server one is in and, for up to 20 private channels, the other joined servers; they are held in memory. A desktop notification names the sender and says only that something arrived in a private channel: no text, no channel name, since the system keeps notifications outside the page. A client does key duty (wrapping, rotating) only in the server it is currently in. Not built for them: reactions, threads, pins, polls.
 
 ## Decisions (approved as recommended, 2026-12-04)
 
