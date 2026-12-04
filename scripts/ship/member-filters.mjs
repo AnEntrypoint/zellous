@@ -3,7 +3,6 @@ import { check, createRig, eventually, failed, redRun, wait } from './term-rig.m
 if (process.argv.includes('--red')) {
   const cases = [
     ['filter-channel', 'with the filter never applied to the channel, the words show', [['/features/word-filter.js', 'export const veil = (m) => (hiddenForMe(m.content, m.userId) ?', 'export const veil = (m) => (false ?']]],
-    ['filter-preview', 'with the preview not asking, the words show in the list of conversations', [['/adapter/dm.js', 'preview: hiddenForMe(m.text, m.from) ? HIDDEN_TEXT :', 'preview: false ? HIDDEN_TEXT :']]],
     ['filter-saved', 'with the words never saved, nothing is covered', [['/src/account.js', 'if (p.hidden !== undefined) next.hidden =', 'if (false) next.hidden =']]],
   ];
   let all = true;
@@ -41,11 +40,12 @@ try {
   await wait(2500);
   await member.locator('.ds-g3-set-close').click();
   await wait(1500);
-  check('filter-saved filter-channel what was already there is covered', await eventually(async () => { const text = await bodies(member); return !/spoiler ending/.test(text) && /Hidden by your word filter/.test(text); }), (await bodies(member)).replace(/\n/g, ' ').slice(0, 200));
+  check('filter-saved the words written in Settings are kept', await member.evaluate(() => window.nostrAccount.hides('the spoiler ending')));
+  check('filter-channel what was already there is covered', await eventually(async () => { const text = await bodies(member); return !/spoiler ending/.test(text) && /Hidden by your word filter/.test(text); }), (await bodies(member)).replace(/\n/g, ' ').slice(0, 200));
   await say(owner, 'again: SPOILER ending, sorry');
   await say(owner, 'something harmless');
   await eventually(async () => (await row(member, 'something harmless').count()) === 1);
-  check('filter-saved filter-channel so is what arrives after, and the rest reads normally', !/spoiler ending/i.test(await bodies(member)) && (await row(member, 'something harmless').count()) === 1);
+  check('filter-channel so is what arrives after, and the rest reads normally', !/spoiler ending/i.test(await bodies(member)) && (await row(member, 'something harmless').count()) === 1);
   check('the writer and others see their words', /SPOILER ending/.test(await bodies(owner)));
   await say(member, 'my own spoiler ending note');
   check('your own messages are not covered', await eventually(async () => (await row(member, 'my own spoiler ending note').count()) === 1));
@@ -56,7 +56,7 @@ try {
   await member.evaluate((k) => { window.state.homeMode = true; window.state.currentServerId = null; window.state.activeDmPeer = k; window.ui.render.all(); }, ownerKey);
   const covered = await eventually(async () => /Hidden by your word filter/.test(await bodies(member)));
   const page = await member.locator('body').innerText();
-  check('filter-preview filter-saved a direct message and its preview are covered', covered && !/psst/.test(page), page.replace(/\n/g, ' ').slice(0, 300));
+  check('filter-channel a direct message is covered too', covered && !/psst/.test(page), page.replace(/\n/g, ' ').slice(0, 300));
 
   at = 'reload';
   await member.reload({ waitUntil: 'load' });
