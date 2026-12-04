@@ -6,6 +6,7 @@ const SAID = {
   'member-roles': 'set the roles of', 'channel-permissions': 'changed channel permissions', rules: 'changed the server rules', admit: 'let in', refuse: 'removed the admission of',
   'message-deleted': 'deleted a message by', 'report-resolved': 'resolved a report about',
   'share-start': 'started a share', 'grant-used': 'used a grant', join: 'let a viewer join', leave: 'saw a viewer leave', 'input-enabled': 'enabled typing for', denied: 'refused', revoke: 'revoked', panic: 'pressed panic', 'share-end': 'ended a share', requests: 'recorded forwarded requests',
+  'bot-granted': 'added the bot', 'bot-revoked': 'removed the bot', 'bot-started': 'started', 'bot-stopped': 'stopped', 'bot-refused': 'refused calls', 'bot-limited': 'hit its rate limit',
 };
 
 const el = (tag, props = {}, ...children) => {
@@ -23,14 +24,14 @@ const channelName = (id) => (window.state.channels || []).find((c) => c.id === i
 
 export const mayReadAudit = (serverId) => wire().roles.policy.decide(serverId, wire().auth.pubkey, 'view-audit').allow;
 
-const sentence = (e) => [
+const sentence = (e) => (e.bot ? ['The bot', nameOf(e.by), SAID[e.type] || e.type, e.count ? e.count + ' times' : ''].filter(Boolean).join(' ') : [
   e.host ? 'Share host of ' + nameOf(e.by) : nameOf(e.by),
   SAID[e.type] || e.type,
   e.subject && /^[0-9a-f]{64}$/.test(e.subject) ? nameOf(e.subject) : '',
   e.channel ? 'in #' + channelName(e.channel) : '',
   e.minutes ? 'for ' + e.minutes + ' min' : '',
   [e.cap, e.label, e.scope, e.reason, e.detail].filter(Boolean).join(', '),
-].filter(Boolean).join(' ');
+].filter(Boolean).join(' '));
 
 export function showAudit(serverId) {
   document.getElementById('auditModal')?.remove();

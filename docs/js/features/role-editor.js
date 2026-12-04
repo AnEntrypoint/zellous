@@ -6,7 +6,7 @@ const BITS = [
   ['send', 'Send messages', true], ['react', 'React', true], ['upload', 'Upload files', true], ['thread', 'Start threads', true],
   ['manage-messages', 'Delete others’ messages and read their reports (not slowed)', true],
   ['voice-join', 'Join voice', true], ['voice-speak', 'Speak', true], ['voice-video', 'Use the camera', true], ['screen-share', 'Share the screen', true], ['page-share', 'Share a page', true],
-  ['cap-host:terminal', 'Share a terminal', true],
+  ['cap-host:terminal', 'Share a terminal', true], ['cap-host:bot', 'Add and remove bots', true],
   ['invite', 'Make invites', false], ['admit', 'Let people in', false], ['timeout', 'Time people out', false], ['mute', 'Mute people in a channel', false],
   ['voice-moderate', 'Server mute, deafen and move', false], ['nicknames', 'Change others’ nicknames', false], ['kick', 'Disconnect from voice', false],
   ['ban', 'Ban and kick', false], ['manage-roles', 'Edit roles below their own', false], ['manage-server', 'Revoke anyone’s invites', false], ['view-audit', 'Read the audit log (entries written from then on)', false], ['automod', 'Run auto moderation while online', false],

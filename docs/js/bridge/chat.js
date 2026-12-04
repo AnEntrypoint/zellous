@@ -97,6 +97,8 @@ export function installChat(ww) {
   const ONLINE_WINDOW_MS = 5 * 60 * 1000;
   const MEMBERS_EXPIRY_SLACK_MS = 1000;
   let membersExpiryTimer = null;
+  // A bot goes by the name its grant gave, wherever a name is shown, never by what its own profile claims.
+  const nameFor = (pk) => { const bot = state.currentServerId && ww.bans?.botOf(state.currentServerId, pk); return bot ? bot.name + ' (bot)' : chat.resolveProfile(pk); };
   function _updateChatMembers(msgs) {
     const lastSeen = new Map();
     (msgs || []).forEach(m => {
@@ -108,7 +110,7 @@ export function installChat(ww) {
     if (a.pubkey) lastSeen.set(a.pubkey, now);
     for (const [id, ts] of lastSeen) { const kicked = window.nostrBans?.kickedFromServerAt(state.currentServerId, id) || 0; if (kicked && id !== a.pubkey && ts <= kicked * 1000) lastSeen.delete(id); }
     const members = Array.from(lastSeen.entries()).map(([id, ts]) => ({
-      id, username: chat.resolveProfile(id), online: (now - ts) <= ONLINE_WINDOW_MS
+      id, username: nameFor(id), online: (now - ts) <= ONLINE_WINDOW_MS
     }));
     clearTimeout(membersExpiryTimer);
     const nextExpiryMs = Math.min(...members.filter((m) => m.online && m.id !== a.pubkey).map((m) => lastSeen.get(m.id) + ONLINE_WINDOW_MS - now));
@@ -138,7 +140,7 @@ export function installChat(ww) {
     async loadHistory(channelId) { await ww.setCurrentChannel(channelId); },
     deleteMessage: (id) => chat.deleteMessage(id),
     editMessage: (id, content, opts) => chat.editMessage(id, content, opts),
-    resolveProfile: (pk) => chat.resolveProfile(pk),
+    resolveProfile: (pk) => nameFor(pk),
     typingPubkeys: () => chat.typingPubkeys(),
     sendTyping: () => chat.sendTyping(),
     updateProfile: (pk, p) => chat.updateProfile(pk, p),

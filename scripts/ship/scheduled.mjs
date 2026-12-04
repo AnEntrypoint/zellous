@@ -38,6 +38,8 @@ add('csp-cdn', 'csp-live', [], { CSP_CDN: '1' });
 add('term-pair', 'term-pair');
 add('term-pair-red', 'term-pair', ['--red']);
 add('atomic', 'atomic');
+add('bots-page', 'bots-page');
+add('bots-page-red', 'bots-page', ['--red'], {}, 900);
 add('bot-vectors', 'bot-vectors');
 add('bot-vectors-red', 'bot-vectors', ['--red'], {}, 600);
 add('private-vectors', 'private-vectors');

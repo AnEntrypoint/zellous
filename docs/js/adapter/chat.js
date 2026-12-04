@@ -11,6 +11,7 @@ import { annotate, completionPeople, outgoingMentions } from '../features/mentio
 import { reportFailure } from '../failure.js';
 import { parseQuery, matches } from '../features/message-search.js';
 import { messageLink } from '../features/message-link.js';
+import { botCards } from '../features/bots.js';
 import { recentEmoji, noteEmoji } from '../features/recent-emoji.js';
 
 const UNDO_MS = 6000;
@@ -148,6 +149,7 @@ export function buildChat({ v, S, call }) {
         activeThreadId: v('activeThreadId', null),
         threads: v('threads', []),
         resolveAuthor,
+        botsByKey: dm ? {} : botCards(window.state.currentServerId),
       };
     },
     actions: {

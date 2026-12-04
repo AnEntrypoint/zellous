@@ -78,7 +78,7 @@ window.__wireweaveReady = (async () => {
   });
   window.__zellous = window.__zellous || {};
   window.__zellous.generateKeyWithConfirm = generateKeyWithConfirm;
-  Object.assign(window.__zellous, { net: window.nostrNet, auth: window.auth, chat: window.chat, dm: window.dm, channels: window.channelManager, servers: window.serverManager, voice: window.nostrVoice, message: window.message, roles: window.serverRoles, bans: window.nostrBans, mutes: window.nostrMutes, settings: window.serverSettings, pages: window.serverPages, forum: window.nostrForum, media: window.nostrMedia, fsm, reactions: window.nostrReactions, unread: window.nostrUnread, wireweave: ww, inspect, capabilities: mod.capabilities, reports: mod.reports, terminalGuest: mod.createTerminalGuest });
+  Object.assign(window.__zellous, { net: window.nostrNet, auth: window.auth, chat: window.chat, dm: window.dm, channels: window.channelManager, servers: window.serverManager, voice: window.nostrVoice, message: window.message, roles: window.serverRoles, bans: window.nostrBans, mutes: window.nostrMutes, settings: window.serverSettings, pages: window.serverPages, forum: window.nostrForum, media: window.nostrMedia, fsm, reactions: window.nostrReactions, unread: window.nostrUnread, wireweave: ww, inspect, capabilities: mod.capabilities, policy: mod.policy, botPairing: mod.botPairing, reports: mod.reports, terminalGuest: mod.createTerminalGuest });
 
   document.addEventListener('nostr:login', () => { window.nostrNet.connect(); window.dm.subscribeAll(); });
   if (ww.auth.pubkey) window.dm.subscribeAll();

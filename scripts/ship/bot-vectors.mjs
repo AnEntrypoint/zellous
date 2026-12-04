@@ -13,11 +13,12 @@ if (process.argv.includes('--red')) {
     ['without revocation', [B, 'const end = Math.min(Infinity, ...ends);', 'const end = Infinity;'], 'bot-revoked'],
     ['with anyone allowed to issue', [B, "if (author === key || !decide({ state, subject: author, permission: 'cap-host:bot', now }).allow) continue;", 'if (author === key) continue;'], ['src/policy/bots.js', "const channels = w.channels.filter((channel) => may(w.by, channel));", 'const channels = w.channels;'], 'bot-issue'],
     ['with a demoted issuer\u2019s bots kept', [B, "const channels = w.channels.filter((channel) => may(w.by, channel));", 'const channels = w.channels;'], 'bot-issuer'],
-    ['without the per minute rule', [B, 'if (grant && times.length >= grant.perMinute) hidden.add(m.id);', ''], 'bot-rate'],
+    ['without the per minute rule', [B, 'else if (times.length >= grant.perMinute) hidden.add(m.id);', ''], 'bot-rate'],
     ['with a bot treated as a member once its grant ends', ['src/policy/resolve.js', "if (state.bots.has(pubkey)) return new Set(BOT_BITS);", ''], 'bot-reach'],
     ['with any name accepted', [B, "if (RESERVED.test(flat(name))) return 'That name reads as staff';", ''], 'bot-name'],
     ['with extra fields read from a pairing answer', ['src/bot-pairing.js', "return refuse('carries something a pairing answer may not');", ''], 'bot-token'],
     ['without the health rule', [B, '(goodAsOf === null || atSec <= goodAsOf) && ', ''], 'bot-health'],
+    ['with one relay counted as enough', ['src/bans.js', 'const healthy = this.pool.connectedCount() >= quorum(total);', 'const healthy = this.pool.connectedCount() >= 1;'], 'bot-quorum'],
   ];
   let ok = true;
   for (const entry of cases) {
@@ -67,7 +68,13 @@ const reader = (state, goodAsOf) => {
   if (goodAsOf !== undefined) bans.goodAsOf = () => goodAsOf;
   return bans;
 };
-const shown = (state, at, channel = 'news', goodAsOf) => !reader(state, goodAsOf).refuses(server, channel, who.bot.pk, 'send', at);
+const shown = (state, at, channel = 'news', goodAsOf) => {
+  const bans = reader(state, goodAsOf);
+  const listed = !bans.tooSoon(server, channel, [{ id: 'x', userId: who.bot.pk, timestamp: at * 1000 }]).has('x');
+  const counted = !bans.botRefuses(server, channel, who.bot.pk, at);
+  if (listed !== counted) throw new Error('the list and the unread count disagree about a bot post');
+  return listed;
+};
 
 const words = Array.from({ length: 2048 }, (_, i) => 'w' + i);
 const pairing = await createPairing({ user: who.admin.pk, relays: ['wss://a.example'], now: NOW, encodeBytes: (p, b) => p + Buffer.from(b).toString('hex') });
@@ -117,6 +124,17 @@ check('bot-victim nobody turns a person with a role, or through a stranger\u2019
 const posts = [0, 5, 10, 15, 20, 75].map((s, i) => ({ id: 'm' + i, userId: who.bot.pk, timestamp: (T - 200 + s) * 1000 }));
 const hidden = [...reader(live).tooSoon(server, 'news', posts)].sort();
 check('bot-rate past three a minute every reader hides the rest', hidden.join() === 'm3,m4', hidden.join() || 'nothing hidden');
+const events = new EventTarget();
+let connected = 0;
+const flaky = new Bans({ relayPool: { urls: ['a', 'b', 'c'], connectedCount: () => connected, addEventListener: (...a) => events.addEventListener(...a) }, policy: { state: () => live, addEventListener() {}, dispatchEvent: () => events.dispatchEvent(new Event('redraw')), servers: new Map([[server, 1]]) } });
+let redraws = 0;
+events.addEventListener('redraw', () => redraws++);
+const held = () => flaky.botRefuses(server, 'news', who.bot.pk, T - 100);
+const atStart = held();
+connected = 2; events.dispatchEvent(new Event('relay-status'));
+const with2 = held();
+connected = 1; events.dispatchEvent(new Event('relay-status'));
+check('bot-quorum posts wait until most relays answer, come back then, and older ones stay when it is lost again', atStart && !with2 && !held() && flaky.botRefuses(server, 'news', who.bot.pk, T + 60) && redraws === 2, 'start held ' + atStart + ', redraws ' + redraws);
 check('bot-health with the policy unreadable, nothing newer than the last good read is shown', shown(live, T - 400, 'news', T - 300) && !shown(live, T - 100, 'news', T - 300));
 const names = ['Server Admin', 'moderator', 'Аdmin', 'x\u200by', 'Ana'].map((n) => [n, P.botNameRefusal(n, ['ana'])]);
 check('bot-name a name that reads as staff, hides characters or copies a member is refused', names.every(([, r]) => r), names.map(([n, r]) => JSON.stringify(n) + (r ? '' : ' accepted')).join(' '));

@@ -5,6 +5,7 @@ import { mayReadQueue, reportStore, showReportQueue } from './report-queue.js';
 import { mayAdmit, showAdmissions, showScreening, waitingFor } from './screening.js';
 import { mayEditRoles, showRoles } from './role-editor.js';
 import { mayReadAudit, showAudit } from './audit-view.js';
+import { mayAddBots, showBots } from './bots.js';
 import { showAutomod } from './automod-rules.js';
 import { terminalMenuItems } from './terminal-entry.js';
 import { MUTE_SPANS, mutedUntil, mutedLabel, setChannelMutes, channelMuteLabel } from './server-mute.js';
@@ -60,6 +61,7 @@ export function showServerMenu(serverId, x, y) {
     owner && !isPublic && state.currentServerId === serverId && { label: 'Who may take part', onSelect: () => showScreening(serverId) },
     !isPublic && state.currentServerId === serverId && mayEditRoles(serverId) && { label: 'Roles and permissions', onSelect: () => showRoles(serverId) },
     !isPublic && state.currentServerId === serverId && mayReadAudit(serverId) && { label: 'Audit log', onSelect: () => showAudit(serverId) },
+    !isPublic && state.currentServerId === serverId && mayAddBots(serverId) && { label: 'Bots', onSelect: () => showBots(serverId) },
     owner && !isPublic && state.currentServerId === serverId && { label: 'Auto moderation', onSelect: () => showAutomod(serverId) },
     owner && { label: 'Edit server', onSelect: () => manager.showEditModal(serverId) },
     owner && !isPublic && state.currentServerId === serverId && { label: 'Bridge keys', onSelect: () => showBridgeKeys(serverId) },
