@@ -70,10 +70,11 @@ export const redRun = (script, { name, env, expect }) => {
   return seen;
 };
 
-export async function createRig({ hostDir = sharesiesDir } = {}) {
+export async function createRig({ hostDir = sharesiesDir, relayCount = 3 } = {}) {
   const createTestnet = (await import(sharesiesDir + '/node_modules/hyperdht/testnet.js')).default;
   const devPort = await freePort();
-  const relayPorts = [await freePort(), await freePort(), await freePort()];
+  const relayPorts = [];
+  while (relayPorts.length < relayCount) relayPorts.push(await freePort());
   const relays = relayPorts.map((port) => new EphemeralRelay({ WebSocketServer, port }));
   const urls = relayPorts.map((port) => 'ws://127.0.0.1:' + port);
   const dev = startDevServer(devPort, { env: { WIREWEAVE_DIR: wireweaveDir } });

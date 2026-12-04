@@ -52,6 +52,8 @@ add('privacy', 'privacy', [], {}, 300);
 add('privacy-red', 'privacy', ['--red'], {}, 600);
 add('live-traffic', 'live-traffic', [], {}, 300);
 add('live-traffic-red', 'live-traffic', ['--red'], {}, 900);
+add('data-saver', 'data-saver', [], {}, 280);
+add('data-saver-red', 'data-saver', ['--red'], {}, 500);
 add('pictures', 'pictures', [], {}, 280);
 add('pictures-red', 'pictures', ['--red'], {}, 600);
 add('term-contain', 'term-contain', [], {}, 500);

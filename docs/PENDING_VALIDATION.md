@@ -1063,3 +1063,6 @@ watch.sh checks the deployed page.
 
 ## 555 picture witnesses
 build 483c4e212cd2 RESULT OK. PICTURES_RED_OK 4, FILES_PAGE_OK, DM_FILE_E2E_OK, LOGIN_OK. privacy failed once on EADDRINUSE (term-rig asked for free ports on 127.0.0.1 only, the relay listens on every address); fixed, PRIVACY_OK.
+
+## 556 data saver
+Setting in Chat and Media, follows navigator.connection.saveData until chosen: pool.setReadLimit(3) for history, counts, names, presence (authority, deletions, DM, private, voice from all; publishing to all); attached pictures, video, audio offered and fetched on a click; no link preview fetch, no linked picture. data-saver.mjs DATA_SAVER_OK 7 on five local relays; wireweave 52/52. measure.mjs local with saver: join down 2263 to 1216 KB, reload 2081 to 1121, active 182/83 to 119/41 KB/min, no change idle. Found: a member who reloads an invite link is asked to join again (older than this change).

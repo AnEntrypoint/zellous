@@ -146,6 +146,7 @@ const local = async (browser) => {
     await countedRelays(context, tally);
     watchHttp(context, { requests: 0, bytes: 0, hosts: {} });
     await context.addInitScript(countTimers);
+    if (process.env.MEASURE_SAVER) await context.addInitScript(() => localStorage.setItem('zellous-pref-datasaver', '1'));
     const page = await context.newPage();
     const errors = []; page.on('pageerror', (e) => errors.push(e.message));
     const t0 = Date.now();

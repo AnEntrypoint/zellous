@@ -1,10 +1,14 @@
 import { reportFailure } from '../failure.js';
+import { browserSavesData } from '../features/os-prefs.js';
 
 const BOOT_GRACE_MS = 3000;
 const DROP_GRACE_MS = 800;
 
 export function installNetwork(ww) {
   const net = ww.pool;
+  // Subscribing runs it once now, so the limit stands before the first request.
+  window.stateSignals.pref_datasaver.subscribe((on) => net.setReadLimit(on ? 3 : 0));
+  navigator.connection?.addEventListener?.('change', () => { if (localStorage.getItem('zellous-pref-datasaver') === null) window.stateSignals.pref_datasaver.value = browserSavesData(); });
   window.nostrNet = {
     connect: () => net.connect(),
     disconnect: () => net.disconnect(),

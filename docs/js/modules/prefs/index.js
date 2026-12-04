@@ -1,6 +1,6 @@
 import { registerModule } from '../registry.js';
 import { askForNotifications } from '../../features/desktop-notify.js';
-import { prefersReducedMotion, prefersMoreContrast, applyTextScale, TEXT_SCALES, TEXT_SCALE_KEY } from '../../features/os-prefs.js';
+import { prefersReducedMotion, prefersMoreContrast, browserSavesData, applyTextScale, TEXT_SCALES, TEXT_SCALE_KEY } from '../../features/os-prefs.js';
 
 const PREFS = [
   { key: 'compact', signal: 'pref_compact', store: 'zellous-pref-compact', def: false, radio: true },
@@ -11,6 +11,7 @@ const PREFS = [
   { key: 'contrast', signal: 'pref_contrast', store: 'zellous-pref-contrast', def: prefersMoreContrast(), label: 'Higher contrast', hint: 'brighter text and clearer edges' },
   { key: 'ulinks', signal: 'pref_ulinks', store: 'zellous-pref-ulinks', def: false, label: 'Always underline links', hint: 'easier to tell links from text' },
   { key: 'rolecolors', signal: 'roleColorsEnabled', store: 'zellous-role-colors', def: true, label: 'Show role colours on names', hint: 'off: every name in the chat is plain' },
+  { key: 'datasaver', signal: 'pref_datasaver', store: 'zellous-pref-datasaver', def: browserSavesData(), label: 'Data saver', hint: 'history, names and counts are read from three relays; pictures and media wait for a click and links are not previewed. Everything you send still goes to every relay' },
   { key: 'previews', signal: 'messagePreviewEnabled', store: 'zellous-message-preview', def: true, label: 'Link previews', hint: 'a card under links, with YouTube thumbnails; off, a link you send is not fetched either' },
   { key: 'embeds', signal: 'pref_embeds', store: 'zellous-pref-embeds', def: true, label: 'Show pictures and media from links', hint: 'direct picture, video and audio links show inline' },
   { key: 'strippics', signal: 'pref_strippics', store: 'zellous-pref-strippics', def: true, label: 'Remove location and camera details from pictures', hint: 'from JPEG, PNG and WebP pictures you send or add, before they leave this browser; videos and other files go as they are' },
@@ -25,7 +26,7 @@ const PREFS = [
   { key: 'devinspect', signal: 'pref_devinspect', store: 'zellous-pref-devinspect', def: false, label: 'Channel and member inspector', hint: 'channel and member ids with their status' },
 ];
 
-const PREF_GROUP = { desktop: 'notif', rolecolors: 'access', motion: 'access', contrast: 'access', ulinks: 'access', sound: 'notif', mentionsonly: 'notif', vcsounds: 'voice', sbsounds: 'voice', previews: 'media', strippics: 'media', embeds: 'media', jumbo: 'media', spoilers: 'media', h24: 'lang', devmode: 'adv', devevents: 'adv', devinspect: 'adv', devtraffic: 'adv' };
+const PREF_GROUP = { desktop: 'notif', rolecolors: 'access', motion: 'access', contrast: 'access', ulinks: 'access', sound: 'notif', mentionsonly: 'notif', vcsounds: 'voice', sbsounds: 'voice', datasaver: 'media', previews: 'media', strippics: 'media', embeds: 'media', jumbo: 'media', spoilers: 'media', h24: 'lang', devmode: 'adv', devevents: 'adv', devinspect: 'adv', devtraffic: 'adv' };
 
 const ROOT_CLASS = { motion: 'zellous-motion-reduced', contrast: 'zellous-contrast', ulinks: 'zellous-ulinks', spoilers: 'zellous-spoilers' };
 const rootClassPrefs = PREFS.filter((p) => ROOT_CLASS[p.key]);
@@ -51,8 +52,9 @@ registerModule({
         devMode: !!v('pref_devmode', false),
         h24: !!v('pref_h24', false),
         jumbo: !!v('pref_jumbo', true),
-        previews: !!v('messagePreviewEnabled', true),
-        embeds: !!v('pref_embeds', true),
+        dataSaver: !!v('pref_datasaver', false),
+        previews: !v('pref_datasaver', false) && !!v('messagePreviewEnabled', true),
+        embeds: !v('pref_datasaver', false) && !!v('pref_embeds', true),
         vcsounds: !!v('pref_vcsounds', true),
         gamePrefToggles: PREFS.filter((p) => !p.radio && PREF_GROUP[p.key]).map((p) => ({ key: p.key, label: p.label, hint: p.hint, checked: !!v(p.signal, p.def), group: PREF_GROUP[p.key] })),
         gamePrefKeywords: v('pref_kw', ''),

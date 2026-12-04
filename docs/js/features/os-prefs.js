@@ -3,6 +3,8 @@ const matches = (query) => typeof matchMedia === 'function' && matchMedia(query)
 export const prefersReducedMotion = () => matches('(prefers-reduced-motion: reduce)');
 export const prefersMoreContrast = () => matches('(prefers-contrast: more)');
 
+export const browserSavesData = () => typeof navigator !== 'undefined' && !!navigator.connection?.saveData;
+
 export const storedFlag = (key, fallback) => {
   if (typeof localStorage === 'undefined') return false;
   const raw = localStorage.getItem(key);

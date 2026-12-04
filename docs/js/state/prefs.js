@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals';
 import './legacy-keys.js';
-import { storedFlag, storedTextScale, prefersReducedMotion, prefersMoreContrast } from '../features/os-prefs.js';
+import { storedFlag, storedTextScale, prefersReducedMotion, prefersMoreContrast, browserSavesData } from '../features/os-prefs.js';
 
 export const prefSignals = {
   themePref: signal(typeof localStorage === 'undefined' ? 'ink' : localStorage.getItem('zellous-theme') === 'light' ? 'light' : (localStorage.getItem('zellous-g3-theme') || 'ink')),
@@ -14,6 +14,7 @@ export const prefSignals = {
   pref_textscale: signal(storedTextScale()),
   pref_ulinks: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-ulinks') === '1' : false),
   pref_embeds: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-embeds') !== '0' : true),
+  pref_datasaver: signal(storedFlag('zellous-pref-datasaver', browserSavesData)),
   pref_strippics: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-strippics') !== '0' : true),
   pref_jumbo: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-jumbo') !== '0' : true),
   pref_spoilers: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('zellous-pref-spoilers') === '1' : false),

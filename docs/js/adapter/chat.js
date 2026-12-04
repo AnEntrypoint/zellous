@@ -191,7 +191,7 @@ export function buildChat({ v, S, call }) {
           return;
         }
         const mentions = mentionsFor(key, text);
-        return (sealedHere() || window.state.messagePreviewEnabled === false ? Promise.resolve([]) : unfurlText(text)).then((previews) => window.chat.send(text, { ...opts, ...(previews.length ? { previews } : {}), ...(mentions.length ? { mentions } : {}) })).then((sent) => { if (sent === false) { giveBack(key, text); return; } if (S.replyTarget) S.replyTarget.value = null; setDraft(key, ''); }, (e) => { giveBack(key, text); throw e; }); }),
+        return (sealedHere() || window.state.messagePreviewEnabled === false || window.state.pref_datasaver === true ? Promise.resolve([]) : unfurlText(text)).then((previews) => window.chat.send(text, { ...opts, ...(previews.length ? { previews } : {}), ...(mentions.length ? { mentions } : {}) })).then((sent) => { if (sent === false) { giveBack(key, text); return; } if (S.replyTarget) S.replyTarget.value = null; setDraft(key, ''); }, (e) => { giveBack(key, text); throw e; }); }),
       retrySend: (id) => call(() => (window.state.homeMode ? window.dm.retry(id) : window.chat.retrySend(id))),
       toggleSave: (item) => call(() => toggleSaved({ ...reminderOrigin(), ...withoutText(item) })),
       markChannelRead: () => call(() => { const cur = window.state.currentChannel; if (cur) window.nostrUnread.markRead(cur.id); }),
