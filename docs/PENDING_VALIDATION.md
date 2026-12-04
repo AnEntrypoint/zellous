@@ -955,3 +955,4 @@ Done 2: "An unauthorised play and an unauthorised edit are refused on both sende
 469. Role editor and permission matrix (2026-12-04): server menu, Roles and permissions (roles, a person's roles, channel permissions, what everyone may do); member actions offered by bit; composer locked where sending is refused. role-editor.mjs 12 checks green, chat-perms, thread-perms green, context-menus 34 steps green. Red checks not yet run.
 470. role-editor.mjs red checks people, scope, menu and everyone all caught (2026-12-04).
 471. Audit log (2026-12-04): moderation actions write encrypted kind 4400 entries; viewer with filter and file export. audit.mjs 9 checks green. Red checks not yet run.
+472. audit.mjs red checks write, secret, forge and gate caught; report-queue and role-editor witnesses green after the audit hooks (2026-12-04).
