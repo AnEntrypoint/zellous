@@ -15,7 +15,8 @@ LOG="$OUT/$NAME.log"
 printf '%s\n' "$COMMITS" > "$LOG"
 cat > "$OUT/$NAME.sh" <<RUNNER
 cd "$ZELLOUS"
-export WIREWEAVE_DIR="\${WIREWEAVE_DIR:-$ZELLOUS/../wireweave}" CHROME_EXE="\${CHROME_EXE:-/usr/bin/chromium}"
+export WIREWEAVE_DIR="\${WIREWEAVE_DIR:-$ZELLOUS/../wireweave}" CHROME_EXE="\${CHROME_EXE:-/usr/bin/chromium}" OUT_DIR="\${OUT_DIR:-$OUT}" SHOT_DIR="\${SHOT_DIR:-$OUT}"
+mkdir -p "$OUT/terminal-entry"
 fail=0
 run() { n=\$1; shift; timeout -s KILL "\${T:-420}" "\$@" > "$OUT/$NAME-\$n.log" 2>&1; rc=\$?; echo "\$n \$rc"; grep "^FAIL" "$OUT/$NAME-\$n.log" | cut -c1-300; tail -1 "$OUT/$NAME-\$n.log" | cut -c1-200; [ \$rc = 0 ] || fail=1; }
 . "$BODY"

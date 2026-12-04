@@ -1042,3 +1042,6 @@ firejail let a guest out in sharesies 2.0.0-2.0.12. wireweave capabilities.isCon
 
 ## 548 pin: uncontained shells get no typing, live
 sharesies-tag OK (v2.0.13 newest, sum matches the file). Pinned wireweave a7ca6b4; watch.sh checks the deployed page.
+
+## 549 maturity M0, M1 and two privacy changes
+Note docs/notes/maturity-2026-12-04.md: inventory (53 features, 4 gap rows), before/after table, destinations, ranking. Removed the two Google Fonts preconnects from the app page; link previews off no longer fetches a sent link (privacy.mjs PRIVACY_OK 5 checks, red 2/2). inventory.mjs OK and red OK. window.sh keeps witness pictures in its log directory.
