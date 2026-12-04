@@ -958,3 +958,4 @@ Done 2: "An unauthorised play and an unauthorised edit are refused on both sende
 472. audit.mjs red checks write, secret, forge and gate caught; report-queue and role-editor witnesses green after the audit hooks (2026-12-04).
 473. Verification levels (proof of work) and bulk delete (2026-12-04). verification.mjs 10 checks green. Vectors pol-work and red checks not yet run.
 474. Vectors pol-work and 3 mutants, verification.mjs red checks sender, receive and purge caught; context-menus 34 steps green (2026-12-04).
+475. Auto moderation (2026-12-04): rules dialog, executor in any permitted online client, raid raises proof of work. automod.mjs 8 checks green; vectors pol-auto and 2 mutants caught. Witness red checks not yet run.
