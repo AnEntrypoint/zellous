@@ -50,7 +50,8 @@ const publish = async (serverId, template, previous) => {
 const takenNames = (serverId) => {
   const keys = new Set([stateOf(serverId).owner, ...stateOf(serverId).members.keys(), ...(window.state.roomMembers || []).map((m) => m.id)]);
   for (const bot of stateOf(serverId).bots.keys()) keys.delete(bot);
-  return [...keys].map((k) => window.chat.resolveProfile(k)).filter(Boolean);
+  const account = wire().account;
+  return [...keys].flatMap((k) => [window.chat.resolveProfile(k), account.nickFor(k, serverId), account.accountNameOf(k)]).filter(Boolean);
 };
 
 const standing = (bot, now) => {

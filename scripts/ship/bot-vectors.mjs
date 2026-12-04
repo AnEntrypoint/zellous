@@ -15,7 +15,8 @@ if (process.argv.includes('--red')) {
     ['with a demoted issuer\u2019s bots kept', [B, "const channels = w.channels.filter((channel) => may(w.by, channel));", 'const channels = w.channels;'], 'bot-issuer'],
     ['without the per minute rule', [B, 'else if (times.length >= grant.perMinute) hidden.add(m.id);', ''], 'bot-rate'],
     ['with a bot treated as a member once its grant ends', ['src/policy/resolve.js', "if (state.bots.has(pubkey)) return new Set(BOT_BITS);", ''], 'bot-reach'],
-    ['with any name accepted', [B, "if (RESERVED.test(flat(name))) return 'That name reads as staff';", ''], 'bot-name'],
+    ['with any name accepted', [B, "if (RESERVED.some((word) => looks.includes(word))) return 'That name reads as staff';", ''], 'bot-name'],
+    ['with names compared letter for letter', ['src/skeleton.js', ".split('').map((c) => CONFUSABLE[c] || c).join('')", ''], 'bot-lookalike'],
     ['with extra fields read from a pairing answer', ['src/bot-pairing.js', "return refuse('carries something a pairing answer may not');", ''], 'bot-token'],
     ['without the health rule', [B, '(goodAsOf === null || atSec <= goodAsOf) && ', ''], 'bot-health'],
     ['with one relay counted as enough', ['src/bans.js', 'const healthy = this.pool.connectedCount() >= quorum(total);', 'const healthy = this.pool.connectedCount() >= 1;'], 'bot-quorum'],
@@ -138,6 +139,13 @@ check('bot-quorum posts wait until most relays answer, come back then, and older
 check('bot-health with the policy unreadable, nothing newer than the last good read is shown', shown(live, T - 400, 'news', T - 300) && !shown(live, T - 100, 'news', T - 300));
 const names = ['Server Admin', 'moderator', 'Аdmin', 'x\u200by', 'Ana'].map((n) => [n, P.botNameRefusal(n, ['ana'])]);
 check('bot-name a name that reads as staff, hides characters or copies a member is refused', names.every(([, r]) => r), names.map(([n, r]) => JSON.stringify(n) + (r ? '' : ' accepted')).join(' '));
+
+const staffAlikes = ['4dmin', 'Adm1n', 'adrnin', 'AdmIn', 'M0derator', 'mod3rator', '0wner', '0VVNER', '5taff', 'Supp0rt', '5yst3m', '0ff1c1al', 'Every0ne', 'a.d-m_i n'];
+const members = ['Ana', '\u0410l\u0456\u0441\u0435', 'Bo\u200bris', '\uff23\uff41\uff52\uff4c', 'Zo\u00eb', 'Willow'];
+const memberAlikes = ['4na', 'A.NA', 'Alice', 'A1ice', 'Boris', 'B0ris', 'Carl', 'Zoe', 'Z0E', 'VVillow', 'Wil1ow'];
+const passed = [...staffAlikes.map((n) => [n, /staff/]), ...memberAlikes.map((n) => [n, /already has/])].filter(([n, why]) => !why.test(P.botNameRefusal(n, members))).map(([n]) => n);
+const blocked = ['Build robot', 'Deploy 101', 'Anna', 'Weather', 'Modem status', 'Ownership'].filter((n) => P.botNameRefusal(n, members));
+check('bot-lookalike digits for letters, other scripts, hidden characters, accents and case do not get a name past', !passed.length && blocked.join() === 'Ownership', 'passed: ' + (passed.join(' ') || 'none') + ' | refused: ' + (blocked.join(', ') || 'none'));
 
 const renewed = grant('admin', { previous: JSON.parse(g.content), lasts: 3600 }, T + 4000, stateOf([...base, g], NOW + 4000000));
 const after = stateOf([...base, renewed, declared], NOW + 5000000);

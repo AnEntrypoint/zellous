@@ -13,7 +13,7 @@ Pairing as for terminals: the browser shows a code, the program answers with its
 - A revocation or a kick ends every older grant, and holds against later grants by anyone ranking below whoever revoked.
 - A bot's reach is its grant: it needs no admission under join screening or proof of work, channel overrides neither widen nor close it (bans, time outs and mutes apply), and the engine gives it `view` and `send` only, whatever role it is given. It is never given a private channel key.
 - The per minute limit is counted in each channel.
-- A bot name is plain ASCII letters, numbers, spaces, dots, dashes and underscores, nothing reading as staff and no member's name. A lookalike such as a zero for an o passes; the label is what says it is a bot.
+- A bot name is plain ASCII letters, numbers, spaces, dots, dashes and underscores, nothing reading as staff and no member's name, server nickname included. Both are judged by what the name looks like (wireweave `src/skeleton.js`: case, accents, other scripts, hidden characters, digits for letters, `rn` for `m`, `vv` for `w`), the same comparison the nickname warning uses; check `bot-lookalike`. It is a list of likenesses, not every one: the label is what says it is a bot.
 - A record from someone who is not staff marks nobody. A person who holds a role cannot be turned into a bot by anyone else.
 
 - Who may issue: owner, or a holder of `cap-host:bot` (admins by default) for channels they may post in themselves.
