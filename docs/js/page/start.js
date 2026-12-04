@@ -7,7 +7,10 @@ async function initNostr() {
 
   nostrNet.connect();
 
-  const newKey = !auth.init();
+  const signedIn = auth.init();
+  const chosen = signedIn ? '' : auth.chosenSigner();
+  if (chosen) await auth.resumeSigner(chosen);
+  const newKey = !signedIn && !chosen;
   if (newKey) {
     auth.generateKey();
     auth._afterLogin();

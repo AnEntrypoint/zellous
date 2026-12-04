@@ -21,9 +21,11 @@ const mutations = JSON.parse(process.env.LOGIN_MUTATIONS || '[]');
 if (process.argv.includes('--red')) {
   const { redRun } = await import('./term-rig.mjs');
   const results = [
-    ['with a new key made on every load', ['/page/start.js', 'const newKey = !auth.init();', 'localStorage.removeItem("zn_sk"); const newKey = true; auth.init();'], 'login-local'],
+    ['with a new key made on every load', ['/page/start.js', 'const signedIn = auth.init();', 'localStorage.removeItem("zn_sk"); auth.init(); const signedIn = false;'], 'login-local'],
     ['with import keeping the old key', ['/bridge/auth.js', 'const r = a.importKey(input);', 'const r = { pubkey: a.pubkey, privkey: a.privkey };'], 'login-recover'],
     ['with the extension key kept on this page', ['/bridge/auth.js', 'const pk = await a.loginWithExtension();', 'const sk0 = localStorage.getItem("zn_sk"); const pk = await a.loginWithExtension(); localStorage.setItem("zn_sk", sk0);'], 'login-nip07'],
+    ['with the chosen extension not asked again', ['/page/start.js', 'if (chosen) await auth.resumeSigner(chosen);', ''], 'login-nip07-reload'],
+    ['with a new key made in place of a signer that refused', ['/page/start.js', 'const newKey = !signedIn && !chosen;', 'const newKey = !signedIn && !auth.init();'], 'login-nip07-refused'],
     ['with the remote signer session not restored', ['/wireweave-bridge.js', 'if (ww.remote) await ww.remote.restore()', 'if (!ww) await ww.remote.restore()'], 'login-nip46'],
   ].map(([name, change, expect]) => redRun(process.argv[1], { name, env: { LOGIN_MUTATIONS: JSON.stringify([change]) }, expect }));
   console.log(results.every(Boolean) ? 'LOGIN_RED_OK ' + results.length : 'LOGIN_RED_FAIL');
@@ -69,7 +71,7 @@ const open = async (setup) => {
   return page;
 };
 const reload = async (page) => { await page.reload(); await ready(page); };
-const stored = (page) => page.evaluate(() => Object.fromEntries(['zn_sk', 'zn_pk', 'zn_sk_enc', 'zn_bunker'].map((k) => [k, localStorage.getItem(k)])));
+const stored = (page) => page.evaluate(() => Object.fromEntries(['zn_sk', 'zn_pk', 'zn_sk_enc', 'zn_bunker', 'zn_signer'].map((k) => [k, localStorage.getItem(k)])));
 const pubkey = (page) => page.evaluate(() => window.state.nostrPubkey);
 const security = async (page) => {
   if (!(await page.locator('#g3-import-key').isVisible().catch(() => false))) {
@@ -161,7 +163,7 @@ try {
   const e = await open(async (context) => {
     await context.exposeFunction('__extSign', (t) => { asked.push(t.kind); return NT.finalizeEvent({ kind: t.kind, created_at: t.created_at, tags: t.tags, content: t.content }, extSecret); });
     await context.exposeFunction('__extCrypt', (way, peer, text) => { const key = NT.nip44.getConversationKey(extSecret, peer); return way === 'e' ? NT.nip44.encrypt(text, key) : NT.nip44.decrypt(text, key); });
-    await context.addInitScript((pubkeyHex) => { window.nostr = { getPublicKey: async () => pubkeyHex, signEvent: (t) => window.__extSign(t), nip44: { encrypt: (p, t) => window.__extCrypt('e', p, t), decrypt: (p, t) => window.__extCrypt('d', p, t) } }; }, extPk);
+    await context.addInitScript((pubkeyHex) => { const mode = localStorage.getItem('witness_extension'); if (mode !== 'absent') window.nostr = { getPublicKey: async () => { if (mode === 'refuse') throw new Error('the person said no'); return pubkeyHex; }, signEvent: (t) => window.__extSign(t), nip44: { encrypt: (p, t) => window.__extCrypt('e', p, t), decrypt: (p, t) => window.__extCrypt('d', p, t) } }; }, extPk);
   });
   const before = await pubkey(e);
   await security(e);
@@ -173,7 +175,20 @@ try {
   check('login-nip07 signing in with an extension uses its key, signs through it and keeps no secret key on this page', before !== extPk && became && !asExt.zn_sk && !asExt.zn_pk && extSigned.pubkey === extPk && NT.verifyEvent(extSigned) && asked.includes(1) && await e.evaluate(() => !window.auth.nsecEncode()));
   await reload(e);
   const after = await pubkey(e);
-  check('login-nip07-reload as today: after a reload the extension sign-in is not remembered and a local key is made', after !== extPk && /^[0-9a-f]{64}$/.test((await stored(e)).zn_sk || ''));
+  const kept = await stored(e);
+  const again = after === extPk ? await signedHere(e, 'by the extension after a reload') : null;
+  check('login-nip07-reload after a reload the extension is asked again and signs, and no key is made or kept', after === extPk && !kept.zn_sk && !kept.zn_pk && kept.zn_signer === 'extension' && again?.pubkey === extPk);
+  for (const [mode, why] of [['refuse', /the person said no/], ['absent', /no extension is here/]]) {
+    await e.evaluate((m) => localStorage.setItem('witness_extension', m), mode);
+    await e.reload();
+    await e.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
+    const said = await eventually(async () => why.test(await e.locator('#authModal.open #nostrAuthError').innerText({ timeout: 500 }).catch(() => '')), 15000);
+    const held = await stored(e);
+    check('login-nip07-' + (mode === 'refuse' ? 'refused' : 'absent') + ' an extension that ' + (mode === 'refuse' ? 'refuses' : 'is not there') + ' leads to the sign-in screen, which says so; no key is made', said && !(await pubkey(e)) && !held.zn_sk && !held.zn_pk && held.zn_signer === 'extension', 'said ' + said);
+  }
+  await e.evaluate(() => localStorage.removeItem('witness_extension'));
+  await reload(e);
+  check('login-nip07-back with the extension answering again the same person is signed in', (await pubkey(e)) === extPk);
   await e.context().close();
 
   at = 'nip46';

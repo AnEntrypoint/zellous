@@ -1,3 +1,6 @@
+const EXTENSION_ARRIVAL_MS = 3000;
+const SIGNER_ANSWER_MS = 20000;
+
 export function installAuth(ww) {
   const net = ww.pool;
   const chat = ww.chat;
@@ -38,6 +41,26 @@ export function installAuth(ww) {
       if (avatarEl) { const n = avatarEl.childNodes[0]; if (n?.nodeType === 3) n.textContent = short[0].toUpperCase(); }
       document.getElementById('userStatusDot')?.classList.add('online');
       return true;
+    },
+    chosenSigner() { return a.pubkey ? '' : a.signerChoice() || (ww.remote?.describe() ? 'remote' : ''); },
+    // Asks the chosen signer again. Where it does not answer, the sign-in screen says so and no key is made.
+    async resumeSigner(kind) {
+      const resume = kind === 'remote'
+        ? async () => { if (!(await ww.remote.restore())) throw new Error('the saved session could not be restored'); state.nostrPubkey = a.pubkey; state.authVersion = (state.authVersion || 0) + 1; }
+        : async () => {
+          for (let waited = 0; !window.nostr && waited < EXTENSION_ARRIVAL_MS; waited += 100) await new Promise((r) => setTimeout(r, 100));
+          if (!window.nostr) throw new Error('no extension is here');
+          await window.auth.loginWithExtension();
+        };
+      let late = false;
+      let timer = null;
+      const asked = resume().then(() => { window.auth.init(); if (late) window.auth._afterLogin(); });
+      try { await Promise.race([asked, new Promise((_, reject) => { timer = setTimeout(() => { late = true; reject(new Error('it did not answer')); }, SIGNER_ANSWER_MS); })]); return true; }
+      catch (e) {
+        window.auth.showModal();
+        window.auth._err('You chose to sign in with ' + (kind === 'remote' ? 'a remote signer' : 'a browser extension') + ', and ' + (e && e.message || 'it refused') + '. No new key was made: try it again, or choose another way to sign in.');
+        return false;
+      } finally { clearTimeout(timer); }
     },
     generateKey() { const r = a.generateKey(); state.nostrPrivkey = r.privkey; state.nostrPubkey = r.pubkey; state.authVersion = (state.authVersion || 0) + 1; return r; },
     importKey(input) { try { const r = a.importKey(input); state.nostrPrivkey = r.privkey; state.nostrPubkey = r.pubkey; state.authVersion = (state.authVersion || 0) + 1; return true; } catch { return false; } },
