@@ -6,6 +6,7 @@ import { mayAdmit, showAdmissions, showScreening, waitingFor } from './screening
 import { mayEditRoles, showRoles } from './role-editor.js';
 import { mayReadAudit, showAudit } from './audit-view.js';
 import { mayAddBots, showBots } from './bots.js';
+import { mayAddStores, showStores } from './file-stores.js';
 import { isSealed, mayMakePrivate, showNewPrivate, showPrivateInfo } from './private-channels.js';
 import { showAutomod } from './automod-rules.js';
 import { holdsFiles, showFiles } from './files-panel.js';
@@ -65,6 +66,7 @@ export function showServerMenu(serverId, x, y) {
     !isPublic && state.currentServerId === serverId && mayEditRoles(serverId) && { label: 'Roles and permissions', onSelect: () => showRoles(serverId) },
     !isPublic && state.currentServerId === serverId && mayReadAudit(serverId) && { label: 'Audit log', onSelect: () => showAudit(serverId) },
     !isPublic && state.currentServerId === serverId && mayAddBots(serverId) && { label: 'Bots', onSelect: () => showBots(serverId) },
+    !isPublic && state.currentServerId === serverId && mayAddStores(serverId) && { label: 'File stores', onSelect: () => showStores(serverId) },
     owner && !isPublic && state.currentServerId === serverId && { label: 'Auto moderation', onSelect: () => showAutomod(serverId) },
     owner && { label: 'Edit server', onSelect: () => manager.showEditModal(serverId) },
     owner && !isPublic && state.currentServerId === serverId && { label: 'Bridge keys', onSelect: () => showBridgeKeys(serverId) },

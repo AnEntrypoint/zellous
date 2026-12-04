@@ -2,6 +2,7 @@ import { reportFailure } from '../failure.js';
 import { isSealed } from './private-channels.js';
 import { trait } from '../modules/registry.js';
 import { nameOf } from './audit-view.js';
+import { connectStore, storeName, storesFor, warnedOf } from './file-stores.js';
 
 const el = (tag, props = {}, ...children) => {
   const node = Object.assign(document.createElement(tag), props);
@@ -29,6 +30,9 @@ const REFUSED = {
   'not-admitted': 'You can add files once you have been let in.',
 };
 export const SWITCHED_OFF = 'Files are switched off for you in this channel: its permissions do not give you Upload files.';
+const NOT_YET = /post the file in the channel first/;
+// Deposits a store holds back until its admin lets them through, as far as this page was told.
+const heldBack = new Set();
 const RISK = 'is a program, script or page that can do harm when opened. Zellous never opens it. Save it only if you trust whoever shared it.';
 
 export const sizeText = (bytes) => (bytes < 1024 ? bytes + ' bytes' : bytes < 1048576 ? (bytes / 1024).toFixed(1) + ' KB' : (bytes / 1048576).toFixed(1) + ' MB');
@@ -58,7 +62,9 @@ export function showFiles(serverId, channel) {
   folder.setAttribute('aria-label', 'Folder');
   const replacing = hint('', 'filesReplacing');
   const addButton = el('button', { type: 'button', id: 'filesAdd', className: 'modal-btn', textContent: 'Add file' });
-  const adding = el('div', { className: 'modal-field' }, replacing, picker, folder, addButton);
+  const where = el('select', { id: 'filesWhere', className: 'modal-input', hidden: true });
+  where.setAttribute('aria-label', 'Where to put it');
+  const adding = el('div', { className: 'modal-field' }, replacing, picker, folder, where, addButton);
   const closing = el('button', { type: 'button', id: 'filesClose', className: 'modal-btn secondary', textContent: 'Close' });
   const overlay = el('div', { id: 'filesPanel', className: 'modal-overlay open' }, el('div', { className: 'modal-box files-box' },
     el('div', { className: 'modal-title', textContent: 'Files in #' + channel.name }), note, total, list, adding, status, el('div', { className: 'modal-actions' }, closing)));
@@ -72,10 +78,56 @@ export function showFiles(serverId, channel) {
   const say = (text) => { status.textContent = text; };
   const failed = (what, e) => { reportFailure(what, e); say(what + ': ' + (e.message || e)); };
 
+  const withStore = async (key, task) => {
+    const guest = await connectStore(serverId, key);
+    try { return await task(guest); } finally { guest.leave(); }
+  };
+
+  // Public addresses first; then a store that keeps it and may give it to this person.
+  const bytesOf = async (file) => {
+    let failure = null;
+    if (file.urls.length) {
+      try { return await files.bytes(file); } catch (e) { failure = e; }
+    }
+    for (const store of storesFor(serverId, channel.id).filter((s) => file.stores.includes(s.key))) {
+      if (!await warnedOf(store.key, store.name)) continue;
+      say('Asking the store ' + store.name + ' for ' + file.name + '\u2026');
+      try { return await withStore(store.key, (guest) => guest.fetch({ channel: channel.id, sha256: file.sha256, size: file.size })); } catch (e) { failure = new Error('The store ' + store.name + ' did not give it: ' + e.message); }
+    }
+    throw failure || Object.assign(new Error('It is kept in a store you cannot reach from here'), { code: 'gone' });
+  };
+
+  const deposit = async (key, file, bytes) => {
+    const name = storeName(serverId, key);
+    say('Sending ' + file.name + ' to the store ' + name + '\u2026');
+    const done = await withStore(key, async (guest) => {
+      if (!guest.welcome.deposit.includes(channel.id)) throw new Error('the store takes no deposits from you here');
+      // The record may still be on its way to the relays the store reads.
+      for (let attempt = 1; ; attempt++) {
+        try { return await guest.deposit({ channel: channel.id, file: file.id, sha256: file.sha256, bytes }); } catch (e) {
+          if (attempt >= 4 || !NOT_YET.test(e.message)) throw e;
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+        }
+      }
+    });
+    if (done.held) heldBack.add(key + ' ' + file.sha256);
+    else heldBack.delete(key + ' ' + file.sha256);
+    say(done.held ? 'The store ' + name + ' has it, waiting for its admin before anyone can fetch it.' : 'The store ' + name + ' keeps a copy.');
+  };
+
+  const keepIn = async (store, file, row) => {
+    if (!await warnedOf(store.key, store.name)) return say('Nothing was sent.');
+    try {
+      const bytes = new Uint8Array(await bytesOf(file));
+      await deposit(store.key, file, bytes);
+      if (!file.stores.includes(store.key)) await files.keep(serverId, channel.id, file, store.key);
+    } catch (e) { failed('The store did not take ' + file.name, e); row.querySelectorAll('button').forEach((b) => { b.disabled = false; }); }
+  };
+
   const fetched = async (file, row) => {
     say('Fetching ' + file.name + '\u2026');
     try {
-      const bytes = await files.bytes(file);
+      const bytes = await bytesOf(file);
       say('');
       return bytes;
     } catch (e) {
@@ -109,7 +161,20 @@ export function showFiles(serverId, channel) {
       row.append(el('img', { className: 'files-preview', alt: file.name, src: URL.createObjectURL(new Blob([bytes], { type: picture })) }));
     }, file.name));
     if (old) return bar;
-    if (!filesRefusal(serverId, channel)) bar.append(button('New version', () => { replaces = file; replacing.textContent = 'Adding a new version of ' + file.name + '.'; picker.click(); }, file.name));
+    if (!filesRefusal(serverId, channel)) bar.append(button('New version', () => {
+      replaces = file;
+      replacing.textContent = 'Adding a new version of ' + file.name + '.';
+      const kept = [...where.options].map((o) => o.value).find((value) => value === (file.urls.length ? '' : 'only:') + file.stores[0]);
+      if (kept) where.value = kept;
+      picker.click();
+    }, file.name));
+    if (file.author === ww.auth.pubkey && !filesRefusal(serverId, channel)) {
+      for (const store of storesFor(serverId, channel.id).filter((s) => s.mayTake)) {
+        const send = button((file.stores.includes(store.key) ? 'Send again to ' : 'Keep a copy in ') + store.name, async () => { send.disabled = true; await keepIn(store, file, row); send.disabled = false; }, file.name);
+        send.classList.add('files-keep');
+        bar.append(send);
+      }
+    }
     if (file.author === ww.auth.pubkey && !filesRefusal(serverId, channel)) bar.append(button('Rename', () => {
       if (row.querySelector('.files-rename')) return;
       const input = el('input', { type: 'text', className: 'modal-input', value: file.name, maxLength: 200 });
@@ -131,6 +196,12 @@ export function showFiles(serverId, channel) {
     row.append(el('bdi', { className: 'files-name', textContent: file.name }),
       hint(sizeText(file.size) + ' \u00b7 added by ' + nameOf(file.author) + ' \u00b7 ' + new Date(file.at * 1000).toLocaleDateString()));
     if (files.isRisky(file.name, file.type)) row.append(hint('Can do harm when opened'));
+    if (file.stores.length) {
+      const kept = file.stores.map((key) => storeName(serverId, key) + (heldBack.has(key + ' ' + file.sha256) ? ' (waiting for its admin)' : ''));
+      const note = hint('Kept by ' + kept.join(', ') + (file.urls.length ? '' : '. Not on any public file server.'));
+      note.classList.add('files-kept');
+      row.append(note);
+    }
     row.append(actionsFor(file, row, old));
     if (!old && file.versions.length) {
       const earlier = el('details', {}, el('summary', { textContent: 'Earlier versions (' + file.versions.length + ')' }), ...file.versions.map((v) => rowFor(v, true)));
@@ -156,9 +227,17 @@ export function showFiles(serverId, channel) {
       if (refused) say(refused);
       else if (Object.values(REFUSED).includes(status.textContent)) say('');
       if (off) return;
+      const takers = storesFor(serverId, channel.id).filter((s) => s.mayTake);
+      const places = [['', 'Put it on public file servers'], ...takers.flatMap((s) => [[s.key, 'Public file servers, and a copy in the store ' + s.name], ['only:' + s.key, 'Only the store ' + s.name]])];
+      if (places.map((p) => p[0]).join() !== [...where.options].map((o) => o.value).join()) {
+        const chosen = where.value;
+        where.replaceChildren(...places.map(([value, textContent]) => el('option', { value, textContent })));
+        if (places.some((p) => p[0] === chosen)) where.value = chosen;
+      }
+      where.hidden = !takers.length;
       const open = await files.open(serverId, channel.id);
       shown = await files.read(serverId, channel.id, [...open.events.values()]);
-      const key = JSON.stringify([why, open.loaded, shown.map((f) => [f.event.id, f.versions.map((v) => v.event.id), nameOf(f.author), files.mayRemove(serverId, channel.id, f)])]);
+      const key = JSON.stringify([why, open.loaded, places.map((p) => p[1]), [...heldBack], shown.map((f) => [f.event.id, f.stores.map((s) => storeName(serverId, s)), f.versions.map((v) => v.event.id), nameOf(f.author), files.mayRemove(serverId, channel.id, f)])]);
       if (key === drawn) return;
       drawn = key;
       const folders = [...new Set(shown.map((f) => f.folder))].sort();
@@ -183,22 +262,37 @@ export function showFiles(serverId, channel) {
 
   let timer = null;
   const changed = () => { clearTimeout(timer); timer = setTimeout(() => { draw(); if (!closed) size(); }, 300); };
+  const policyChanged = (e) => { if (e.detail.serverId === serverId) changed(); };
   function stop() {
     closed = true;
     clearTimeout(timer);
+    ww.roles.policy.removeEventListener('updated', policyChanged);
     files.removeEventListener('changed', changed);
     files.close(serverId, channel.id);
   }
   files.addEventListener('changed', changed);
+  ww.roles.policy.addEventListener('updated', policyChanged);
 
   addButton.addEventListener('click', async () => {
     const file = picker.files[0];
     if (!file) return say('Choose a file first.');
+    const only = where.value.startsWith('only:');
+    const store = storesFor(serverId, channel.id).find((s) => s.mayTake && s.key === where.value.replace('only:', '')) || null;
+    if (store && !await warnedOf(store.key, store.name)) return say('Nothing was added.');
     addButton.disabled = true;
-    say('Uploading ' + file.name + '\u2026');
+    say((only ? 'Listing ' : 'Uploading ') + file.name + '\u2026');
     try {
-      await files.add({ serverId, channelId: channel.id, file, folder: replaces ? folder.value || replaces.folder : folder.value, replaces: replaces?.id || null });
+      if (store && file.size > store.grant.perFile) throw new Error('that file is over what the store takes in one file');
+      const record = await files.add({ serverId, channelId: channel.id, file, folder: replaces ? folder.value || replaces.folder : folder.value, replaces: replaces?.id || null, stores: store ? [store.key] : [], publicCopy: !only });
       say('Added ' + file.name + '.');
+      if (store) {
+        const listed = { ...JSON.parse(record.content), id: record.tags.find((t) => t[0] === 'd')[1].split(':').pop(), author: record.pubkey, versions: [] };
+        try { await deposit(store.key, listed, new Uint8Array(await file.arrayBuffer())); } catch (e) {
+          // A file listed only on a store that never got it would be a name with nothing behind it.
+          if (only) await files.remove(serverId, channel.id, listed);
+          throw new Error((only ? 'it is not listed, because the store did not take it: ' : 'it is added, but the store did not take it: ') + e.message);
+        }
+      }
       picker.value = '';
       replaces = null;
       replacing.textContent = '';

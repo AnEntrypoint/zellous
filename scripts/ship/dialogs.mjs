@@ -128,7 +128,7 @@ try {
   };
 
   const serverItems = await sweep(SERVER_ROW, 'server');
-  check('dialogs-covered the owner menu has its dialogs', ['Create channel', 'Create private channel', 'Roles and permissions', 'Bots', 'Edit server', 'Delete server'].every((l) => serverItems.includes(l)), String(serverItems.length));
+  check('dialogs-covered the owner menu has its dialogs', ['Create channel', 'Create private channel', 'Roles and permissions', 'Bots', 'File stores', 'Edit server', 'Delete server'].every((l) => serverItems.includes(l)), String(serverItems.length));
 
   const submit = async (label, fill, press, landed) => {
     at = 'submit ' + label;
