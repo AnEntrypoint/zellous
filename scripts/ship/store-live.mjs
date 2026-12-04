@@ -11,6 +11,8 @@ import { check, createRig, eventually, failed, redRun, wait, wireweaveDir } from
 // Pair, deposit what only the store holds, fetch it as a second member, a copy beside a public one, and removal.
 const WARNING = 'A store is run by an admin on their own computer. They keep what you deposit, can see that you did, and see your network address.';
 const extra = JSON.parse(process.env.STORE_MUTATIONS || '[]');
+// --held: the store is started with --quarantine on, and only what a held deposit looks like is run.
+const heldRun = process.argv.includes('--held');
 
 if (process.argv.includes('--red')) {
   const cases = [
@@ -76,7 +78,7 @@ try {
   const sum = flat(await box.locator('.sharesies-sum').innerText());
   const checked = await box.locator('.sharesies-checked').inputValue();
   check('store-command the dialog prints the release file command, its sum and the checking line', printed === SHARESIES_RUN_COMMAND + ' store --pair ' + code + ' --name "Shelf"' && sum.includes(SHARESIES_SHA256) && /npx does not check it/.test(sum) && checked.includes('sha256sum -c && npx -y -p ') && checked.endsWith(' sharesies store --pair ' + code + ' --name "Shelf"'), printed.replace(code, 'zpair1\u2026'));
-  const child = spawn('script', ['-qfec', checked, '/dev/null'], { detached: true, cwd: home, env: { PATH: process.env.PATH, HOME: home, TERM: 'xterm', COLUMNS: '200', LINES: '40', npm_config_cache: join(home, 'npm') } });
+  const child = spawn('script', ['-qfec', checked + (heldRun ? ' --quarantine on' : ''), '/dev/null'], { detached: true, cwd: home, env: { PATH: process.env.PATH, HOME: home, TERM: 'xterm', COLUMNS: '200', LINES: '40', npm_config_cache: join(home, 'npm') } });
   program.child = child;
   const hear = (d) => { program.text += String(d).replace(/\x1b\[[0-9;?]*[A-Za-z]/g, ''); };
   child.stdout.on('data', hear);
@@ -122,6 +124,29 @@ try {
     const asked = label ? await answer(page, label) : '';
     return { asked, body: await got };
   };
+
+  if (heldRun) {
+    at = 'held';
+    const body = 'held until the admin lets it through';
+    await openFiles(owner);
+    await choose(owner, 'queued.txt', body, 'only:' + key);
+    await answer(owner, 'Use it');
+    const waiting = await says(owner, /waiting for its admin/);
+    const marked = await eventually(async () => /Kept by Shelf \(waiting for its admin\)/.test(await row(owner, 'queued.txt').innerText()), 20000);
+    await openFiles(member);
+    const early = await eventually(async () => (await row(member, 'queued.txt').count()) === 1, 30000) ? (await save(member, 'queued.txt', 'Use it')).body : 'not listed';
+    const refusal = await status(member);
+    check('store-held a held deposit is said to wait for the store\u2019s admin, is marked so, and nobody can fetch it', waiting && marked && early === null, 'status ' + waiting + ', marked ' + marked + ', member: ' + refusal);
+    const release = spawn('script', ['-qfec', SHARESIES_RUN_COMMAND + ' store release ' + sha(body), '/dev/null'], { cwd: home, env: { PATH: process.env.PATH, HOME: home, TERM: 'xterm', COLUMNS: '200', LINES: '40', npm_config_cache: join(home, 'npm') } });
+    let out = '';
+    release.stdout.on('data', (d) => { out += d; });
+    await new Promise((done) => { const timer = setTimeout(() => { release.kill('SIGKILL'); done(); }, 120000); release.on('exit', () => { clearTimeout(timer); done(); }); });
+    await wait(3000);
+    const late = await save(member, 'queued.txt');
+    check('store-released once the admin releases it at the computer, another member saves it', /released/.test(out) && late.body === body, flat(out).slice(-80) + ' | ' + (late.body === null ? await status(member) : 'saved'));
+    check('store-quiet no page error', !rig.errors.length, rig.errors.slice(0, 3).join(' | '));
+    throw 'done';
+  }
 
   at = 'warn';
   await openFiles(owner);
@@ -170,7 +195,7 @@ try {
   check('store-audit the log has the store being added and removed', audit, flat(await log.innerText()).slice(0, 500));
   check('store-quiet no page error', !rig.errors.length, rig.errors.slice(0, 3).join(' | '));
 } catch (error) {
-  check('store-run reached the end', false, 'at ' + at + ': ' + String(error && error.message).split('\n').slice(0, 4).join(' | ') + ' || ' + flat(program.text).slice(-400).replace(/zpair1[0-9a-z]+/g, 'zpair1\u2026'));
+  if (error !== 'done') check('store-run reached the end', false, 'at ' + at + ': ' + String(error && error.message).split('\n').slice(0, 4).join(' | ') + ' || ' + flat(program.text).slice(-400).replace(/zpair1[0-9a-z]+/g, 'zpair1\u2026'));
 } finally {
   if (program.child) try { process.kill(-program.child.pid, 'SIGKILL'); } catch {}
   await rig?.close();
