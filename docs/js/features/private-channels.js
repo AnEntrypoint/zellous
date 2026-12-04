@@ -108,5 +108,5 @@ export function showPrivateInfo(serverId, channel) {
     hint(check.ok ? 'You hold the current key (number ' + epoch + ').' : sealedRefusal(check.why) + '.', 'privateKeyState'),
     hint(LIMITS), hint(channel.history ? 'New members can read the history.' : 'New members read nothing posted before they were let in.'),
     el('div', { className: 'modal-field', id: 'privateLost' }, el('span', { className: 'modal-label', textContent: 'If you lose a device or a key' }), ...LOST.map((line) => hint(line))),
-    hint(SLOW_SIGNER), hint('Not built yet here: files, reactions, threads, renaming and search.'));
+    hint(SLOW_SIGNER), hint('Search finds what this device has opened here since the page loaded; no relay is asked for the words.'), hint('Not built yet here: files, reactions, threads and renaming.'));
 }

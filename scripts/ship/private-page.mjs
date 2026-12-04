@@ -9,6 +9,7 @@ if (process.argv.includes('--red')) {
     ['without the menu entry', ['/features/place-menus.js', "mayMakePrivate(serverId) && { label: 'Create private channel'", "false && { label: 'Create private channel'"], 'priv-ui-menu'],
     ['with drafts saved', ['/features/drafts.js', 'if (keep) unkept.delete(key); else unkept.add(key);', 'unkept.delete(key);'], 'priv-ui-store'],
     ['with the text kept in a reminder', ['/adapter/chat.js', "const withoutText = (item) => (sealedHere() ? { ...item, text: 'a message in a private channel', channelName: 'private channel' } : item);", 'const withoutText = (item) => item;'], 'priv-ui-store'],
+    ['with private channels left out of search', ['/modules/inbox/index.js', '...openedPrivate(serverId, sealed())', ''], 'priv-ui-search'],
     ['without opening the new channel', ['/features/private-channels.js', 'if (made) window.ui.actions.switchChannel(made);', 'if (!made) window.ui.actions.switchChannel(made);'], 'priv-ui-opens'],
     ['without saying the old posts stay public', ['/features/private-channels.js', "from ? hint(staysPublic(from.name)", "false ? hint(staysPublic(from.name)"], 'priv-ui-convert'],
     ['without the lost-device text', ['/features/private-channels.js', '...LOST.map((line) => hint(line))', ''], 'priv-ui-lost'],
@@ -110,6 +111,29 @@ try {
   check('priv-ui-lost the channel says what to do after a lost device, a lost key and a stolen one, and that a remote signer may be slow', /You hold the current key/.test(info) && /Lost a device but kept your key/.test(info) && /Lost your key: nothing can be recovered/.test(info) && /Device or key stolen/.test(info) && /remote signer, opening a private channel can be slow/.test(info), info.slice(0, 160));
   await shot(owner, '3-info');
   await owner.locator('#privateInfoClose').click();
+
+  at = 'search';
+  const search = async (page, words) => {
+    const open = page.getByRole('button', { name: 'Open search' });
+    if (await open.isVisible().catch(() => false)) await open.click();
+    await page.locator('.ds-g3-srch input').fill(words);
+    await page.waitForTimeout(2500);
+    return flat(await page.locator('body').innerText());
+  };
+  const clear = async (page) => { await page.locator('.ds-g3-srch input').fill(''); await page.locator('.ds-g3-srch input').press('Escape'); };
+  await general.click();
+  await search(owner, 'heron-4411');
+  const listedHit = await eventually(async () => (await owner.getByText(WORDS.first).count()) >= 1, 15000);
+  await shot(owner, '3b-search');
+  if (listedHit) await owner.getByText(WORDS.first).first().click();
+  const landed = await eventually(async () => (await input(owner).getAttribute('placeholder')) === 'Message #' + NAME, 10000);
+  check('priv-ui-search a search from another channel finds what was read in the private one and opens it there', listedHit && landed, 'found ' + listedHit + ', landed ' + landed);
+  await clear(owner).catch(() => {});
+  await search(stranger, 'heron-4411');
+  const strangerSees = (await stranger.getByText(WORDS.first).count()) > 0;
+  check('priv-ui-search-closed someone without the key finds nothing', !strangerSees, 'stranger sees it ' + strangerSees);
+  await clear(stranger).catch(() => {});
+  await row(owner).first().click();
 
   at = 'removal';
   await giveRole(false);

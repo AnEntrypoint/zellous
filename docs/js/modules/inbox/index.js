@@ -4,6 +4,7 @@ import { flashMessage, openMessage } from '../../features/message-link.js';
 import { remindersFor } from '../../features/reminders.js';
 import { savedList } from '../../features/saved.js';
 import { isMentioned, mentionPeople } from '../../features/mentions.js';
+import { openedPrivate } from '../../features/private-search.js';
 
 const MENTION_LIMIT = 50;
 const RESULT_LIMIT = 100;
@@ -14,7 +15,8 @@ registerModule({
     const { S, v, call, state } = ctx;
 
     const searchVersion = ctx.signal('searchVersion', 0);
-    const searchable = () => (state.channels || []).filter((c) => trait(c.type, 'history'));
+    const searchable = () => (state.channels || []).filter((c) => trait(c.type, 'history') && !trait(c.type, 'sealed'));
+    const sealed = () => (state.channels || []).filter((c) => trait(c.type, 'sealed'));
     const serverWatch = () => {
       let watch = null;
       const stop = () => { if (watch) watch.handle.stop(); watch = null; };
@@ -59,14 +61,15 @@ registerModule({
     const search = () => {
       void searchVersion.value;
       v('profilesVersion', 0);
+      v('privateVersion', 0);
       const raw = v('chatSearch', '');
       const query = parseQuery(raw);
       const serverId = !isEmptyQuery(query) && !state.homeMode ? state.currentServerId : null;
       const entry = searchWatch.watchFor(serverId);
       if (!entry) return null;
-      const names = new Map(searchable().map((c) => [c.id, c.name]));
+      const names = new Map([...searchable(), ...sealed()].map((c) => [c.id, c.name]));
       const author = (m) => (m.bridgeUser && m.bridgeUser.name) || window.chat.resolveProfile(m.userId) || String(m.userId).slice(0, 8);
-      const found = entry.data.list.filter((m) => matches(m, query, author(m)));
+      const found = [...entry.data.list, ...openedPrivate(serverId, sealed())].filter((m) => matches(m, query, author(m))).sort((a, b) => b.timestamp - a.timestamp);
       return {
         query: raw,
         loading: entry.data.loading,

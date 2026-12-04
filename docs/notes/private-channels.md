@@ -89,8 +89,8 @@ Keys and opened texts are held in memory only, for the signed in identity, and a
 ## Build order
 
 1. Done: wireweave epochs, wraps, the reading and sending rules as pure functions with vectors (K2 to K10, with `--red`).
-2. Done (2026-12-04): wireweave runs a private channel (`private-session.js`, `chat-sealed.js`) and the app has the screens: the server menu makes one (owner only), "About this private channel" says what is promised and what to do after a lost device or key. Nothing typed or read in one is saved or published in the clear: no draft, reminder, bookmark text or channel name, link preview, reaction, thread, pin or poll. Not built for them: unread marks and notifications, renaming, search, files.
-3. Files, search over the local cache, converting a restricted channel.
+2. Done (2026-12-04): wireweave runs a private channel (`private-session.js`, `chat-sealed.js`) and the app has the screens: the server menu makes one (owner only), "About this private channel" says what is promised and what to do after a lost device or key. Nothing typed or read in one is saved or published in the clear: no draft, reminder, bookmark text or channel name, link preview, reaction, thread, pin or poll. Search finds what this device has opened since the page loaded (2026-12-04; checks `priv-ui-search`, `priv-ui-search-closed`). Not built for them: unread marks and notifications, renaming, files.
+3. Files and converting a restricted channel. Search over the local cache is done.
 
 ## Decisions (approved as recommended, 2026-12-04)
 
