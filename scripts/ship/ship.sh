@@ -44,6 +44,7 @@ if [ "${SHIP_LOCAL_WITNESS:-1}" = 1 ]; then
   else
     DESIGN_DIR="$DESIGN" bash "$HERE/witness.sh" || { echo "SHIP BLOCKED: a witness leg failed (logs in $ZELLOUS/.ship/witness)"; exit 1; }
   fi
+  [ "$(DESIGN_DIR="$DESIGN" bash "$HERE/witness.sh" --key)" = "$KEY" ] || { echo "SHIP BLOCKED: files the witnesses read changed while they ran; commit or put them aside and ship again"; exit 1; }
   stamp local-witnesses
 fi
 (cd "$ZELLOUS" && node "$HERE/vendor-manifest.mjs") || { echo "SHIP BLOCKED: docs/vendor differs from scripts/ship/vendor.sha256"; exit 1; }
