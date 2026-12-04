@@ -196,6 +196,21 @@ const run = async (dir, only = null) => {
     check('pol-admit demoting someone lists the people they let in', lapse.filter((i) => i.ns === 'admit').map((i) => i.pubkey).sort().join() === [pk('member'), pk('mod')].sort().join());
   }
   {
+    const rules = sign('owner', dtag('rules', server), { slowmode: { general: 30 }, slowmodeSince: { general: T - 500 } }, { at: T - 400 });
+    const s = state([...base(), rules]);
+    const said = (id, who, at) => ({ id, userId: pk(who), timestamp: at * 1000 });
+    const hidden = (list, channel = 'general', on = s) => [...P.slowmodeHidden(on, channel, list)].sort().join();
+    const run3 = [said('a', 'member', T - 300), said('b', 'member', T - 290), said('c', 'member', T - 265), said('d', 'member', T - 200)];
+    check('pol-slow a message sooner than the interval after the author\u2019s last is hidden', hidden(run3) === 'b,c' && hidden([...run3].reverse()) === 'b,c' && hidden(run3, 'other') === '', hidden(run3));
+    check('pol-slow two authors are paced apart and staff are not paced', hidden([said('a', 'member', T - 300), said('b', 'other', T - 299), said('c', 'admin', T - 298), said('d', 'admin', T - 297)]) === '');
+    check('pol-slow what was said before it was set stays', hidden([said('a', 'member', T - 700), said('b', 'member', T - 690), said('c', 'member', T - 495), said('d', 'member', T - 490)]) === 'd', hidden([said('a', 'member', T - 700), said('b', 'member', T - 690), said('c', 'member', T - 495), said('d', 'member', T - 490)]));
+    const threaded = { ...s, parents: new Map([['t1', 'general']]) };
+    check('pol-slow a thread takes its parent\u2019s interval', hidden(run3.slice(0, 2), 't1', threaded) === 'b');
+    check('pol-slow only the owner sets it', hidden(run3, 'general', state([...base(), sign('admin', dtag('rules', server), { slowmode: { general: 30 } })])) === '');
+    const kept = state([...base(), sign('owner', dtag('rules', server), { everyone: ['view'], everyoneSince: T - 800, slowmode: { general: 5 } }, { at: T - 20 })]);
+    check('pol-slow changing the interval does not move the date of an everyone denial', P.deniedSince({ state: kept, subject: pk('member'), permission: 'send' }) === T - 800);
+  }
+  {
     const s = state([...base(), mod('admin', 'srvkick', 'member', { action: 'srvkick' }, T - 100)]);
     check('pol-kick a session older than a server kick is refused, a newer one is not', ask(s, 'member', 'send', { joinedAt: T - 200 }).reason === 'kicked' && ask(s, 'member', 'send', { joinedAt: T - 50 }).allow && ask(s, 'member', 'send').allow);
     check('pol-health the bridge imports the same health from the policy module', P.health({ lastGoodRead: NOW - 1000, now: NOW }) === 'full' && P.health({ lastGoodRead: NOW - 90000, now: NOW }) === 'reduced' && P.health({ lastGoodRead: NOW - 130000, now: NOW }) === 'closed' && P.health({ lastGoodRead: null, now: NOW }) === 'closed' && P.quorum(5) === 3);
@@ -213,6 +228,10 @@ const MUTANTS = [
   ['pol-admit', 'src/policy/admission.js', '(!revocations.length || kept.has(ticket.target))', 'true'],
   ['pol-admit', 'src/policy/admission.js', "const staff = holds(state, author, 'admit') &&", 'const staff = true &&'],
   ['pol-admit', 'src/policy/decide.js', "  if (screened(s, subject, permission)) return no('not-admitted');", ''],
+  ['pol-slow', 'src/policy/slowmode.js', 'at - before >= set.seconds', 'true'],
+  ['pol-slow', 'src/policy/slowmode.js', '|| before < set.since ', ''],
+  ['pol-slow', 'src/policy/slowmode.js', "&& !decide({ state, subject, permission: 'manage-messages', channel }).allow", ''],
+  ['pol-slow', 'src/policy/resolve.js', 'at: Math.floor(num(rules.everyoneSince) || 0) || owned.event.created_at', 'at: owned.event.created_at'],
   ['pol-order', 'src/policy/resolve.js', 'if (p > rank || (p === rank && candidate < author))', 'if (author === null)'],
   ['pol-escalate', 'src/policy/resolve.js', 'if (rankOf(was) >= rank || rankOf(wanted) >= rank) continue;', ''],
   ['pol-owner', 'src/policy/resolve.js', 'positionOf(state, author) <= positionOf(state, target)', 'false', 'if (!HEX64.test(target) || target === state.owner) continue;', 'if (!HEX64.test(target)) continue;'],
