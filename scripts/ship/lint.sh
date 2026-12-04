@@ -17,4 +17,5 @@ rc=0
 if [ "$rc" -gt 1 ] || [ ! -s "$T/report.json" ]; then echo "eslint failed with exit $rc:"; head -20 "$T/eslint.log"; exit 1; fi
 OUT=$(node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));for(const f of r)for(const m of f.messages)if(m.fatal||m.ruleId==="no-undef"||m.ruleId==="no-global-assign"||m.ruleId===null)console.log(f.filePath.replace(process.argv[2]+"/","")+":"+m.line+" "+m.message)' "$T/report.json" "$T")
 if [ -n "$OUT" ]; then echo "LINT FAILED:"; echo "$OUT"; exit 1; fi
+WIREWEAVE_DIR="$WIREWEAVE" node "$HERE/red-text.mjs" || { echo "LINT FAILED: a red check looks for text that is gone"; exit 1; }
 echo LINT_OK
