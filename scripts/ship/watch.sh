@@ -4,9 +4,11 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 ZELLOUS=$(cd "$HERE/../.." && pwd)
 DETACH=0
 if [ "${1:-}" = --detach ]; then DETACH=1; shift; fi
-SHA=${1:?usage: watch.sh [--detach] <pushed sha> <design sha> <wireweave sha>}
-DESIGN=${2:?}
-WW=${3:?}
+SHA=$(git -C "$ZELLOUS" rev-parse "${1:?usage: watch.sh [--detach] <pushed sha> [design sha] [wireweave sha]}")
+pinned() { git -C "$ZELLOUS" show "$SHA:docs/nostr-chat/index.html" | grep -o "$1@[0-9a-f]\{40\}" | sed -n 1p | cut -d@ -f2; }
+DESIGN=${2:-$(pinned design)}
+WW=${3:-$(pinned wireweave)}
+BUILD=$(node "$HERE/stamp.mjs" id "$SHA")
 BRANCH=${SHIP_BRANCH:-main}
 OUT_DIR=${SHIP_RESULTS:-$ZELLOUS/.ship}
 mkdir -p "$OUT_DIR"
@@ -61,19 +63,19 @@ for i in $(seq 1 40); do
   P=$($CURL "https://anentrypoint.github.io/zellous/nostr-chat/?cb=$(date +%s%N)")
   D=$(echo "$P" | grep -o 'design@[0-9a-f]\{40\}' | sed -n 1p | cut -d@ -f2)
   W=$(echo "$P" | grep -o 'wireweave@[0-9a-f]\{40\}' | sed -n 1p | cut -d@ -f2)
-  if [ "$D" = "$DESIGN" ] && [ "$W" = "$WW" ]; then OK_PINS=1; break; fi
+  if [ "$D" = "$DESIGN" ] && [ "$W" = "$WW" ] && echo "$P" | grep -q "b/$BUILD/js/page/main.js"; then OK_PINS=1; break; fi
   sleep 8
 done
-[ "$OK_PINS" = 1 ] || { log "deployed page pins do not match (design ${D:-none} wireweave ${W:-none})"; finish FAIL; }
-log "LIVE_PINS_MATCH design=$DESIGN wireweave=$WW"
+[ "$OK_PINS" = 1 ] || { log "deployed page is not this commit's (design ${D:-none} wireweave ${W:-none}, wanted build $BUILD)"; finish FAIL; }
+log "LIVE_PINS_MATCH design=$DESIGN wireweave=$WW build=$BUILD"
 if [ -z "${CHROME_EXE:-}" ] && [ -x /usr/bin/chromium ]; then export CHROME_EXE=/usr/bin/chromium; fi
-live_ok() { echo "$LIVE" | grep -q '"ready":true' && echo "$LIVE" | grep -q '"errs":\[\]'; }
-LIVE=$(timeout 150 node "$HERE/live.mjs" 2>&1 | tail -3)
+live_ok() { echo "$LIVE" | grep -q '"ready":true' && echo "$LIVE" | grep -q '"errs":\[\]' && echo "$LIVE" | grep -q "\"build\":\"$BUILD\""; }
+LIVE=$(timeout 150 node "$HERE/live.mjs" "$BUILD" 2>&1 | tail -3)
 log "$LIVE"
 if ! live_ok; then
   log "live check failed right after deploy (Pages edge still serving the old tree); retrying once in 60 s"
   sleep 60
-  LIVE=$(timeout 150 node "$HERE/live.mjs" 2>&1 | tail -3)
+  LIVE=$(timeout 150 node "$HERE/live.mjs" "$BUILD" 2>&1 | tail -3)
   log "$LIVE"
 fi
 live_ok || finish FAIL

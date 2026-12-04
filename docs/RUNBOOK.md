@@ -2,6 +2,8 @@
 
 ## Shipping: push now, verify in the background
 
+Since 2026-12-04 every commit in zellous, design and wireweave is pushed to `main` at once by the `post-commit` hook, so a commit is live. Push design and wireweave first (committing does), wait for jsdelivr to serve their SHAs, put `pin.mjs`'s rewrite in the same zellous commit as the code that needs them, and after the commit run `bash scripts/ship/watch.sh HEAD`: it waits for the CI run, for the deployed page to name this commit's pins and build folder, and runs `live.mjs`, which fails on any error in the console (relays that refuse a connection are listed apart). `ship.sh` still runs the gates in one go.
+
 `sh scripts/ship/ship.sh "<message citing ledger N>"` runs the static gates (pin consistency, lint, vendor manifest) and the browser witnesses on this host (`scripts/ship/witness.sh`: `kinds`, `roundtrip`, `isolation`, `redraw` in two parts and the sweep in 12 shards, about 7 minutes with `WITNESS_JOBS=2`), pushes design when it changed, waits for jsdelivr to serve the pinned SHAs, rewrites the pins, pushes zellous and then **starts `scripts/ship/watch.sh` detached and returns**. A failing leg blocks the push; its log is `.ship/witness/<leg>.log`.
 
 - **The result file** is `.ship/<sha7>.result` (gitignored; `SHIP_RESULTS` moves it). `watch.sh` appends timestamped lines (CI run states, then the deployed page pins, then the `live.mjs` boot check) and ends with `RESULT OK`, `RESULT SUPERSEDED` (a newer push cancelled this run; that push's own watch verifies the newer head; exit 0) or `RESULT FAIL` (exit 1) with the failed jobs, failed steps and the tail of the failed log. Read it with `cat .ship/<sha7>.result`; the process runs `setsid nohup` and survives the terminal.
