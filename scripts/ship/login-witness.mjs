@@ -173,7 +173,9 @@ try {
   const asExt = await stored(e);
   const extSigned = await signedHere(e, 'by the extension');
   check('login-nip07 signing in with an extension uses its key, signs through it and keeps no secret key on this page', before !== extPk && became && !asExt.zn_sk && !asExt.zn_pk && extSigned.pubkey === extPk && NT.verifyEvent(extSigned) && asked.includes(1) && await e.evaluate(() => !window.auth.nsecEncode()));
-  await reload(e);
+  await e.reload();
+  await e.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
+  await eventually(async () => (await pubkey(e)) === extPk, 15000);
   const after = await pubkey(e);
   const kept = await stored(e);
   const again = after === extPk ? await signedHere(e, 'by the extension after a reload') : null;
