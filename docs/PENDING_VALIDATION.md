@@ -1072,3 +1072,6 @@ watch.sh checks the deployed page.
 
 ## 558 a chosen signer is asked again after a reload
 An extension sign-in made a new local key on reload (a silent second identity). Now zn_signer keeps the kind chosen only; extension asked again (3 s for it to appear, 20 s to answer); refusal or absence opens the sign-in screen with the reason and makes no key; a local key or sign-out forgets the choice; a remote session no longer comes back over a local key or extension chosen since. login-witness LOGIN_OK 16; wireweave 53/53.
+
+## 559 pin wireweave 602980c: a chosen signer is asked again after a reload, live
+watch.sh checks the deployed page.
