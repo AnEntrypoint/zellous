@@ -1,7 +1,9 @@
 import { startRig, stopRig, bootRoom, closeAll, evalPoll, wait, report, failures, openVoicePage } from './voice-room-rig.mjs';
 
 await startRig();
-const { peers } = await bootRoom(3);
+const booting = Date.now();
+const { peers } = await bootRoom(3).catch((e) => { console.log('FAIL  boot: three peers were not in the voice room after ' + (Date.now() - booting) + ' ms: ' + String(e && e.message).split('\n').slice(0, 12).join(' | ')); console.log('HUB_QUALITY_FAIL 1'); stopRig(); process.exit(1); });
+console.log('booted in ' + (Date.now() - booting) + ' ms');
 const S = (p, fn, arg) => evalPoll(p.page, fn, arg);
 const hubPk = await (async () => { for (let i = 0; i < 60; i++) { const hs = await Promise.all(peers.map((p) => evalPoll(p.page, () => window.nostrVoice.session().sfu.hub))); if (hs[0] && hs.every((x) => x === hs[0])) return hs[0]; await wait(500); } return null; })();
 const hub = peers.find((p) => p.pubkey === hubPk);

@@ -41,7 +41,7 @@ export async function openJourney({ out, silence }) {
     const t0 = Date.now();
     const shift0 = await page.evaluate(() => window.__shift).catch(() => 0);
     let ok = true; let note = '';
-    try { note = (await fn()) || ''; } catch (e) { ok = false; note = e.message.split('\n')[0].slice(0, e.long ? 2000 : 200); }
+    try { note = (await fn()) || ''; } catch (e) { ok = false; note = e.message.split('\n')[0].slice(0, e.long ? 2000 : 200); console.log('STEP_ERROR ' + n + ' ' + e.message.split('\n').slice(0, 30).join(' | ').slice(0, 3000)); }
     const ms = Date.now() - t0;
     if (!ok) await page.screenshot({ path: path.join(out, 'fail-' + (n + 1) + '.png') }).catch(() => {});
     await wait(350);
