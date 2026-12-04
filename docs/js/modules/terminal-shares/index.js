@@ -1,5 +1,5 @@
 import { registerModule } from '../registry.js';
-import { CONTAIN_HOW, uncontained } from '../../features/terminal-share.js';
+import { TYPE_HOW, uncontained } from '../../features/terminal-share.js';
 import { showTerminalAccess } from '../../features/terminal-access.js';
 import { currentTerminalEntry, openTerminalShare } from '../../features/terminal-entry.js';
 import { reportFailure } from '../../failure.js';
@@ -11,6 +11,14 @@ const TICK_MS = 2000;
 const RENEW_MS = 5 * 60 * 1000;
 const BUFFER_LIMIT = 200000;
 const clean = (text) => String(text || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').slice(0, 80);
+
+// Shown from the moment of joining, so it is read before typing is ever given.
+const typingWarning = (sandbox, mine) => {
+  const caps = window.__zellous.capabilities;
+  if (caps.isContained(sandbox)) return '';
+  if (caps.isDangerConfirmed(sandbox)) return mine ? 'Warning: your computer runs what typists type, without a sandbox, as your user.' : 'Warning: this person\u2019s computer runs what you type without a sandbox, as their user.';
+  return 'Typing is off. ' + uncontained(sandbox) + ' ' + (mine ? 'End this share now. ' : 'Ask the sharer to end it. ') + TYPE_HOW;
+};
 
 registerModule({
   id: 'terminal-shares',
@@ -118,15 +126,15 @@ registerModule({
       const mine = delegation.owner === ww.auth.pubkey;
       if ((asked.get(delegation.session) || 0) <= Date.now() || scope === strong) asked.delete(delegation.session);
       const sandbox = view && view.sandbox;
-      const held = !!view && caps().isContained(sandbox);
+      const typable = !!view && caps().mayType(sandbox);
       const next = {
         session: idOf(delegation), forward: forwardOf(delegation), sharer: nameOf(delegation.owner), label: clean(delegation.label) || 'a program', mine,
-        mayAsk: !mine && scope === 'view' && delegation.scopes.includes('input') && held, asked: asked.has(delegation.session),
+        mayAsk: !mine && scope === 'view' && delegation.scopes.includes('input') && typable, asked: asked.has(delegation.session),
         state: guest.state === 'idle' ? 'signing' : guest.state, reason: guest.reason, scope,
         readOnly: scope === 'input' && !guest.canType,
         left: left > 90 ? Math.round(left / 60) + ' minutes' : left ? 'under two minutes' : '',
         note: [view && view.reason, current.skipped ? 'Output arrived faster than this screen could draw, so some of it was skipped.' : ''].filter(Boolean).join(' '),
-        danger: delegation.cap === 'terminal' && view && !held && delegation.scopes.includes('input') ? 'Typing is off. ' + uncontained(sandbox) + ' ' + (mine ? 'End this share now, then share again. ' : 'Ask the sharer to end it and share again. ') + CONTAIN_HOW : '',
+        danger: delegation.cap === 'terminal' && view && delegation.scopes.includes('input') ? typingWarning(sandbox, mine) : '',
         watchers: view ? view.watchers.map((w) => ({ pubkey: w.pubkey, scope: w.scope, name: w.pubkey === ww.auth.pubkey ? 'you' : nameOf(w.pubkey), removable: canGrant(delegation) && w.pubkey !== ww.auth.pubkey, demotable: mine && w.scope === strong && w.pubkey !== ww.auth.pubkey })) : [],
       };
       if (JSON.stringify(next) !== JSON.stringify(viewer.value)) viewer.value = next;
@@ -252,7 +260,7 @@ registerModule({
         forward,
         title: (forward ? 'Who may use ' : 'Who may watch ') + (clean(delegation.label) || (forward ? 'the web app' : 'the terminal')),
         mine: delegation.owner === ww.auth.pubkey,
-        mayType: delegation.scopes.includes(strong) && !(current && idOf(current.delegation) === session && current.guest.view && !forward && !caps().isContained(current.guest.view.sandbox)),
+        mayType: delegation.scopes.includes(strong) && !(current && idOf(current.delegation) === session && current.guest.view && !forward && !caps().mayType(current.guest.view.sandbox)),
         members, nameOf: (pubkey) => nameOf(pubkey) + ' (' + shortKey(pubkey) + ')',
         roles: [...state.roles.values()].filter((r) => r.id !== 'everyone').map((r) => ({ id: r.id, name: r.name })),
         standing: () => standingGrants({ events: watch.events(), delegation, verify, now: Date.now() }).map((grant) => ({ ...grant, strong: grant.scope === strong })),

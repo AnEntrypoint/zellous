@@ -34,14 +34,16 @@ export const uncontained = (sandbox) => {
   if (!sandbox) return 'The program did not report how it is contained.';
   if (sandbox.active && sandbox.kind === 'firejail') return 'The program uses firejail, which let a guest out of it in sharesies 2.0.0 to 2.0.12.';
   if (sandbox.active) return 'The program reports a sandbox (' + plain(sandbox.kind || 'unnamed') + ') that is not shown to hold: only bubblewrap and docker on Linux, from sharesies 2.0.13, are.';
-  return 'The program is not in a sandbox.';
+  return 'The program is not in a sandbox, and nobody at that computer confirmed that typing may run there without one.';
 };
-export const CONTAIN_HOW = 'To let people type, update to the release named in the command (2.0.13 or later) and run it on Linux with --input --sandbox, which uses bubblewrap or docker.';
+export const TYPE_HOW = 'To let people type, share again from the release named in the command (2.0.13 or later): with --input --sandbox on Linux, which uses bubblewrap or docker, or on any computer with --input --danger-shell and no sandbox, accepting that they act as you there.';
 
 const inputRule = (offer, sandbox) => {
+  const caps = window.__zellous.capabilities;
   if (!offer.scopes.includes('input')) return { offered: false, note: 'The program offered viewing only.' };
-  if (window.__zellous.capabilities.isContained(sandbox)) return { offered: true, note: 'The program runs in a sandbox (' + sandbox.kind + ').' };
-  return { offered: false, danger: true, note: uncontained(sandbox) + ' It is treated as not contained: viewing only. ' + CONTAIN_HOW };
+  if (caps.isContained(sandbox)) return { offered: true, note: 'The program runs in a sandbox (' + sandbox.kind + ').' };
+  if (caps.isDangerConfirmed(sandbox)) return { offered: true, danger: true, note: 'Danger: this program is not sandboxed. Anyone you let type acts as you on that computer. You confirmed this at the terminal.' };
+  return { offered: false, danger: true, note: uncontained(sandbox) + ' People can only watch. ' + TYPE_HOW };
 };
 
 export function showShareTerminal(serverId, channelId, channelName) {
@@ -134,7 +136,7 @@ export function showShareTerminal(serverId, channelId, channelName) {
     const command = el('input', { className: 'modal-input modal-input-code', id: 'pairCommand', readOnly: true, ariaLabel: 'Command to run on the machine you share', value: caps.SHARESIES_RUN_COMMAND + ' --pair ' + pairing.code + ' bash' });
     const copy = button('Copy command', false, 'pairCopy');
     copy.addEventListener('click', () => navigator.clipboard.writeText(command.value).then(() => { copy.textContent = 'Copied'; }, (e) => fail('Could not copy', e)));
-    body.replaceChildren(hint('Run this yourself on the machine you want to share. Replace bash with the program to share, or with --forward and a port number to share a web app that runs there. As printed, people can only watch; to let people type, add --input --sandbox before bash and run it on Linux, which uses bubblewrap or docker. Never run a pairing command that someone sent you.'), command, copy, commandNotes(command.value));
+    body.replaceChildren(hint('Run this yourself on the machine you want to share. Replace bash with the program to share, or with --forward and a port number to share a web app that runs there. As printed, people can only watch; to let people type, add --input --sandbox before bash on Linux, which uses bubblewrap or docker, or --input --danger-shell to let them type without a sandbox, acting as you. Never run a pairing command that someone sent you.'), command, copy, commandNotes(command.value));
     status.textContent = 'Waiting for your terminal. The code works for 5 minutes.';
     actions.replaceChildren(closer());
     const answers = new Map();

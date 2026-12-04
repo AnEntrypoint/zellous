@@ -1048,3 +1048,6 @@ Note docs/notes/maturity-2026-12-04.md: inventory (53 features, 4 gap rows), bef
 
 ## 550 deploys of the security fix and of the two privacy changes verified
 watch.sh RESULT OK for a8d7402 (21:33) and bb2295c (22:05). login-witness LOGIN_OK and mentions-e2e MENTIONS_OK after the privacy changes. measure.mjs no longer leaves its dev server running when a run fails.
+
+## 551 typing restored where the danger was confirmed at the host
+The rule of 547 lost function (macOS and Windows hosts, non-shell programs, --danger-shell). Now capabilities.mayType: contained (bwrap or docker witnessed) or not sandboxed with dangerConfirmed; the typist is warned from joining. term-contain.mjs by clicks TERM_CONTAIN_OK 20 checks (bwrap, docker, confirmed danger judged as macOS, non-shell confirmed and boxed, macOS docker, none, firejail, old host, stale grant). wireweave tests 47/47.

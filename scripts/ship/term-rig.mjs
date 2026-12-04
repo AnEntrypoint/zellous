@@ -46,6 +46,9 @@ export const sandboxStandIns = (dir) => {
     writeFileSync(join(dir, name), '#!/bin/sh\nif [ "$1" = --version ]; then echo "bubblewrap 0.11.1"; exit 0; fi\nwhile [ $# -gt 0 ] && [ "$1" != -- ]; do shift; done\nshift\nexec "$@"\n');
     chmodSync(join(dir, name), 0o755);
   }
+  // docker run [options] <image> <command...>
+  writeFileSync(join(dir, 'docker'), '#!/bin/sh\nif [ "$1" = version ]; then echo 28.0.4; exit 0; fi\n[ "$1" = run ] || exit 0\nwhile [ $# -gt 0 ] && [ "$1" != debian:stable-slim ]; do shift; done\nshift\nexec "$@"\n');
+  chmodSync(join(dir, 'docker'), 0o755);
   return dir;
 };
 
@@ -100,7 +103,7 @@ export async function createRig({ hostDir = sharesiesDir } = {}) {
     ws.on('message', (raw) => { const m = JSON.parse(String(raw)); if (m[0] === 'EVENT') seen.push(m[2]); if (m[0] === 'EOSE') { clearTimeout(timer); ws.close(); resolve(seen); } });
   });
 
-  const runHost = (code, { command = ['bash'], flags = ['--input', '--sandbox'], dir = hostDir, standIns = true } = {}) => {
+  const runHost = (code, { command = ['bash'], flags = ['--input', '--danger-shell'], dir = hostDir, standIns = true } = {}) => {
     const boot = testnet.bootstrap.map((n) => n.host + ':' + n.port);
     const words = ['node', join(dir, 'sharesies.mjs'), '--pair', code, ...flags, ...boot.flatMap((b) => ['--bootstrap', b]), ...command];
     const child = spawn('script', ['-qfec', words.map((w) => "'" + w + "'").join(' '), '/dev/null'], { detached: true, cwd: home, env: { PATH: (standIns ? bin + ':' : '') + process.env.PATH, HOME: home, TERM: 'xterm', COLUMNS: '100', LINES: '30' } });
