@@ -44,6 +44,8 @@ add('term-guard-red-a', 'term-guard', ['--red=card,consent,bind'], {}, 900);
 add('term-guard-red-b', 'term-guard', ['--red=replay,chrome,flood,slice,rejoin'], {}, 1300);
 add('report-queue', 'report-queue');
 add('report-queue-red', 'report-queue', ['--red'], {}, 1200);
+add('verification', 'verification');
+add('verification-red', 'verification', ['--red'], {}, 900);
 add('audit', 'audit');
 add('audit-red', 'audit', ['--red'], {}, 1200);
 add('role-editor', 'role-editor');
