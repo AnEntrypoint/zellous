@@ -1033,3 +1033,6 @@ login-witness.mjs walks every login path (local, backup, wipe, recovery, hex imp
 
 ## 545 pin wireweave f32b39d (sharesies v2.0.12 file and sum)
 Window sharesies-tag at wireweave f32b39d: sharesies-tag, term-pair, bot-real (v2.0.12), store-live all OK. Pinned; deployed page checked by watch.sh.
+
+## 546 an open channel stopped re-requesting on every message
+wireweave chat.js asks for a profile once per session while its author is in the live profile subscription; reactions.js sends new targets in a small second filter. live-traffic.mjs at 15 messages on 3 relays: 0 profile requests, reaction filters 703 bytes each. Pin follows the security fix.
