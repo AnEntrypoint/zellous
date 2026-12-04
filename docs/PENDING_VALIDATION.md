@@ -964,3 +964,4 @@ Done 2: "An unauthorised play and an unauthorised edit are refused on both sende
 478. member-filters.mjs 9 checks green; red checks channel and saved caught; vectors green (2026-12-04). The preview mutation passed because the app draws no conversation preview; that veil and case were removed.
 479. Window 554e698 live RESULT OK (auto moderation, hidden words). ship.sh now stops when the witness input key changes during the run; key read stable, changed with a probe file in docs/js, and returned when it was removed. The blocking line itself has not run inside a window; not pushed yet (2026-12-04).
 480. Own relay servers (queue item 8, 2026-12-04). Measured: bundled openrelay servers grant no relay from this host; removed. turn-settings.mjs 10 checks green on the second run (the first asked for an export that did not exist). Red checks not yet run.
+481. turn-settings.mjs red checks check, saved and applied caught (2026-12-04).
