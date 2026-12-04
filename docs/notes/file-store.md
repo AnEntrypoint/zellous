@@ -1,6 +1,6 @@
 # File store: the second capability for a program an admin runs
 
-Status: **contract written 2026-12-04, the build follows it.** The proposal is sharesies `docs/notes/file-store-capability.md` (approved 2026-12-04); this note is what Zellous (wireweave) implements and what `sharesies store` may rely on. Where their note says "provisional", this decides. Builds on [shared files](shared-files.md), [capabilities and grants](capabilities-and-grants.md) and the [policy engine](policy-engine.md); the bot contract is [bots](bots-and-webhooks.md).
+Status: **contract written 2026-12-04; wireweave and the page have it. The page prints no store command until the sharesies tag is v2.0.10 (`SHARESIES_STORE_SINCE`). A private channel is refused by the shape of its id, 32 hex.** The proposal is sharesies `docs/notes/file-store-capability.md` (approved 2026-12-04); this note is what Zellous (wireweave) implements and what `sharesies store` may rely on. Where their note says "provisional", this decides. Builds on [shared files](shared-files.md), [capabilities and grants](capabilities-and-grants.md) and the [policy engine](policy-engine.md); the bot contract is [bots](bots-and-webhooks.md).
 
 ## Shape
 

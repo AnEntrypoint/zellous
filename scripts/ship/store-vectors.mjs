@@ -20,6 +20,7 @@ if (process.argv.includes('--red')) {
     ['with any admin\u2019s grant given to the program', [S, '(!issuer || g.by === issuer)', 'true'], 'store-own'],
     ['with deposit open to anyone', [S, '&& grant.mayDeposit && named(grant, state, subject)', ''], 'store-take'],
     ['with serving open to people who cannot view', [S, "return !!grant && grant.channels.includes(channel) && decide({ state, subject, permission: 'view', channel, now: options.now }).allow;", 'return !!grant && grant.channels.includes(channel);'], 'store-serve'],
+    ['with a private channel\u2019s id admitted', [S, 'const PRIVATE_ID = /^[0-9a-f]{32}$/;', 'const PRIVATE_ID = /^pv-/;'], 'store-bounds'],
     ['with sizes unbounded', [S, '!count(body.perFile, 1, STORE_FILE_MAX) || ', ''], 'store-bounds'],
     ['with a record needing a public address', ['src/files.js', 'if ((!urls.length && !stores.length) || refused(event)) continue;', 'if (!urls.length || refused(event)) continue;'], 'store-record'],
     ['with audit entries taken from any key', ['src/audit.js', 'if (!state.stores.has(event.pubkey)) { unreadable++; continue; }', ''], 'store-audit'],
@@ -86,9 +87,10 @@ const on = stateOf([...base, g]);
 const got = live(on);
 check('store-grant the grant names channels, budgets, who may deposit and who gave it', got?.by === who.admin.pk && got.mayDeposit && got.channels.join() === 'general,news' && got.perFile === P.STORE_FILE_MAX && on.stores.get(who.store.pk).name === 'Shelf', JSON.stringify(got?.channels));
 const body = JSON.parse(g.content);
-const outOfBounds = [{ perFile: P.STORE_FILE_MAX + 1 }, { total: P.STORE_TOTAL_MAX + 1 }, { exp: T + P.STORE_MAX_S + 999 }, { scopes: ['deposit'] }, { channels: [] }, { channels: ['pv-secret'] }];
+const hidden = (await load('src/private.js')).newChannelId();
+const outOfBounds = [{ perFile: P.STORE_FILE_MAX + 1 }, { total: P.STORE_TOTAL_MAX + 1 }, { exp: T + P.STORE_MAX_S + 999 }, { scopes: ['deposit'] }, { channels: [] }, { channels: [hidden] }];
 const accepted = outOfBounds.filter((over) => live(stateOf([...base, raw('admin', { ...body, ...over })])));
-const refusedHere = [refusal(() => grant('admin', { perFile: P.STORE_FILE_MAX + 1 })), refusal(() => grant('admin', { channels: ['pv-secret'] })), refusal(() => grant('admin', { name: 'moderator' })), refusal(() => grant('admin', { store: who.mod.pk }))];
+const refusedHere = [refusal(() => grant('admin', { perFile: P.STORE_FILE_MAX + 1 })), refusal(() => grant('admin', { channels: [hidden] })), refusal(() => grant('admin', { name: 'moderator' })), refusal(() => grant('admin', { store: who.mod.pk }))];
 check('store-bounds a grant out of bounds, for a private channel or for a key with a role is neither written nor read', !accepted.length && refusedHere.every(Boolean), accepted.map((o) => JSON.stringify(o)).join(' ') || refusedHere.join(' | '));
 const strangers = [stateOf([...base, raw('mod', body)]), stateOf([...base, raw('other', body)]), stateOf([...base, raw('store', body)])];
 check('store-issue only a holder of the permission issues, a custom role with it included', strangers.every((s) => !live(s)) && !!live(stateOf([...base, grant('keeper', { channels: ['general'] })])), strangers.map((s) => String(!!live(s))).join());
@@ -134,7 +136,7 @@ check('store-audit entries are taken only from a store\u2019s key, with hashes, 
 if (existsSync(peer + '/src/store/pair.js')) {
   const theirs = await import(pathToFileURL(peer + '/src/store/pair.js').href);
   const reader = await import(pathToFileURL(peer + '/src/store/grant.js').href);
-  const answered = theirs.storeAnswer({ key: who.store.sk, name: 'Shelf', code: { nonce: pairing.nonce, user: pairing.user, expiry: pairing.expiry }, now: () => NOW });
+  const answered = await theirs.storeAnswer({ key: who.store.sk, name: 'Shelf', code: { nonce: pairing.nonce, user: pairing.user, expiry: pairing.expiry }, now: () => NOW });
   const { wordlist } = await import(pathToFileURL(peer + '/node_modules/@scure/bip39/wordlists/english.js').href);
   const theirsRead = await SP.readStoreAnswer(answered.event, pairing, { now: NOW, verify, words: wordlist });
   check('store-peer the sharesies store\u2019s own answer is read and its six words match', theirsRead.reason === 'ok' && theirsRead.answer.offer.host === who.store.pk && theirsRead.answer.fingerprint.join(' ') === answered.fingerprint.join(' '), theirsRead.reason);

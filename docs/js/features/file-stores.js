@@ -208,6 +208,11 @@ export function showStores(serverId) {
 
   const begin = () => {
     if (!mayAddStores(serverId)) { actions.replaceChildren(closer()); return; }
+    if (!window.__zellous.capabilities.sharesiesStoreCommand('x', 'x')) {
+      body.replaceChildren(hint('A store cannot be added yet: the program that keeps one is in a sharesies release that is not out. This page will offer the command when it is.', 'storesNotYet'));
+      actions.replaceChildren(closer());
+      return;
+    }
     const channels = servable().filter((c) => mayIn(serverId, c.id)).map((c, i) => ({ id: c.id, ...check('storeChannel' + i, '#' + c.name) }));
     const deposits = check('storeDeposits', 'People may deposit files in it', { checked: true });
     const roles = [...stateOf(serverId).roles.values()].filter((r) => !['everyone', 'bridge'].includes(r.id) && !r.deleted).sort((a, b) => b.position - a.position)
