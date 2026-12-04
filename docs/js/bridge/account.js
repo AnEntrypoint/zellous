@@ -149,7 +149,8 @@ export function installAccount(ww) {
     avatarOf: (pk, sid) => acct.avatarOf(pk, sid),
     allowsDm: (peer, known) => acct.allowsDm(peer, { knownPeers: known }),
     everyonePings: () => acct.everyonePings(),
-    receiptsOn: () => acct.receiptsOn()
+    receiptsOn: () => acct.receiptsOn(),
+    hides: (text) => acct.hides(text)
   };
   if (ww.auth.pubkey) acct.load();
 }

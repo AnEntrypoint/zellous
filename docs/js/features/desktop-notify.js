@@ -1,4 +1,5 @@
 import { reportFailure } from '../failure.js';
+import { hiddenForMe } from './word-filter.js';
 
 const BODY_LIMIT = 180;
 const SEEN_LIMIT = 300;
@@ -26,7 +27,7 @@ export const notify = ({ id, createdAt, title, body, onClick }) => {
   if (createdAt && createdAt < startedSec) return false;
   const me = st.nostrPubkey;
   if (window.nostrPresence && me && window.nostrPresence.statusOf(me).status === 'dnd') return false;
-  if (shown.has(id)) return false;
+  if (shown.has(id) || hiddenForMe(body, null)) return false;
   shown.add(id);
   if (shown.size > SEEN_LIMIT) shown.delete(shown.values().next().value);
   const text = st.messagePreviewEnabled === false ? '' : String(body || '').slice(0, BODY_LIMIT);

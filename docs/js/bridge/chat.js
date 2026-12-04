@@ -1,3 +1,4 @@
+import { hiddenForMe } from '../features/word-filter.js';
 import { playPing, shouldPing } from '../features/notify.js';
 import { notifyLevel } from '../features/notify-levels.js';
 import { installMentions, isMentioned, noteBridged } from '../features/mentions.js';
@@ -42,7 +43,7 @@ export function installChat(ww) {
       for (const m of list) {
         if (_pinged.has(m.id)) continue;
         _pinged.add(m.id);
-        if (m.timestamp < _pingSince) continue;
+        if (m.timestamp < _pingSince || hiddenForMe(m.content, m.userId)) continue;
         if (shouldPing({
           text: m.content,
           fromSelf: m.userId === me,

@@ -1,3 +1,4 @@
+import { veil } from '../features/word-filter.js';
 import { trait } from '../modules/registry.js';
 import { composerLock, LOCK_DM, resolveAuthor } from './frame.js';
 import { pollsFor } from '../features/polls.js';
@@ -122,14 +123,14 @@ export function buildChat({ v, S, call }) {
           const since = curr && window.nostrUnread ? window.nostrUnread.boundaryFor(curr.id) : null;
           if (!since || dm) return [];
           const me = window.state && window.state.nostrPubkey;
-          return ((window.chat && window.chat.messages) || []).filter((m) => m.type !== 'system' && m.userId !== me && m.timestamp / 1000 > since).slice(-20).map((m) => ({ id: m.id, name: nameOf(m.userId), content: m.content }));
+          return ((window.chat && window.chat.messages) || []).filter((m) => m.type !== 'system' && m.userId !== me && m.timestamp / 1000 > since).map(veil).slice(-20).map((m) => ({ id: m.id, name: nameOf(m.userId), content: m.content }));
         })(),
         history: dm || !window.chat || !window.chat.history ? null : window.chat.history(),
         canDeleteOthers: !dm && !!window.serverRoles && (!!window.serverRoles.isAdmin(window.state.currentServerId) || mayModerateHere()),
         recentEmoji: recentEmoji(),
         canThread: !dm && !!curr && trait(curr.type, 'history') && !curr.parentChannelId && !!window.channelManager && window.channelManager.canCreateThread(curr.id),
-        mentionPeople: completionPeople(),
-        messages: ranked(dm, annotate((dm ? dm.messages : ((window.chat && window.chat.messages) || v('chatMessages', []))).filter((m) => !held.has(m.id)).filter((m) => !dm || !v('chatSearch', '') || matches(m, parseQuery(v('chatSearch', '')), nameOf(m.userId))).map((m) => {
+        mentionPeople: (v('accountVersion', 0), completionPeople()),
+        messages: ranked(dm, annotate((dm ? dm.messages : ((window.chat && window.chat.messages) || v('chatMessages', []))).filter((m) => !held.has(m.id)).map(veil).filter((m) => !dm || !v('chatSearch', '') || matches(m, parseQuery(v('chatSearch', '')), nameOf(m.userId))).map((m) => {
           const rx = window.nostrReactions && m.id ? window.nostrReactions.getFor(m.id) : [];
           const base = rx.length ? { ...m, reactions: rx.map((r) => ({ emoji: r.content, count: r.count, you: r.mine, users: r.users })) } : m;
           const mv = membershipView(m, base);

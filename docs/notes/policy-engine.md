@@ -173,6 +173,10 @@ Rules are in the owner's `zellous-rules` (public): `automod: {words: [up to 100]
 
 Limits: nothing runs while no permitted person has the server open; two executors acting in the same moment can both act (the deletion and record are repeats, the audit log shows both); join announcements can be left out by a modified client, so raid detection counts only honest apps. The bridge runs no automod.
 
+## Member controls, as built (2026-12-04)
+
+Each is the reader's own extra deny, applied in their app; no server rule or role reads or overrides it. **Block** hides a person's messages. **Who can message you** (everyone, people you know, nobody new) drops direct messages on arrival; invites sent from the app are direct messages, so it covers them. A link posted in a channel is only a message there. **Words I do not want to see** (Settings, Privacy; up to 100, kept in the encrypted private settings, `privacy.hidden`) covers others' messages in channels and direct messages, matched as auto moderation matches words, and silences their notifications. Pinned lists, search results and forum posts still show them, and the settings pane says so. Witness `scripts/ship/member-filters.mjs`.
+
 ## What enforcement can and cannot do
 
 Nostr relays do not check Zellous permissions. For chat, "denied" means conforming clients and the bridge do not render or act; a hostile client can still publish. `view` is **not confidentiality**: events are public until private channels (D4) encrypt them. Real enforcement exists where a party can refuse: voice hubs and peers refusing media, capability hosts refusing frames, the bridge refusing to carry.

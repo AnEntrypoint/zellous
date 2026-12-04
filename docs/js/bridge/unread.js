@@ -1,3 +1,4 @@
+import { hiddenForMe } from '../features/word-filter.js';
 import { mentionsEveryone, alertHit } from '../features/notify.js';
 import { notifyLevel } from '../features/notify-levels.js';
 import { eventMentionsMe } from '../features/mentions.js';
@@ -52,6 +53,7 @@ export function installUnread(ww) {
     });
   });
   unread.setPingTest((event, at) => {
+    if (hiddenForMe(event.content, event.pubkey)) return false;
     if (notifyLevel(at) === 'all') return true;
     const alerts = String(state.pref_kw || '').split(',').map((w) => w.trim()).filter(Boolean);
     return eventMentionsMe(event) || mentionsEveryone(event.content) || alertHit(event.content, alerts);

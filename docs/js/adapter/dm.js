@@ -1,3 +1,4 @@
+import { hiddenForMe, HIDDEN_TEXT } from '../features/word-filter.js';
 import { markDmRead, dmUnreadByPeer } from '../features/attention.js';
 const markRead = (peer, bump) => {
   if (!peer) return;
@@ -11,9 +12,10 @@ export function dmSnapshot(v) {
   const byPeer = new Map();
   for (const m of all) {
     const e = byPeer.get(m.peer);
-    if (!e || m.timestamp > e.timestamp) byPeer.set(m.peer, { peer: m.peer, timestamp: m.timestamp, preview: m.file ? '\u{1F4CE} ' + m.file.name : m.text, unread: 0 });
+    if (!e || m.timestamp > e.timestamp) byPeer.set(m.peer, { peer: m.peer, timestamp: m.timestamp, preview: hiddenForMe(m.text, m.from) ? HIDDEN_TEXT : m.file ? '\u{1F4CE} ' + m.file.name : m.text, unread: 0 });
   }
   v('dmReadVersion', 0);
+  v('accountVersion', 0);
   for (const [peer, count] of dmUnreadByPeer(all, v('activeDmPeer', null))) { const e = byPeer.get(peer); if (e) e.unread = count; }
   const active = v('activeDmPeer', null);
   if (active && !byPeer.has(active)) byPeer.set(active, { peer: active, timestamp: Date.now(), preview: '' });
