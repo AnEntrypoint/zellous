@@ -219,6 +219,14 @@ const run = async (dir, only = null) => {
     check('pol-work only the owner asks for it', P.workOwed(state([...base(), sign('admin', dtag('rules', server), { verification: 3 })]), pk('member')) === 0);
   }
   {
+    const s = state([...base(), sign('owner', dtag('rules', server), { automod: { words: ['cheap pills', 'scam'], links: true, burst: { count: 3, seconds: 10 }, action: 'delete', since: T - 500 } })]);
+    const hit = (content, extra = {}) => P.automodRule(s, { pubkey: pk('member'), content, at: T - 10, ...extra });
+    check('pol-auto words and phrases match on their own, in any case, through invisible characters', hit('buy CHEAP pills now') === 'word' && hit('sc\u200bam!') === 'word' && hit('scampi tonight') === '' && hit('hello') === '');
+    check('pol-auto links and bursts', hit('see https://x.example') === 'link' && hit('four', { recent: [T - 12, T - 14, T - 16] }) === 'burst' && hit('three', { recent: [T - 12, T - 14] }) === '' && hit('old gap', { recent: [T - 60, T - 70, T - 80] }) === '');
+    check('pol-auto staff, role holders and what came before the rules are left alone', P.automodRule(s, { pubkey: pk('mod'), content: 'scam', at: T - 10 }) === '' && P.automodRule(s, { pubkey: pk('owner'), content: 'scam', at: T - 10 }) === '' && hit('scam', { at: T - 600 }) === '');
+    check('pol-auto only the owner writes the rules', !state([...base(), sign('admin', dtag('rules', server), { automod: { words: ['scam'] } })]).rules.automod);
+  }
+  {
     const s = state([...base(), mod('admin', 'srvkick', 'member', { action: 'srvkick' }, T - 100)]);
     check('pol-kick a session older than a server kick is refused, a newer one is not', ask(s, 'member', 'send', { joinedAt: T - 200 }).reason === 'kicked' && ask(s, 'member', 'send', { joinedAt: T - 50 }).allow && ask(s, 'member', 'send').allow);
     check('pol-health the bridge imports the same health from the policy module', P.health({ lastGoodRead: NOW - 1000, now: NOW }) === 'full' && P.health({ lastGoodRead: NOW - 90000, now: NOW }) === 'reduced' && P.health({ lastGoodRead: NOW - 130000, now: NOW }) === 'closed' && P.health({ lastGoodRead: null, now: NOW }) === 'closed' && P.quorum(5) === 3);
@@ -243,6 +251,8 @@ const MUTANTS = [
   ['pol-work', 'src/policy/verification.js', 'return !!bits && !workDone(String(id || \'\'), bits);', 'return false;'],
   ['pol-work', 'src/policy/verification.js', 'if (atSec < (state.rules.verificationSince || 0)) return false;', ''],
   ['pol-work', 'src/policy/verification.js', 'return nibble < (1 << (4 - left));', 'return true;'],
+  ['pol-auto', 'src/policy/automod.js', 'set.words.some((word) => holdsWord(text, word))', 'set.words.some((word) => text.includes(word))'],
+  ['pol-auto', 'src/policy/automod.js', 'if (!set || at < set.since || automodExempt(state, pubkey, channel)) return', 'if (!set) return'],
   ['pol-order', 'src/policy/resolve.js', 'if (p > rank || (p === rank && candidate < author))', 'if (author === null)'],
   ['pol-escalate', 'src/policy/resolve.js', 'if (rankOf(was) >= rank || rankOf(wanted) >= rank) continue;', ''],
   ['pol-owner', 'src/policy/resolve.js', 'positionOf(state, author) <= positionOf(state, target)', 'false', 'if (!HEX64.test(target) || target === state.owner) continue;', 'if (!HEX64.test(target)) continue;'],
