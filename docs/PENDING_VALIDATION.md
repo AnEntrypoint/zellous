@@ -965,3 +965,4 @@ Done 2: "An unauthorised play and an unauthorised edit are refused on both sende
 479. Window 554e698 live RESULT OK (auto moderation, hidden words). ship.sh now stops when the witness input key changes during the run; key read stable, changed with a probe file in docs/js, and returned when it was removed. The blocking line itself has not run inside a window; not pushed yet (2026-12-04).
 480. Own relay servers (queue item 8, 2026-12-04). Measured: bundled openrelay servers grant no relay from this host; removed. turn-settings.mjs 10 checks green on the second run (the first asked for an export that did not exist). Red checks not yet run.
 481. turn-settings.mjs red checks check, saved and applied caught (2026-12-04).
+482. The 02:00 opt-in run showed term-view-red red: one mutation looked for a terminal-guest.js line changed in 68eedd5. Mutation updated; all 5 term-view red checks caught. Not pushed yet (2026-12-04).
