@@ -7,7 +7,7 @@ import { mayEditRoles, showRoles } from './role-editor.js';
 import { mayReadAudit, showAudit } from './audit-view.js';
 import { mayAddBots, showBots } from './bots.js';
 import { mayAddStores, showStores } from './file-stores.js';
-import { isSealed, mayMakePrivate, showNewPrivate, showPrivateInfo } from './private-channels.js';
+import { isSealed, mayMakePrivate, mayRenamePrivate, showNewPrivate, showPrivateInfo, showRenamePrivate } from './private-channels.js';
 import { showAutomod } from './automod-rules.js';
 import { holdsFiles, showFiles } from './files-panel.js';
 import { terminalMenuItems } from './terminal-entry.js';
@@ -102,6 +102,7 @@ export function showChannelMenu(channelId, x, y) {
     serverId && isSealed(channel) && { label: 'About this private channel', onSelect: () => showPrivateInfo(serverId, channel) },
     channel.bridged ? { note: 'Published by the bridge. Change it where the bridge mirrors it from.' } : { label: 'Channel settings', onSelect: () => manager.showSettingsModal(channelId) },
     canChange && !isSealed(channel) && { label: 'Rename', onSelect: () => manager.showRenameModal(channelId, channel.name) },
+    serverId && mayRenamePrivate(serverId, channel) && { label: 'Rename', onSelect: () => showRenamePrivate(serverId, channel) },
     canChange && { separator: true },
     canChange && { label: 'Delete ' + kind, danger: true, onSelect: () => manager.showDeleteConfirm(channelId) },
   ], x, y, '#' + channel.name, '.ca-rail-channels a[data-channel="' + CSS.escape(channel.id) + '"]');

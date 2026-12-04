@@ -108,5 +108,28 @@ export function showPrivateInfo(serverId, channel) {
     hint(check.ok ? 'You hold the current key (number ' + epoch + ').' : sealedRefusal(check.why) + '.', 'privateKeyState'),
     hint(LIMITS), hint(channel.history ? 'New members can read the history.' : 'New members read nothing posted before they were let in.'),
     el('div', { className: 'modal-field', id: 'privateLost' }, el('span', { className: 'modal-label', textContent: 'If you lose a device or a key' }), ...LOST.map((line) => hint(line))),
-    hint(SLOW_SIGNER), hint('Search finds what this device has opened here since the page loaded; no relay is asked for the words.'), hint('Not built yet here: files, reactions, threads and renaming.'));
+    hint(SLOW_SIGNER), hint('Search finds what this device has opened here since the page loaded; no relay is asked for the words. Unread marks come from the same opened messages, and a desktop notification says only that something arrived.'), hint('Files added here are encrypted before upload. Not built yet here: reactions and threads.'));
+}
+
+export const mayRenamePrivate = (serverId, channel) => isSealed(channel) && !!roomOf(serverId, channel.id)?.mayManage();
+
+export function showRenamePrivate(serverId, channel) {
+  const name = el('input', { type: 'text', id: 'privateRenameName', className: 'modal-input', maxLength: 100, autocomplete: 'off', value: channel.name });
+  const { actions, status, dismiss } = modal('privateRename', 'Rename the private channel',
+    hint('The name travels with the channel\u2019s key, so renaming makes a new key and hands it to everyone who may read. Those allowed see the new name; the old one stays readable to whoever had it.'), field('Name', name));
+  const save = button('Rename', false, 'privateRenameSave');
+  actions.append(save);
+  save.addEventListener('click', async () => {
+    save.disabled = true;
+    status.textContent = 'Handing out a new key\u2026';
+    try {
+      await roomOf(serverId, channel.id).rename({ name: name.value });
+      dismiss();
+      window.ui.showToast('Renamed.', 3000, 'info');
+    } catch (e) {
+      reportFailure('Could not rename the private channel', e);
+      status.textContent = e.message || String(e);
+      save.disabled = false;
+    }
+  });
 }

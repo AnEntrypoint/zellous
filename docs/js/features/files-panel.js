@@ -1,5 +1,5 @@
 import { reportFailure } from '../failure.js';
-import { isSealed } from './private-channels.js';
+import { isSealed, sealedRefusal } from './private-channels.js';
 import { trait } from '../modules/registry.js';
 import { nameOf } from './audit-view.js';
 import { connectStore, storeName, storesFor, warnedOf } from './file-stores.js';
@@ -19,6 +19,7 @@ const button = (text, onClick, name = '') => {
 const wire = () => window.__zellous.wireweave;
 
 const PUBLIC = 'Anyone who reads relays can see these. The files sit on public file servers that nobody promises to keep. Removing takes a file out of this list; copies on file servers and on people\u2019s devices stay.';
+const PRIVATE = 'Encrypted in this browser before upload: file servers get bytes they cannot read, and names, folders and keys travel only inside this channel\u2019s encrypted messages. Anyone who can read the channel can save a file and pass it on. Removing takes a file out of this list; the encrypted bytes and copies on people\u2019s devices stay. File stores are not used here.';
 const REFUSED = {
   'not-signed-in': 'Sign in to add files.',
   'policy-unreadable': 'Most relays are not answering, so nothing is added and nothing new from others is listed.',
@@ -39,7 +40,9 @@ export const sizeText = (bytes) => (bytes < 1024 ? bytes + ' bytes' : bytes < 10
 
 export const holdsFiles = (channel) => !!channel && !!trait(channel.type, 'history');
 
-export const filesRefusal = (serverId, channel) => (isSealed(channel) ? 'private' : wire().files.switchedOff(serverId, channel.id) ? 'off' : wire().files.refusal(serverId, channel.id));
+export const filesRefusal = (serverId, channel) => (wire().files.switchedOff(serverId, channel.id) ? 'off' : wire().files.refusal(serverId, channel.id));
+
+const refusedText = (why) => (why.startsWith('private-') ? sealedRefusal(why.slice(8)) + '.' : REFUSED[why] || 'You cannot add files here.');
 
 const save = (bytes, name) => {
   const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
@@ -71,6 +74,7 @@ export function showFiles(serverId, channel) {
   document.body.append(overlay);
 
   let shown = [];
+  let said = '';
   let replaces = null;
   let drawing = false;
   let again = false;
@@ -169,7 +173,7 @@ export function showFiles(serverId, channel) {
       picker.click();
     }, file.name));
     if (file.author === ww.auth.pubkey && !filesRefusal(serverId, channel)) {
-      for (const store of storesFor(serverId, channel.id).filter((s) => s.mayTake)) {
+      for (const store of isSealed(channel) ? [] : storesFor(serverId, channel.id).filter((s) => s.mayTake)) {
         const send = button((file.stores.includes(store.key) ? 'Send again to ' : 'Keep a copy in ') + store.name, async () => { send.disabled = true; await keepIn(store, file, row); send.disabled = false; }, file.name);
         send.classList.add('files-keep');
         bar.append(send);
@@ -219,15 +223,14 @@ export function showFiles(serverId, channel) {
     drawing = true;
     try {
       const why = filesRefusal(serverId, channel);
-      const off = why === 'private' || (why === 'off' && !ww.roles.policy.decide(serverId, ww.auth.pubkey, 'manage-messages').allow);
-      note.textContent = why === 'private' ? 'Files are not built for private channels yet.' : why === 'off' ? SWITCHED_OFF : PUBLIC;
+      const off = why === 'off' && !ww.roles.policy.decide(serverId, ww.auth.pubkey, 'manage-messages').allow;
+      note.textContent = why === 'off' ? SWITCHED_OFF : isSealed(channel) ? PRIVATE : PUBLIC;
       adding.hidden = !!why;
       list.hidden = off;
-      const refused = why && !['private', 'off'].includes(why) ? REFUSED[why] || 'You cannot add files here.' : '';
-      if (refused) say(refused);
-      else if (Object.values(REFUSED).includes(status.textContent)) say('');
+      const refused = why && why !== 'off' ? refusedText(why) : '';
+      if (refused) { say(refused); said = refused; } else if (said && status.textContent === said) say('');
       if (off) return;
-      const takers = storesFor(serverId, channel.id).filter((s) => s.mayTake);
+      const takers = isSealed(channel) ? [] : storesFor(serverId, channel.id).filter((s) => s.mayTake);
       const places = [['', 'Put it on public file servers'], ...takers.flatMap((s) => [[s.key, 'Public file servers, and a copy in the store ' + s.name], ['only:' + s.key, 'Only the store ' + s.name]])];
       if (places.map((p) => p[0]).join() !== [...where.options].map((o) => o.value).join()) {
         const chosen = where.value;
@@ -256,7 +259,8 @@ export function showFiles(serverId, channel) {
     const channels = (window.state.channels || []).filter((c) => !isSealed(c)).map((c) => c.id);
     try {
       const sum = await files.serverTotal(serverId, channels);
-      total.textContent = 'Added on this server: ' + sum.files + (sum.files === 1 ? ' file, ' : ' files, ') + sizeText(sum.bytes) + '.';
+      const apart = (window.state.channels || []).some(isSealed) ? ' Private channels are not counted.' : '';
+      total.textContent = 'Added on this server: ' + sum.files + (sum.files === 1 ? ' file, ' : ' files, ') + sizeText(sum.bytes) + '.' + apart;
     } catch (e) { reportFailure('Could not add up the files', e); }
   };
 
@@ -277,7 +281,7 @@ export function showFiles(serverId, channel) {
     const file = picker.files[0];
     if (!file) return say('Choose a file first.');
     const only = where.value.startsWith('only:');
-    const store = storesFor(serverId, channel.id).find((s) => s.mayTake && s.key === where.value.replace('only:', '')) || null;
+    const store = (!isSealed(channel) && storesFor(serverId, channel.id).find((s) => s.mayTake && s.key === where.value.replace('only:', ''))) || null;
     if (store && !await warnedOf(store.key, store.name)) return say('Nothing was added.');
     addButton.disabled = true;
     say((only ? 'Listing ' : 'Uploading ') + file.name + '\u2026');

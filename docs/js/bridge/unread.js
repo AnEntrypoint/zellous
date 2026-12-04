@@ -40,11 +40,13 @@ export function installUnread(ww) {
     const channel = serverId ? null : (state.channels || []).find((c) => c.id === channelId);
     const server = serverId ? (state.servers || []).find((s) => s.id === serverId) : null;
     const who = window.chat ? window.chat.resolveProfile(event.pubkey) : event.pubkey.slice(0, 8);
+    // A notification leaves the page for the system's own history, so one from a private channel carries no text and no channel name.
+    const where = serverId ? (server && server.name) || 'another server' : '#' + (channel ? channel.name : 'a channel');
     notify({
       id: event.id,
       createdAt: event.created_at,
-      title: serverId ? who + ' in ' + ((server && server.name) || 'another server') : who + ' in #' + (channel ? channel.name : 'a channel'),
-      body: event.content,
+      title: who + ' in ' + (event.sealed ? 'a private channel' : where),
+      body: event.sealed ? 'Open Zellous to read it.' : event.content,
       onClick: () => {
         if (serverId) { state.homeMode = false; window.serverManager.switchTo(serverId); return; }
         const next = (state.channels || []).find((c) => c.id === channelId);

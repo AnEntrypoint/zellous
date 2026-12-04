@@ -1,4 +1,6 @@
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { check, createRig, eventually, failed, NT, redRun } from './term-rig.mjs';
 
 // Private channels from the first screen, by clicks (red checks K1, K2, K10, K11, K12 of
@@ -13,6 +15,9 @@ if (process.argv.includes('--red')) {
     ['without opening the new channel', ['/features/private-channels.js', 'if (made) window.ui.actions.switchChannel(made);', 'if (!made) window.ui.actions.switchChannel(made);'], 'priv-ui-opens'],
     ['without saying the old posts stay public', ['/features/private-channels.js', "from ? hint(staysPublic(from.name)", "false ? hint(staysPublic(from.name)"], 'priv-ui-convert'],
     ['without the lost-device text', ['/features/private-channels.js', '...LOST.map((line) => hint(line))', ''], 'priv-ui-lost'],
+    ['without files in private channels', ['/features/files-panel.js', 'export const filesRefusal = (serverId, channel) => (', "export const filesRefusal = (serverId, channel) => (isSealed(channel) ? 'not-signed-in' : "], 'priv-ui-run'],
+    ['with the text in the notification', ['/bridge/unread.js', "body: event.sealed ? 'Open Zellous to read it.' : event.content,", 'body: event.content,'], 'priv-ui-notify'],
+    ['without Rename in the menu', ['/features/place-menus.js', 'serverId && mayRenamePrivate(serverId, channel) && {', 'false && {'], 'priv-ui-run'],
     ['with the text written to the console', ['/adapter/chat.js', 'const mentions = mentionsFor(key, text);', 'const mentions = mentionsFor(key, text); console.log(text);'], 'priv-ui-log'],
   ].map(([name, change, expect]) => redRun(process.argv[1], { name, env: { TERM_PAGE_MUTATIONS: JSON.stringify([change]) }, expect }));
   console.log(results.every(Boolean) ? 'PRIVATE_PAGE_RED_OK ' + results.length : 'PRIVATE_PAGE_RED_FAIL');
@@ -20,6 +25,8 @@ if (process.argv.includes('--red')) {
 }
 
 const NAME = 'plans-quartz-71';
+const NEW_NAME = 'plans-onyx-88';
+const FILE = { name: 'ledger-gannet-6612.txt', folder: 'folder-teal-2201', body: 'the sealed figures are plover-3307', call: '@everyone meet at the weir-6118' };
 const WORDS = { first: 'the vault code is heron-4411', draft: 'unsent thought about marmot-9080', reminder: 'collect the parcel osprey-3321', reply: 'noted, bringing the badger-5150', after: 'new plan after the change ibis-7007' };
 const flat = (text) => String(text).replace(/\s+/g, ' ').trim();
 const shot = async (page, name) => { if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, name + '.png') }); };
@@ -35,6 +42,29 @@ try {
   const ids = await rig.channelOf(owner);
   const member = watch(await rig.joinServer(ids.server), 'member');
   const stranger = watch(await rig.joinServer(ids.server), 'stranger');
+  // The file server of the private files: it keeps every body and header it is given. No public one is ever asked.
+  const blobs = new Map();
+  const uploads = [];
+  const STORE = 'https://files.private-page.example';
+  for (const page of [owner, member, stranger]) {
+    for (const real of ['blossom.nostr.build', 'files.sovbit.host', 'nostrcheck.me']) await page.context().route('https://' + real + '/**', (route) => route.abort());
+    await page.context().route(STORE + '/**', async (route) => {
+      const request = route.request();
+      const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, PUT, HEAD, OPTIONS', 'access-control-allow-headers': '*' };
+      if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      if (request.method() === 'PUT') {
+        const body = request.postDataBuffer() || Buffer.alloc(0);
+        const hash = createHash('sha256').update(body).digest('hex');
+        const signed = Buffer.from(String((await request.allHeaders()).authorization || '').slice(6), 'base64').toString();
+        uploads.push(body.toString('latin1') + ' ' + JSON.stringify(await request.allHeaders()) + ' ' + signed + ' ' + request.url());
+        blobs.set(hash, body);
+        return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({ url: STORE + '/' + hash }) });
+      }
+      const kept = blobs.get(new URL(request.url()).pathname.slice(1).split('.')[0]);
+      return route.fulfill(kept ? { status: 200, headers: { ...cors, 'content-type': 'application/octet-stream' }, body: kept } : { status: 404, headers: cors, body: 'no' });
+    });
+    await page.evaluate((base) => { window.__zellous.wireweave.media.servers = [base]; }, STORE);
+  }
   const memberKey = await member.evaluate(() => window.state.nostrPubkey);
   const input = (page) => page.locator('.ds-g3-comp textarea').first();
   const say = async (page, text) => { await input(page).fill(text); await input(page).press('Enter'); };
@@ -79,7 +109,7 @@ try {
   await dialog.locator('label', { hasText: 'Moderator' }).locator('input').check();
   await shot(owner, '1-new');
   await owner.locator('#privateMake').click();
-  const row = (page) => page.locator('.ca-rail-channels a', { hasText: NAME });
+  const row = (page, name = NAME) => page.locator('.ca-rail-channels a', { hasText: name });
   await row(owner).first().waitFor({ timeout: 30000 });
   const opened = await eventually(async () => (await input(owner).getAttribute('placeholder')) === 'Message #' + NAME, 15000);
   check('priv-ui-opens making it opens it, so nothing typed next goes to the channel left behind', opened, await input(owner).getAttribute('placeholder'));
@@ -95,11 +125,51 @@ try {
   check('priv-ui-reply and replies', await sees(owner, WORDS.reply));
   await shot(member, '2-member');
 
+  at = 'files';
+  const openFiles = async (page, name = NAME) => { await menu(page, '.ca-rail-channels a:has-text("' + name + '")'); await choose(page, 'Files'); await page.locator('#filesPanel').waitFor({ timeout: 10000 }); };
+  const fileRow = (page) => page.locator('#filesList .files-row[data-name="' + FILE.name + '"]').first();
+  await openFiles(owner);
+  const noteSaid = flat(await owner.locator('#filesNote').innerText());
+  await owner.locator('#filesPick').setInputFiles({ name: FILE.name, mimeType: 'text/plain', buffer: Buffer.from(FILE.body) });
+  await owner.locator('#filesFolder').fill(FILE.folder);
+  await owner.locator('#filesAdd').click({ timeout: 15000 });
+  await fileRow(owner).waitFor({ timeout: 30000 });
+  await openFiles(member);
+  const theyList = await eventually(async () => (await fileRow(member).count()) === 1, 30000);
+  let got = '';
+  if (theyList) {
+    const [download] = await Promise.all([member.waitForEvent('download', { timeout: 20000 }), fileRow(member).getByRole('button', { name: 'Save ' + FILE.name }).click()]);
+    got = readFileSync(await download.path(), 'utf8');
+  }
+  check('priv-ui-file a file added in the private channel is listed to a member and saves as the same bytes, after saying it is encrypted first', /Encrypted in this browser before upload/.test(noteSaid) && theyList && got === FILE.body && uploads.length === 1, 'listed ' + theyList + ', same ' + (got === FILE.body) + ', uploads ' + uploads.length);
+  await shot(member, '2b-files');
+  const fileKeys = await owner.evaluate(async ([sid]) => (await window.__zellous.wireweave.files.list(sid, window.state.currentChannel.id)).map((f) => f.secret), [ids.server]);
+  for (const page of [owner, member]) await page.locator('#filesClose').click();
+  check('priv-ui-file-line the channel says a file was added, to those who read it', await sees(member, 'Added a file: ' + FILE.name));
+
+  at = 'notify';
+  const general = owner.locator('.ca-rail-channels a', { hasText: 'general' }).first();
+  await member.locator('.ca-rail-channels a', { hasText: 'general' }).first().click();
+  await member.evaluate(() => {
+    window.__notes = [];
+    window.__realNotification = window.Notification;
+    window.Notification = Object.assign(function (title, options) { window.__notes.push(title + ' | ' + (options && options.body)); this.close = () => {}; }, { permission: 'granted' });
+    window.state.pref_desktop = true;
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+  });
+  await say(owner, FILE.call);
+  const notes = () => member.evaluate(() => window.__notes);
+  const rung = await eventually(async () => (await notes()).length >= 1, 20000);
+  const counted = await member.evaluate((name) => { const c = window.state.channels.find((x) => x.name === name); return { unread: window.nostrUnread.countFor(c.id), pings: window.nostrUnread.pingsFor()[c.id] || 0 }; }, NAME);
+  const told = (await notes()).join(' / ');
+  check('priv-ui-notify a call in a private channel one is not looking at is counted, pings, and notifies without its text or the channel name', rung && counted.unread >= 1 && counted.pings === 1 && /in a private channel \| Open Zellous to read it\./.test(told) && !told.includes('weir-6118') && !told.includes(NAME), JSON.stringify(counted) + ' ' + told);
+  await member.evaluate(() => { delete document.hidden; window.Notification = window.__realNotification; window.state.pref_desktop = false; });
+  await row(member).first().click();
+
   at = 'storage';
   await input(owner).fill(WORDS.draft);
   await owner.waitForTimeout(900);
   const whileTyping = await owner.evaluate(() => JSON.stringify({ ...localStorage }));
-  const general = owner.locator('.ca-rail-channels a', { hasText: 'general' }).first();
   await general.click();
   await row(owner).first().click();
   check('priv-ui-draft the draft is still there after looking elsewhere', (await input(owner).inputValue()) === WORDS.draft, await input(owner).inputValue());
@@ -135,6 +205,13 @@ try {
   await clear(stranger).catch(() => {});
   await row(owner).first().click();
 
+  at = 'search file';
+  await general.click();
+  await search(owner, 'gannet');
+  check('priv-ui-search-file a search finds a private file by its name', await eventually(async () => (await owner.getByText('Added a file: ' + FILE.name).count()) >= 1, 15000));
+  await clear(owner).catch(() => {});
+  await row(owner).first().click();
+
   at = 'removal';
   await giveRole(false);
   await row(owner).first().click();
@@ -145,17 +222,25 @@ try {
   check('priv-ui-removed the person removed reads nothing posted after', !(await member.locator('body').innerText()).includes(WORDS.after));
   await shot(member, '4-removed');
 
+  at = 'rename';
+  await menu(owner, '.ca-rail-channels a:has-text("' + NAME + '")');
+  await choose(owner, 'Rename');
+  await owner.locator('#privateRenameName').fill(NEW_NAME);
+  await owner.locator('#privateRenameSave').click();
+  const renamed = await eventually(async () => (await row(owner, NEW_NAME).count()) === 1 && (await row(owner).count()) === 0, 30000);
+  check('priv-ui-rename the owner renames it from its menu and the list carries the new name', renamed, 'new ' + await row(owner, NEW_NAME).count() + ', old ' + await row(owner).count());
+
   at = 'left behind';
   const keys = await owner.evaluate((sid) => {
-    const ww = window.__zellous.wireweave;
-    const id = window.state.currentChannel.id;
-    const room = ww.privateSessions.open(sid, id);
-    return [...room.held.values()].flatMap((k) => { const bytes = [...(k.key || k)]; return [bytes.map((b) => b.toString(16).padStart(2, '0')).join(''), btoa(String.fromCharCode(...bytes))]; });
+    const room = window.__zellous.wireweave.privateSessions.open(sid, window.state.currentChannel.id);
+    return [...room.held.values()].flatMap((k) => [k.key, btoa(String.fromCharCode(...k.key.match(/../g).map((h) => parseInt(h, 16))))]);
   }, ids.server);
-  const secrets = [NAME, ...Object.values(WORDS), ...keys];
+  const secrets = [NAME, NEW_NAME, ...Object.values(WORDS), FILE.name, FILE.folder, 'plover-3307', 'weir-6118', ...keys, ...fileKeys];
   const found = (text) => secrets.filter((s) => String(text).includes(s));
+  const inBodies = found(uploads.join('\n'));
+  check('priv-ui-file-plain nothing of it is in any body or header the file server was sent', uploads.length === 1 && fileKeys.length === 1 && !inBodies.length, uploads.length + ' uploads, found ' + inBodies.join(', '));
   const events = (await Promise.all(rig.urls.map((url) => rig.stored(url, {})))).flat();
-  check('priv-ui-plain no stored event of the run holds the name, a message or a key', events.length > 20 && keys.length >= 4 && !found(JSON.stringify(events)).length, events.length + ' events, ' + keys.length / 2 + ' keys, found ' + found(JSON.stringify(events)).join(', '));
+  check('priv-ui-plain no stored event of the run holds the name, a message or a key', events.length > 20 && keys.length >= 6 && keys.every((k) => k.length >= 40) && !found(JSON.stringify(events)).length, events.length + ' events, ' + keys.length / 2 + ' keys, found ' + found(JSON.stringify(events)).join(', '));
   const stored = ['owner-while-typing ' + whileTyping];
   for (const [who, page] of [['owner', owner], ['member', member], ['stranger', stranger]]) {
     stored.push(who + ' ' + await page.evaluate(async () => {

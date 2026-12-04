@@ -15,7 +15,9 @@ export const openedPrivate = (serverId, channels) => {
       if (ww.chat._refuses(serverId, channel.id, event)) continue;
       const original = m.edit ? byId.get(m.edit) : null;
       if (original) { if (original.userId === event.pubkey) original.content = m.text; continue; }
-      byId.set(event.id, { id: event.id, userId: event.pubkey, content: m.text, timestamp: event.created_at * 1000, channelId: channel.id, sealed: true });
+      const line = ww.privateSessions.lineOf(m);
+      if (line === null) continue;
+      byId.set(event.id, { id: event.id, userId: event.pubkey, content: line, timestamp: event.created_at * 1000, channelId: channel.id, sealed: true });
     }
     const list = [...byId.values()].filter((m) => !ww.chat._isGone(m, serverId));
     const unchecked = list.filter((m) => !asked.has(m.id));
