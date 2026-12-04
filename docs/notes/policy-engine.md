@@ -155,6 +155,12 @@ Limits: binding on conforming readers only, and nothing is removed from relays. 
 
 The bridge's limits event field `moderation.policy {slowmode, automod, notCarried, pin}` is accepted: the app ignores unknown fields of that event and shows none of this one yet.
 
+## Audit log, as built (2026-12-04)
+
+wireweave `src/audit.js`; viewer in the server menu for holders of `view-audit` (owner and admins; a custom role can be given it); witness `scripts/ship/audit.mjs`. The app writes kind 4400 `{zellous:"audit",v:1,to:{<reader>:<NIP-44>}}`, tag `s`, signed by whoever acted, readers the owner and `view-audit` holders at that moment (at most 32); plaintext `{zellous,v,type,at,subject?,channel?,minutes?,detail?}` with types ban, unban, server-kick, timeout, timeout-lifted, mute, unmute, voice-disconnect, voice-moderate, nickname, role, role-deleted, member-roles, channel-permissions, rules, admit, refuse, message-deleted, report-resolved. Share-host entries are read too. No message content is recorded.
+
+Limits: the log is what cooperating apps wrote, not proof of everything done; an author can date an entry as they like (no later than 120 s ahead); a reader added later cannot read older entries; a signer without NIP-44 writes none (the app says so); relays decide how long they keep it, 500 entries are read. Entries from a key with no standing are hidden unless asked for and marked.
+
 ## What enforcement can and cannot do
 
 Nostr relays do not check Zellous permissions. For chat, "denied" means conforming clients and the bridge do not render or act; a hostile client can still publish. `view` is **not confidentiality**: events are public until private channels (D4) encrypt them. Real enforcement exists where a party can refuse: voice hubs and peers refusing media, capability hosts refusing frames, the bridge refusing to carry.

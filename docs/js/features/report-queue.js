@@ -97,11 +97,15 @@ export function showReportQueue(serverId) {
   };
   const resolve = async (item, action) => {
     store.add(await publish(reports.resolutionFor({ serverId, target: item.target, action, upTo: item.at, now: Date.now() })));
+    ww.audit.record(serverId, 'report-resolved', { subject: item.pubkey, detail: action });
     draw();
   };
   const remove = async (item) => {
     if (window.state.chatMessages.some((m) => m.id === item.eventId)) await window.chat.deleteMessage(item.eventId);
-    else await publish({ kind: 5, created_at: Math.floor(Date.now() / 1000), tags: [['e', item.eventId]], content: 'deleted' });
+    else {
+      await publish({ kind: 5, created_at: Math.floor(Date.now() / 1000), tags: [['e', item.eventId]], content: 'deleted' });
+      ww.audit.record(serverId, 'message-deleted', { subject: item.pubkey });
+    }
     await resolve(item, 'deleted');
   };
   const act = (label, fn, quiet) => {

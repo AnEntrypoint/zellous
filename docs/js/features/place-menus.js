@@ -5,6 +5,7 @@ import { mayReadQueue, reportStore, showReportQueue } from './report-queue.js';
 import { trait } from '../modules/registry.js';
 import { mayAdmit, showAdmissions, showScreening, waitingFor } from './screening.js';
 import { mayEditRoles, showRoles } from './role-editor.js';
+import { mayReadAudit, showAudit } from './audit-view.js';
 import { canShareTerminal, showShareTerminal } from './terminal-share.js';
 import { MUTE_SPANS, mutedUntil, mutedLabel, setChannelMutes, channelMuteLabel } from './server-mute.js';
 import { channelLink } from './message-link.js';
@@ -57,6 +58,7 @@ export function showServerMenu(serverId, x, y) {
     !isPublic && state.currentServerId === serverId && mayAdmit(serverId) && { label: 'Join requests (' + waitingFor(serverId).length + ')', onSelect: () => showAdmissions(serverId) },
     owner && !isPublic && state.currentServerId === serverId && { label: 'Who may take part', onSelect: () => showScreening(serverId) },
     !isPublic && state.currentServerId === serverId && mayEditRoles(serverId) && { label: 'Roles and permissions', onSelect: () => showRoles(serverId) },
+    !isPublic && state.currentServerId === serverId && mayReadAudit(serverId) && { label: 'Audit log', onSelect: () => showAudit(serverId) },
     owner && { label: 'Edit server', onSelect: () => manager.showEditModal(serverId) },
     owner && !isPublic && state.currentServerId === serverId && { label: 'Bridge keys', onSelect: () => showBridgeKeys(serverId) },
     owner && { label: 'Create page', onSelect: () => manager.showCreatePageModal(serverId) },

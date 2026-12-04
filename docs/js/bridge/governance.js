@@ -1,6 +1,8 @@
 import { trait } from '../modules/registry.js';
+import { reportFailure } from '../failure.js';
 export function installGovernance(ww) {
   const roles = ww.roles;
+  ww.audit.addEventListener('failed', (e) => reportFailure('The audit log entry for "' + e.detail.type + '" could not be written', e.detail.error));
   roles.addEventListener('updated', () => { state.rolesVersion = (state.rolesVersion || 0) + 1; });
   window.serverRoles = {
     _store: roles.store,
