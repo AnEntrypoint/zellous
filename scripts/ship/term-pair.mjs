@@ -14,6 +14,7 @@ const wireweaveDir = process.env.WIREWEAVE_DIR || sibling('wireweave');
 const toolDir = sibling('wireweave');
 const sharesiesDir = process.env.SHARESIES_DIR || sibling('sharesies');
 if (process.argv.includes('--red')) {
+  const { mutated, redRun } = await import('./term-rig.mjs');
   const dir = mkdtempSync(join(tmpdir(), 'term-pair-red-'));
   cpSync(join(wireweaveDir, 'src'), join(dir, 'src'), { recursive: true });
   cpSync(join(wireweaveDir, 'package.json'), join(dir, 'package.json'));
@@ -26,8 +27,11 @@ if (process.argv.includes('--red')) {
   rmSync(dir, { recursive: true, force: true });
   const caught = String(run.stdout).split('\n').find((l) => l.startsWith('FAIL  term-pair-stranger'));
   console.log(caught ? 'ok    without the code secret check a stranger is believed: ' + caught.slice(6, 160) : 'FAIL  the check passed with the safeguard removed\n' + String(run.stdout).slice(-600));
-  console.log(caught && run.status === 1 ? 'TERM_PAIR_RED_OK' : 'TERM_PAIR_RED_FAIL');
-  process.exit(caught && run.status === 1 ? 0 : 1);
+  const untagged = mutated(wireweaveDir, [['src/sharesies-release.js', "'npx github:AnEntrypoint/sharesies#' + SHARESIES_TAG", "'npx github:AnEntrypoint/sharesies'"]]);
+  const named = redRun(process.argv[1], { name: 'with the tag left out of the command', env: { WIREWEAVE_DIR: untagged }, expect: 'term-pair-tag' });
+  rmSync(untagged, { recursive: true, force: true });
+  console.log(caught && run.status === 1 && named ? 'TERM_PAIR_RED_OK' : 'TERM_PAIR_RED_FAIL');
+  process.exit(caught && run.status === 1 && named ? 0 : 1);
 }
 const NT = createRequire(toolDir + '/package.json')('nostr-tools');
 const { WebSocketServer, WebSocket } = await import(toolDir + '/node_modules/ws/wrapper.mjs');
@@ -115,11 +119,13 @@ try {
   await page.waitForFunction(() => (window.state.servers || []).some((s) => s.id === window.state.currentServerId && s.name === 'Terminals') && (window.state.channels || []).some((c) => c.name === 'general'), null, { timeout: 20000 });
   const me = await page.evaluate(() => ({ pubkey: window.state.nostrPubkey, server: window.state.currentServerId, channel: window.state.channels.find((c) => c.name === 'general').id }));
 
+  let printed = '';
   const openShare = async () => {
     await page.locator('.ca-rail-channels a', { hasText: 'general' }).first().click({ button: 'right' });
     await page.locator('.ds-ep-ctxmenu .ds-ep-ctxmenu-item', { has: page.locator('.ds-ep-ctxmenu-label', { hasText: /^Share a terminal$/ }) }).click({ timeout: 8000 });
     await page.locator('#pairCommand').waitFor({ timeout: 15000 });
     const command = await page.locator('#pairCommand').inputValue();
+    printed = command;
     return (command.match(/--pair (zpair1[0-9a-z]+)/) || [])[1];
   };
   const status = () => page.locator('#pairStatus').innerText().catch(() => '');
@@ -127,6 +133,7 @@ try {
   at = 'pairing';
   const text = await openShare();
   const code = parsePairCode(text);
+  check('term-pair-tag the printed command runs a sharesies release tag, never a branch or 2.0.4', /^npx github:AnEntrypoint\/sharesies#v\d+\.\d+\.\d+ --pair zpair1/.test(printed) && !printed.includes('#v2.0.4 '), printed.slice(0, 60));
   check('the share dialog gives a code this machine can read, for this identity and local relays', code.user === me.pubkey && code.relays.every((u) => urls.includes(u)), code.relays.join(' '));
   for (const url of urls) {
     await publish(url, forged(code, null, null));

@@ -1,7 +1,6 @@
 import { reportFailure } from '../failure.js';
 
 const WORDS_URL = new URL('../../vendor/bip39-english-2.4.0.mjs', import.meta.url).href;
-const RUN = 'npx github:AnEntrypoint/sharesies';
 const HOURS = [1, 8, 24];
 const MARGIN_S = 30;
 
@@ -117,7 +116,7 @@ export function showShareTerminal(serverId, channelId, channelName) {
     const { wordlist } = await import(WORDS_URL);
     const pairing = await caps.createPairing({ user: ww.auth.pubkey, relays: ww.pool.urls, now: Date.now(), encodeBytes: window.NostrTools.nip19.encodeBytes });
     if (!modal.isConnected) return;
-    const command = el('input', { className: 'modal-input modal-input-code', id: 'pairCommand', readOnly: true, ariaLabel: 'Command to run on the machine you share', value: RUN + ' --pair ' + pairing.code + ' bash' });
+    const command = el('input', { className: 'modal-input modal-input-code', id: 'pairCommand', readOnly: true, ariaLabel: 'Command to run on the machine you share', value: caps.SHARESIES_RUN_COMMAND + ' --pair ' + pairing.code + ' bash' });
     const copy = button('Copy command', false, 'pairCopy');
     copy.addEventListener('click', () => navigator.clipboard.writeText(command.value).then(() => { copy.textContent = 'Copied'; }, (e) => fail('Could not copy', e)));
     body.replaceChildren(hint('Run this yourself on the machine you want to share. Replace bash with the program to share. Never run a pairing command that someone sent you.'), command, copy);

@@ -38,6 +38,8 @@ add('csp-cdn', 'csp-live', [], { CSP_CDN: '1' });
 add('term-pair', 'term-pair');
 add('term-pair-red', 'term-pair', ['--red']);
 add('atomic', 'atomic');
+add('admission-page', 'admission-page');
+add('admission-page-red', 'admission-page', ['--red']);
 add('hub-handover', 'hub-handover');
 add('hub-handover-long', 'hub-handover', [], { RESTART_MS: '14000' });
 add('hub-handover-red', 'hub-handover', ['--red'], {}, 900);
