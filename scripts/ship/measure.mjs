@@ -179,7 +179,7 @@ const local = async (browser) => {
   const member = await open('&room=' + encodeURIComponent(sid));
   await member.page.locator('#serverJoinPreviewModal button', { hasText: /join/i }).last().click({ timeout: 30000 });
   await member.page.getByRole('button', { name: 'Skip setup' }).click({ timeout: 4000 }).catch(() => {});
-  await member.page.locator('.ca-rail-channels a', { hasText: 'general' }).first().click({ timeout: 20000 });
+  await member.page.locator('.ca-rail-channels a', { hasText: 'general' }).first().dispatchEvent('click', {}, { timeout: 20000 });
   await member.page.waitForFunction(() => (window.state.chatMessages || []).length >= 20, null, { timeout: 30000 });
   await pause(15000);
   metric('local.join.in', kb(member.tally.in), 'KB');
