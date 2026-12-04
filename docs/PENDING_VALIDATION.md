@@ -1057,3 +1057,6 @@ watch.sh checks the deployed page.
 
 ## 553 picture details are removed before upload
 JPEG, PNG, WebP lose place, device, author, thumbnails and appended data (wireweave image-metadata.js), orientation and colour profile kept; switch in Chat and Media (design settings list, which also now shows the link-preview hint added in 549: it had only been changed in the zellous list, which the library does not draw). pictures.mjs by clicks PICTURES_OK (channel, Files, direct message, switch off). wireweave tests 51/51.
+
+## 554 pin design ab1293b and wireweave 29362b2: picture details removed, live
+watch.sh checks the deployed page.
