@@ -65,13 +65,16 @@ try {
   await owner.keyboard.press('Escape');
 
   at = 'burst';
+  const otherKey = (await rig.channelOf(other)).pubkey;
+  const timedOut = () => owner.evaluate((k) => window.nostrBans.isTimedOut(window.state.currentServerId, k), otherKey);
   await rules(async () => { await owner.locator('#amWords').fill(''); await owner.locator('#amBurstCount').fill('3'); await owner.locator('#amBurstSeconds').fill('60'); await owner.locator('#amAction').selectOption('timeout'); });
   for (const text of ['rush one', 'rush two', 'rush three', 'rush four']) await say(other, text);
   const removed = await gone(owner, 'rush four');
   await wait(4000);
   await say(other, 'rush five');
   await wait(5000);
-  check('auto-timeout posting too fast removes the message and times the writer out', removed && (await row(owner, 'rush five').count()) === 0 && (await row(owner, 'rush one').count()) === 1, 'removed ' + removed);
+  const held = await eventually(timedOut, 15000);
+  check('auto-timeout posting too fast removes the message and times the writer out', removed && held && (await row(owner, 'rush five').count()) === 0 && (await row(owner, 'rush one').count()) === 1, 'removed ' + removed + ' timed out ' + held);
 
   at = 'raid';
   await rules(async () => { await owner.locator('#amBurstCount').fill(''); await owner.locator('#amBurstSeconds').fill(''); await owner.locator('#amRaidJoins').fill('3'); await owner.locator('#amRaidSeconds').fill('600'); });
