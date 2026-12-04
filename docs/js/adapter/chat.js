@@ -12,6 +12,7 @@ import { reportFailure } from '../failure.js';
 import { parseQuery, matches } from '../features/message-search.js';
 import { messageLink } from '../features/message-link.js';
 import { botCards } from '../features/bots.js';
+import { isSealed } from '../features/private-channels.js';
 import { recentEmoji, noteEmoji } from '../features/recent-emoji.js';
 
 const UNDO_MS = 6000;
@@ -65,7 +66,11 @@ export function buildChat({ v, S, call }) {
   const picks = new Map();
   const mentionsFor = (key, text) => { const found = outgoingMentions(text, picks.get(key)); picks.delete(key); return found; };
   const draftKey = () => (window.state.nostrPubkey || '').slice(0, 16) + (window.state.homeMode ? '|dm|' + (v('activeDmPeer', null) || '') : '|ch|' + (window.state.currentServerId || '') + '|' + ((v('currentChannel', null) || {}).id || ''));
-  const setDraft = (key, val) => { drafts.set(key, val); if (key === draftKey() && S.chatInputValue) S.chatInputValue.value = val; };
+  // Nothing typed or read in a private channel is written to this device.
+  const sealedHere = () => !window.state.homeMode && isSealed(v('currentChannel', null));
+  const unbuilt = (what) => window.ui.showToast(what + ' not built for private channels yet', 3000, 'info');
+  const withoutText = (item) => (sealedHere() ? { ...item, text: 'a message in a private channel' } : item);
+  const setDraft = (key, val) => { drafts.set(key, val, { keep: !(key.includes('|ch|') && key === draftKey() && sealedHere()) }); if (key === draftKey() && S.chatInputValue) S.chatInputValue.value = val; };
   // The composer empties itself on send, and the view only writes a value that differs from the last one it drew:
   // a draft is given back after the empty one has been drawn, and only if nothing new has been typed.
   const giveBack = (key, text) => requestAnimationFrame(() => requestAnimationFrame(() => { if (!drafts.get(key)) setDraft(key, text); }));
@@ -136,7 +141,7 @@ export function buildChat({ v, S, call }) {
           const base = rx.length ? { ...m, reactions: rx.map((r) => ({ emoji: r.content, count: r.count, you: r.mine, users: r.users })) } : m;
           const mv = membershipView(m, base);
           if (mv) return mv;
-          const p = pollsFor([m])[0];
+          const p = sealedHere() ? null : pollsFor([m])[0];
           if (!p || !window.nostrPolls) return base;
           const t = window.nostrPolls.tally(p.id, p.options.length);
           window.nostrPolls.subscribe(p.id);
@@ -166,7 +171,7 @@ export function buildChat({ v, S, call }) {
         });
         if (cmd.notice) { window.ui.showToast(cmd.notice, 5000, 'info'); setDraft(key, ''); return; }
         if (cmd.remind) {
-          addReminder(cmd.remind.minutes, { text: cmd.remind.text, ...reminderOrigin() });
+          addReminder(cmd.remind.minutes, withoutText({ text: cmd.remind.text, ...reminderOrigin() }));
           const mins = cmd.remind.minutes;
           window.ui.showToast('Reminder set', 3000, 'info', 'in ' + (mins >= 60 ? Math.round(mins / 60) + ' h' : mins >= 1 ? Math.round(mins) + ' min' : Math.round(mins * 60) + ' s'));
           setDraft(key, '');
@@ -186,9 +191,9 @@ export function buildChat({ v, S, call }) {
           return;
         }
         const mentions = mentionsFor(key, text);
-        return unfurlText(text).then((previews) => window.chat.send(text, { ...opts, ...(previews.length ? { previews } : {}), ...(mentions.length ? { mentions } : {}) })).then((sent) => { if (sent === false) { giveBack(key, text); return; } if (S.replyTarget) S.replyTarget.value = null; setDraft(key, ''); }, (e) => { giveBack(key, text); throw e; }); }),
+        return (sealedHere() ? Promise.resolve([]) : unfurlText(text)).then((previews) => window.chat.send(text, { ...opts, ...(previews.length ? { previews } : {}), ...(mentions.length ? { mentions } : {}) })).then((sent) => { if (sent === false) { giveBack(key, text); return; } if (S.replyTarget) S.replyTarget.value = null; setDraft(key, ''); }, (e) => { giveBack(key, text); throw e; }); }),
       retrySend: (id) => call(() => (window.state.homeMode ? window.dm.retry(id) : window.chat.retrySend(id))),
-      toggleSave: (item) => call(() => toggleSaved({ ...reminderOrigin(), ...item })),
+      toggleSave: (item) => call(() => toggleSaved({ ...reminderOrigin(), ...withoutText(item) })),
       markChannelRead: () => call(() => { const cur = window.state.currentChannel; if (cur) window.nostrUnread.markRead(cur.id); }),
       markUnread: (id) => call(() => {
         const list = (window.chat && window.chat.messages) || [];
@@ -196,7 +201,7 @@ export function buildChat({ v, S, call }) {
         const prev = i > 0 ? list[i - 1] : null;
         window.nostrUnread.markUnread(window.state.currentChannel.id, prev ? Math.floor(prev.timestamp / 1000) : 0);
       }),
-      remindMe: (minutes, item) => call(() => { addReminder(minutes, { ...reminderOrigin(), ...item }); window.ui.showToast('Reminder set', 3000, 'info', 'in ' + (minutes >= 1440 ? '1 day' : minutes >= 60 ? (minutes / 60) + ' hour' + (minutes > 60 ? 's' : '') : minutes + ' minutes')); }),
+      remindMe: (minutes, item) => call(() => { addReminder(minutes, { ...reminderOrigin(), ...withoutText(item) }); window.ui.showToast('Reminder set', 3000, 'info', 'in ' + (minutes >= 1440 ? '1 day' : minutes >= 60 ? (minutes / 60) + ' hour' + (minutes > 60 ? 's' : '') : minutes + ' minutes')); }),
       setInput: (val) => { if (val && !window.state.homeMode && window.chat && window.chat.sendTyping) window.chat.sendTyping(); setDraft(draftKey(), val); },
       startReply: (msg) => call(() => { if (S.replyTarget) S.replyTarget.value = msg; }),
       cancelReply: () => call(() => { if (S.replyTarget) S.replyTarget.value = null; }),
@@ -225,6 +230,7 @@ export function buildChat({ v, S, call }) {
       cancelEdit: () => call(endEdit),
       resolveProfile: (id) => (window.chat && window.chat.resolveProfile && window.chat.resolveProfile(id)) || null,
       reactToMessage: (id, authorPubkey, emoji) => call(() => {
+        if (sealedHere()) return unbuilt('Reactions are');
         if (!window.nostrReactions) return;
         const mine = window.nostrReactions.getFor(id).find((r) => r.mine);
         if (mine && (!emoji || mine.content === emoji)) return window.nostrReactions.unreact(id);
@@ -246,6 +252,7 @@ export function buildChat({ v, S, call }) {
         return navigator.clipboard.writeText(link).then(() => window.ui.showToast('Message link copied', 2500, 'info'), (e) => reportFailure('Could not copy the link', e));
       }),
       replyInThread: ({ id, username, text }) => call(async () => {
+        if (sealedHere()) return unbuilt('Threads are');
         const st = window.state;
         const parent = v('currentChannel', null);
         const serverId = st.currentServerId;

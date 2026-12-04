@@ -5,6 +5,7 @@ import { installMentions, isMentioned, noteBridged } from '../features/mentions.
 import { isServerMuted } from '../features/server-mute.js';
 import { installMessageLinks } from '../features/message-link.js';
 import { isDnd } from '../features/quiet.js';
+import { sealedRefusal } from '../features/private-channels.js';
 
 export function installChat(ww) {
   installMentions(ww);
@@ -30,6 +31,7 @@ export function installChat(ww) {
   const CHAT_MESSAGES_CAP = 500;
   const CHAT_HISTORY_CAP = 3000;
   chat.addEventListener('history', () => { state.historyVersion = (state.historyVersion || 0) + 1; });
+  ww.privateSessions.addEventListener('changed', () => { state.privateVersion = (state.privateVersion || 0) + 1; if (window.ui) ui.render.all(); });
   chat.addEventListener('messages', (e) => {
     const list = e.detail.list || [];
     noteBridged(list);
@@ -73,7 +75,9 @@ export function installChat(ww) {
     if (next && (!state.currentChannel || state.currentChannel.id !== next.id || state.currentChannelId !== next.id)) { state.currentChannel = next; state.currentChannelId = next.id; }
   });
   chat.addEventListener('send-blocked', (e) => {
-    const msg = e.detail?.reason === 'announcement-admin-only'
+    const msg = String(e.detail?.reason || '').startsWith('private-')
+      ? (e.detail.reason === 'private-elsewhere' ? 'Open the private channel to post in it' : sealedRefusal(e.detail.reason.slice(8)))
+      : e.detail?.reason === 'announcement-admin-only'
       ? 'Only admins can post in announcement channels'
       : e.detail?.reason === 'server-deleted'
         ? 'This server was deleted by its owner, so nothing can be sent to it'

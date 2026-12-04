@@ -1,6 +1,7 @@
 import { registerModule } from '../registry.js';
 import { pinsFor } from '../../features/pins.js';
 import { announcementsFor } from '../../features/announcements.js';
+import { isSealed } from '../../features/private-channels.js';
 
 registerModule({
   id: 'pins', kind: 'service',
@@ -21,6 +22,7 @@ registerModule({
         pinMessage: (id) => call(() => {
           const ch = ctx.currentChannel();
           if (!ch || !ctx.pins) return;
+          if (isSealed(ch)) return ctx.toast('Pins are not built for private channels yet');
           return ctx.pins.pin(v('currentServerId', null), ch.id, id).catch((e) => ctx.toast('Pin failed: ' + ((e && e.message) || 'unknown')));
         }),
       },

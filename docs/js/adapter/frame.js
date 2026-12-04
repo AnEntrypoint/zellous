@@ -1,4 +1,5 @@
 import { composerAdminOnly, trait } from '../modules/registry.js';
+import { sealedLock } from '../features/private-channels.js';
 
 import { dmSnapshot } from './dm.js';
 
@@ -20,6 +21,9 @@ export function composerLock(v) {
   const refused = sendReason(sid, curr && curr.id);
   if (refused === 'not-admitted') return LOCK_ADMISSION;
   if (refused === 'missing-permission') return LOCK_NOSEND;
+  v('privateVersion', 0);
+  const sealed = !(window.state && window.state.homeMode) && sealedLock(sid, curr);
+  if (sealed) return sealed;
   if (curr && composerAdminOnly(curr.type) && !(window.serverRoles && sid && window.serverRoles.isAdmin(sid))) return LOCK_ANNOUNCEMENT;
   return null;
 }

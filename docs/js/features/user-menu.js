@@ -2,6 +2,7 @@ import { reportFailure } from '../failure.js';
 import { mintInvite } from './invites.js';
 import { changeRole } from './keep-actions.js';
 import { trait } from '../modules/registry.js';
+import { isSealed } from './private-channels.js';
 import { showNicknameDialog } from './nickname-dialog.js';
 import { GUEST_MODERATION_NOTE } from './bridge-limits.js';
 
@@ -61,6 +62,8 @@ const inviteItems = (id, deps) => {
   }));
 };
 
+const privateNote = () => ((window.state.channels || []).some(isSealed) ? 'Whatever they could read in a private channel stays theirs to read, for good; a new key protects what is posted afterwards. ' : '');
+
 export const reportItems = (id, name, about) => [
   { note: 'A report is public and signed with your key. Nothing is removed by it.' },
   ...REASONS.map(([reason, label]) => ({ label, onSelect: confirmThen('Could not send the report', { title: 'Report ' + name + ' for ' + label.toLowerCase() + '?', message: 'It is published to your relays under your key, where anyone can read it. It hides and removes nothing; use Block for that.', confirmLabel: 'Report' }, async () => { await window.nostrMutes.report(id, reason, about); toast('Report sent'); }) })),
@@ -116,10 +119,10 @@ const moderationItems = (id, name, inVoice) => {
       timedOut && { label: 'Remove timeout', onSelect: run('Could not remove the timeout', async () => { await bans.clearTimeout(serverId, id); toast('Timeout removed'); }) },
       { note: ENFORCED },
     ].filter(Boolean) },
-    may('ban') && { label: 'Kick from server', danger: true, onSelect: confirmThen('Could not kick them', { title: 'Kick ' + name + ' from this server?', message: 'Their app removes the server and member lists drop them. They can rejoin with an invite link; a changed app can ignore it. ' + ENFORCED, confirmLabel: 'Kick' }, async () => { await bans.kickFromServer(serverId, id); toast(name + ' is kicked'); }) },
+    may('ban') && { label: 'Kick from server', danger: true, onSelect: confirmThen('Could not kick them', { title: 'Kick ' + name + ' from this server?', message: privateNote() + 'Their app removes the server and member lists drop them. They can rejoin with an invite link; a changed app can ignore it. ' + ENFORCED, confirmLabel: 'Kick' }, async () => { await bans.kickFromServer(serverId, id); toast(name + ' is kicked'); }) },
     may('ban') && (banned
       ? { label: 'Unban', onSelect: run('Could not unban them', async () => { await bans.unban(serverId, id); toast(name + ' is unbanned'); }) }
-      : { label: 'Ban', danger: true, onSelect: confirmThen('Could not ban them', { title: 'Ban ' + name + '?', message: 'Apps hide their posts and refuse them in voice until you unban them. They can still read public messages and relays still accept theirs. ' + ENFORCED, confirmLabel: 'Ban' }, async () => { await bans.ban(serverId, id); toast(name + ' is banned'); }) }),
+      : { label: 'Ban', danger: true, onSelect: confirmThen('Could not ban them', { title: 'Ban ' + name + '?', message: privateNote() + 'Apps hide their posts and refuse them in voice until you unban them. They can still read public messages and relays still accept theirs. ' + ENFORCED, confirmLabel: 'Ban' }, async () => { await bans.ban(serverId, id); toast(name + ' is banned'); }) }),
   ].filter(Boolean);
 };
 

@@ -91,6 +91,7 @@ const state = {
   editTarget: signal(null),
   heldDeletes: signal(0),
   historyVersion: signal(0),
+  privateVersion: signal(0),
   netOnline: signal(true),
   voiceSettingsVersion: signal(0),
   voiceBitrate: signal(typeof localStorage !== 'undefined' ? Number(localStorage.getItem('voiceBitrate') || 64) : 64),

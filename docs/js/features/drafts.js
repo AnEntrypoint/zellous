@@ -10,16 +10,18 @@ const load = () => {
 
 export const createDraftStore = () => {
   const drafts = load();
+  const unkept = new Set();
   let timer = null;
   const flush = () => {
     if (timer) clearTimeout(timer);
     timer = null;
-    try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(drafts))); } catch (e) { reportFailure('Could not save drafts', e); }
+    try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries([...drafts].filter(([key]) => !unkept.has(key))))); } catch (e) { reportFailure('Could not save drafts', e); }
   };
   window.addEventListener('pagehide', () => { if (timer) flush(); });
   return {
     get: (key) => drafts.get(key) || '',
-    set(key, value) {
+    set(key, value, { keep = true } = {}) {
+      if (keep) unkept.delete(key); else unkept.add(key);
       drafts.delete(key);
       if (value) drafts.set(key, value);
       while (drafts.size > LIMIT) drafts.delete(drafts.keys().next().value);
