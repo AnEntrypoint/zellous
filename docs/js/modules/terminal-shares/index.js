@@ -1,5 +1,6 @@
 import { registerModule } from '../registry.js';
 import { showTerminalAccess } from '../../features/terminal-access.js';
+import { currentTerminalEntry, openTerminalShare } from '../../features/terminal-entry.js';
 import { reportFailure } from '../../failure.js';
 import { cachedVerify, createShareWatch, standingGrants } from './shares.js';
 import { attachTerminal } from './terminal.js';
@@ -17,11 +18,14 @@ registerModule({
     const { ww } = ctx;
     const shares = ctx.signal('shares', []);
     const viewer = ctx.signal('viewer', null);
+    const sharing = ctx.signal('sharing', []);
+    const rights = ctx.signal('rights', 0);
     const renewals = new Map();
     let live = [];
     let current = null;
     let queued = null;
     let watch = null;
+    let lastMay = '';
     let book = null;
     const asked = new Map();
     const told = new Set();
@@ -81,6 +85,10 @@ registerModule({
         if (!ready()) return;
         watch = watch || createShareWatch({ ww, caps: caps(), verify, changed: refresh });
         live = watch.watch(serverId());
+        const channels = [...new Set(live.filter(({ delegation }) => delegation.cap === 'terminal').map(({ delegation }) => delegation.channel))].sort();
+        if (channels.join() !== sharing.value.join()) sharing.value = channels;
+        const may = JSON.stringify(currentTerminalEntry());
+        if (may !== lastMay) { lastMay = may; rights.value += 1; }
         const next = rows();
         if (JSON.stringify(next) !== JSON.stringify(shares.value)) shares.value = next;
         paint();
@@ -240,8 +248,9 @@ registerModule({
     ctx.onDispose(() => { clearInterval(timer); clearTimeout(queued); observer.disconnect(); if (ww.roles && ww.roles.policy) ww.roles.policy.removeEventListener('updated', onPolicy); leave(); if (watch) watch.stop(); });
 
     return {
-      snapshot: () => ({ terminal: { shares: shares.value, viewer: viewer.value } }),
+      snapshot: () => ({ terminal: { shares: shares.value, viewer: viewer.value, channels: sharing.value }, terminalEntry: (rights.value, ready() ? currentTerminalEntry() : null) }),
       actions: {
+        terminalShare: () => ctx.guard(() => openTerminalShare()),
         terminalWatch: (session) => ctx.guard(() => join(session)),
         terminalLeave: () => leave(),
         terminalAccess: (session) => ctx.guard(() => access(session)),

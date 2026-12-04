@@ -2,12 +2,11 @@ import { reportFailure } from '../failure.js';
 import { copyInvite, inviteUrl, showInvites } from './invites.js';
 import { showBridgeKeys } from './bridge-keys.js';
 import { mayReadQueue, reportStore, showReportQueue } from './report-queue.js';
-import { trait } from '../modules/registry.js';
 import { mayAdmit, showAdmissions, showScreening, waitingFor } from './screening.js';
 import { mayEditRoles, showRoles } from './role-editor.js';
 import { mayReadAudit, showAudit } from './audit-view.js';
 import { showAutomod } from './automod-rules.js';
-import { canShareTerminal, showShareTerminal } from './terminal-share.js';
+import { terminalMenuItems } from './terminal-entry.js';
 import { MUTE_SPANS, mutedUntil, mutedLabel, setChannelMutes, channelMuteLabel } from './server-mute.js';
 import { channelLink } from './message-link.js';
 import { NOTIFY_LEVELS, scopeLevel, setScopeLevels, serverScope, categoryScope, channelScope } from './notify-levels.js';
@@ -53,6 +52,7 @@ export function showServerMenu(serverId, x, y) {
     { label: 'Copy invite link', onSelect: () => copyInvite(serverId) },
     !isPublic && { label: 'Invites', onSelect: () => showInvites(serverId) },
     !isPublic && state.currentServerId === serverId && { label: 'Edit my server profile', onSelect: openSettings('profiles') },
+    ...(state.currentServerId === serverId ? terminalMenuItems(serverId, state.currentChannel) : []),
     manages(serverId) && state.currentServerId === serverId && { label: 'Create channel', onSelect: () => window.channelManager.showCreateModal(null, null) },
     manages(serverId) && state.currentServerId === serverId && { label: 'Create category', onSelect: () => window.channelManager.showCreateCategoryModal() },
     !isPublic && state.currentServerId === serverId && mayReadQueue(serverId) && { label: 'Report queue (' + reportStore(serverId).items().length + ')', onSelect: () => showReportQueue(serverId) },
@@ -89,7 +89,7 @@ export function showChannelMenu(channelId, x, y) {
     { separator: true },
     serverId && { label: 'Copy link', onSelect: copy(channelLink({ serverId, channelId }), 'Link copied') },
     serverId && { label: 'Create invite', onSelect: () => copyInvite(serverId) },
-    serverId && serverId !== PUBLIC_SERVER_ID && !channel.bridged && trait(channel.type, 'history') && canShareTerminal(serverId, channel.id) && { label: 'Share a terminal', onSelect: () => showShareTerminal(serverId, channel.id, channel.name) },
+    ...(serverId ? terminalMenuItems(serverId, channel) : []),
     channel.bridged ? { note: 'Published by the bridge. Change it where the bridge mirrors it from.' } : { label: 'Channel settings', onSelect: () => manager.showSettingsModal(channelId) },
     canChange && { label: 'Rename', onSelect: () => manager.showRenameModal(channelId, channel.name) },
     canChange && { separator: true },
