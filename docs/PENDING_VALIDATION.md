@@ -1030,3 +1030,6 @@ Done 2: "An unauthorised play and an unauthorised edit are refused on both sende
 
 ## 544 login witness before the maturity pass
 login-witness.mjs walks every login path (local, backup, wipe, recovery, hex import, sign out, NIP-07, NIP-46, passphrase). LOGIN_OK at wireweave f32b39d, zellous 2c97487; --red LOGIN_RED_OK 4. Behaviour recorded, not changed: an extension sign-in is not remembered across a reload (a local key is made).
+
+## 545 pin wireweave f32b39d (sharesies v2.0.12 file and sum)
+Window sharesies-tag at wireweave f32b39d: sharesies-tag, term-pair, bot-real (v2.0.12), store-live all OK. Pinned; deployed page checked by watch.sh.
