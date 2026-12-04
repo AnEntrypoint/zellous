@@ -6,6 +6,7 @@ import { mayAdmit, showAdmissions, showScreening, waitingFor } from './screening
 import { mayEditRoles, showRoles } from './role-editor.js';
 import { mayReadAudit, showAudit } from './audit-view.js';
 import { mayAddBots, showBots } from './bots.js';
+import { isSealed, mayMakePrivate, showNewPrivate, showPrivateInfo } from './private-channels.js';
 import { showAutomod } from './automod-rules.js';
 import { terminalMenuItems } from './terminal-entry.js';
 import { MUTE_SPANS, mutedUntil, mutedLabel, setChannelMutes, channelMuteLabel } from './server-mute.js';
@@ -55,6 +56,7 @@ export function showServerMenu(serverId, x, y) {
     !isPublic && state.currentServerId === serverId && { label: 'Edit my server profile', onSelect: openSettings('profiles') },
     ...(state.currentServerId === serverId ? terminalMenuItems(serverId, state.currentChannel) : []),
     manages(serverId) && state.currentServerId === serverId && { label: 'Create channel', onSelect: () => window.channelManager.showCreateModal(null, null) },
+    !isPublic && state.currentServerId === serverId && mayMakePrivate(serverId) && { label: 'Create private channel', onSelect: () => showNewPrivate(serverId) },
     manages(serverId) && state.currentServerId === serverId && { label: 'Create category', onSelect: () => window.channelManager.showCreateCategoryModal() },
     !isPublic && state.currentServerId === serverId && mayReadQueue(serverId) && { label: 'Report queue (' + reportStore(serverId).items().length + ')', onSelect: () => showReportQueue(serverId) },
     !isPublic && state.currentServerId === serverId && mayAdmit(serverId) && { label: 'Join requests (' + waitingFor(serverId).length + ')', onSelect: () => showAdmissions(serverId) },
@@ -92,8 +94,9 @@ export function showChannelMenu(channelId, x, y) {
     serverId && { label: 'Copy link', onSelect: copy(channelLink({ serverId, channelId }), 'Link copied') },
     serverId && { label: 'Create invite', onSelect: () => copyInvite(serverId) },
     ...(serverId ? terminalMenuItems(serverId, channel) : []),
+    serverId && isSealed(channel) && { label: 'About this private channel', onSelect: () => showPrivateInfo(serverId, channel) },
     channel.bridged ? { note: 'Published by the bridge. Change it where the bridge mirrors it from.' } : { label: 'Channel settings', onSelect: () => manager.showSettingsModal(channelId) },
-    canChange && { label: 'Rename', onSelect: () => manager.showRenameModal(channelId, channel.name) },
+    canChange && !isSealed(channel) && { label: 'Rename', onSelect: () => manager.showRenameModal(channelId, channel.name) },
     canChange && { separator: true },
     canChange && { label: 'Delete ' + kind, danger: true, onSelect: () => manager.showDeleteConfirm(channelId) },
   ], x, y, '#' + channel.name, '.ca-rail-channels a[data-channel="' + CSS.escape(channel.id) + '"]');

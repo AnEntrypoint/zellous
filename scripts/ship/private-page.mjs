@@ -1,0 +1,157 @@
+import { join } from 'node:path';
+import { check, createRig, eventually, failed, NT, redRun } from './term-rig.mjs';
+
+// Private channels from the first screen, by clicks (red checks K1, K2, K10, K11, K12 of
+// docs/notes/private-channels.md at the page): make one, read, reply, remove someone, and then look for the
+// words in everything the run left behind: the relays, every browser's storage, every console line.
+if (process.argv.includes('--red')) {
+  const results = [
+    ['without the menu entry', ['/features/place-menus.js', "mayMakePrivate(serverId) && { label: 'Create private channel'", "false && { label: 'Create private channel'"], 'priv-ui-menu'],
+    ['with drafts saved', ['/features/drafts.js', 'if (keep) unkept.delete(key); else unkept.add(key);', 'unkept.delete(key);'], 'priv-ui-store'],
+    ['with the text kept in a reminder', ['/adapter/chat.js', "const withoutText = (item) => (sealedHere() ? { ...item, text: 'a message in a private channel' } : item);", 'const withoutText = (item) => item;'], 'priv-ui-store'],
+    ['without opening the new channel', ['/features/private-channels.js', 'if (made) window.ui.actions.switchChannel(made);', 'if (!made) window.ui.actions.switchChannel(made);'], 'priv-ui-opens'],
+    ['without the lost-device text', ['/features/private-channels.js', '...LOST.map((line) => hint(line))', ''], 'priv-ui-lost'],
+    ['with the text written to the console', ['/adapter/chat.js', 'const mentions = mentionsFor(key, text);', 'const mentions = mentionsFor(key, text); console.log(text);'], 'priv-ui-log'],
+  ].map(([name, change, expect]) => redRun(process.argv[1], { name, env: { TERM_PAGE_MUTATIONS: JSON.stringify([change]) }, expect }));
+  console.log(results.every(Boolean) ? 'PRIVATE_PAGE_RED_OK ' + results.length : 'PRIVATE_PAGE_RED_FAIL');
+  process.exit(results.every(Boolean) ? 0 : 1);
+}
+
+const NAME = 'plans-quartz-71';
+const WORDS = { first: 'the vault code is heron-4411', draft: 'unsent thought about marmot-9080', reminder: 'collect the parcel osprey-3321', reply: 'noted, bringing the badger-5150', after: 'new plan after the change ibis-7007' };
+const flat = (text) => String(text).replace(/\s+/g, ' ').trim();
+const shot = async (page, name) => { if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, name + '.png') }); };
+const printed = [];
+const watch = (page, who) => { page.on('console', (m) => printed.push(who + ' ' + m.text())); return page; };
+
+let rig;
+let at = 'start';
+try {
+  rig = await createRig();
+  at = 'server';
+  const owner = watch(await rig.createServer('Private house'), 'owner');
+  const ids = await rig.channelOf(owner);
+  const member = watch(await rig.joinServer(ids.server), 'member');
+  const stranger = watch(await rig.joinServer(ids.server), 'stranger');
+  const memberKey = await member.evaluate(() => window.state.nostrPubkey);
+  const input = (page) => page.locator('.ds-g3-comp textarea').first();
+  const say = async (page, text) => { await input(page).fill(text); await input(page).press('Enter'); };
+  const line = (page, text) => page.locator('.ds-g3-msg', { hasText: text });
+  const sees = (page, text, ms = 30000) => eventually(async () => (await line(page, text).count()) === 1, ms);
+  await say(member, 'hello, I am new here');
+  check('priv-ui-general the member is heard in an ordinary channel', await sees(owner, 'hello, I am new here'));
+
+  const menu = async (page, target = '.ca-rail-servers a[aria-label="Private house"]') => {
+    await page.locator(target).first().click({ button: 'right' });
+    await page.locator('.ds-ep-ctxmenu').first().waitFor({ timeout: 8000 });
+    return page.locator('.ds-ep-ctxmenu .ds-ep-ctxmenu-label').allInnerTexts();
+  };
+  const choose = (page, label) => page.locator('.ds-ep-ctxmenu .ds-ep-ctxmenu-item', { has: page.locator('.ds-ep-ctxmenu-label', { hasText: new RegExp('^' + label + '$') }) }).click({ timeout: 8000 });
+  const giveRole = async (on) => {
+    await menu(owner);
+    await choose(owner, 'Roles and permissions');
+    await owner.locator('#rolesTab-people').click();
+    await owner.locator('#rolePerson').selectOption(memberKey);
+    const box = owner.locator('#rolePersonRoles label', { hasText: 'Moderator' }).locator('input');
+    await box.setChecked(on);
+    await owner.locator('#personSave').click();
+    const sure = owner.getByRole('dialog').getByRole('button', { name: /^(Save anyway|Continue|Confirm|Yes)/ });
+    await sure.first().click({ timeout: 1500 }).catch(() => {});
+    await owner.waitForTimeout(1500);
+    await owner.locator('#rolesModal button', { hasText: /^Close$/ }).first().click({ timeout: 4000 }).catch(() => owner.keyboard.press('Escape'));
+  };
+  at = 'role';
+  await giveRole(true);
+
+  at = 'make';
+  const theirs = await menu(member);
+  await member.keyboard.press('Escape');
+  const mine = await menu(owner);
+  check('priv-ui-menu the owner finds Create private channel, a member does not', mine.includes('Create private channel') && !theirs.includes('Create private channel'), 'owner ' + mine.includes('Create private channel') + ', member ' + theirs.includes('Create private channel'));
+  await choose(owner, 'Create private channel');
+  const dialog = owner.locator('#privateNew');
+  const said = flat(await dialog.innerText());
+  check('priv-ui-warn the dialog says what relays see, that a removal takes nothing back and that a remote signer may be slow', /Relays see who posts here/.test(said) && /keeps everything they could already read, for good/.test(said) && /remote signer, opening a private channel can be slow/.test(said) && /cannot be taken back/.test(said), said.slice(0, 120));
+  await owner.locator('#privateName').fill(NAME);
+  await dialog.locator('label', { hasText: 'Admin' }).locator('input').uncheck();
+  await dialog.locator('label', { hasText: 'Moderator' }).locator('input').check();
+  await shot(owner, '1-new');
+  await owner.locator('#privateMake').click();
+  const row = (page) => page.locator('.ca-rail-channels a', { hasText: NAME });
+  await row(owner).first().waitFor({ timeout: 30000 });
+  const opened = await eventually(async () => (await input(owner).getAttribute('placeholder')) === 'Message #' + NAME, 15000);
+  check('priv-ui-opens making it opens it, so nothing typed next goes to the channel left behind', opened, await input(owner).getAttribute('placeholder'));
+  if (!opened) throw new Error('not in the new channel: ' + await owner.evaluate(() => JSON.stringify({ cur: window.state.currentChannel, active: window.__zellous.wireweave.chat.activeChannelId, wwcur: window.__zellous.wireweave.currentChannelId, list: window.state.channels.map((c) => [c.id, c.name]), toast: document.getElementById('uiToast')?.innerText, dialog: !!document.getElementById('privateNew'), status: document.getElementById('privateNewStatus')?.textContent })) + ' ' + printed.filter((l) => l.startsWith('owner')).slice(-4).join(' | '));
+  await say(owner, WORDS.first);
+  check('priv-ui-post the owner posts in it', await sees(owner, WORDS.first));
+
+  at = 'read';
+  check('priv-ui-listed the member sees it by name, someone without the role does not', await eventually(async () => (await row(member).count()) === 1, 30000) && (await row(stranger).count()) === 0, 'member ' + await row(member).count() + ', stranger ' + await row(stranger).count());
+  await row(member).first().click();
+  check('priv-ui-read the member reads the post', await sees(member, WORDS.first), flat(await member.locator('.ds-g3-comp').first().innerText().catch(() => '')));
+  if (process.env.DEBUG) for (const [who, page] of [['owner', owner], ['member', member]]) console.log(who, await page.evaluate(() => { const ww = window.__zellous.wireweave; const id = window.state.currentChannel.id; if (!/^[0-9a-f]{32}$/.test(id)) return JSON.stringify({ ch: window.state.currentChannel, list: window.state.channels.map((c) => [c.id, c.name, c.type]), html: (document.querySelector('.ca-rail-channels') || {}).innerText }); const room = ww.privateSessions.open(window.state.currentServerId, id); return JSON.stringify({ ch: window.state.currentChannel, active: ww.chat.activeChannelId, lock: room.canSend(), epochs: [...room.epochs.keys()], held: [...room.held.keys()], records: room.records.size, wraps: room.wraps.size, posts: room.posts.size, msgs: room.messages.length, chat: window.state.chatMessages.map((m) => m.content), sealed: !!ww.chat.sealed(), nip: !!ww.privateSessions }); }), (await page.locator('.ds-g3-comp').first().innerText()), await page.locator('.ds-g3-comp textarea').first().getAttribute('placeholder'));
+  await say(member, WORDS.reply);
+  check('priv-ui-reply and replies', await sees(owner, WORDS.reply));
+  await shot(member, '2-member');
+
+  at = 'storage';
+  await input(owner).fill(WORDS.draft);
+  await owner.waitForTimeout(900);
+  const general = owner.locator('.ca-rail-channels a', { hasText: 'general' }).first();
+  await general.click();
+  await row(owner).first().click();
+  check('priv-ui-draft the draft is still there after looking elsewhere', (await input(owner).inputValue()) === WORDS.draft, await input(owner).inputValue());
+  await say(owner, '/remind 90 ' + WORDS.reminder);
+  await member.waitForTimeout(500);
+  await menu(owner, '.ca-rail-channels a:has-text("' + NAME + '")');
+  await choose(owner, 'About this private channel');
+  const info = flat(await owner.locator('#privateInfo').innerText());
+  check('priv-ui-lost the channel says what to do after a lost device, a lost key and a stolen one, and that a remote signer may be slow', /You hold the current key/.test(info) && /Lost a device but kept your key/.test(info) && /Lost your key: nothing can be recovered/.test(info) && /Device or key stolen/.test(info) && /remote signer, opening a private channel can be slow/.test(info), info.slice(0, 160));
+  await shot(owner, '3-info');
+  await owner.locator('#privateInfoClose').click();
+
+  at = 'removal';
+  await giveRole(false);
+  await row(owner).first().click();
+  await owner.waitForTimeout(4000);
+  await say(owner, WORDS.after);
+  check('priv-ui-rotated after the role is taken away the owner posts under a new key', await sees(owner, WORDS.after, 45000), flat(await owner.locator('.ds-g3-comp').first().innerText().catch(() => '')));
+  await member.waitForTimeout(5000);
+  check('priv-ui-removed the person removed reads nothing posted after', !(await member.locator('body').innerText()).includes(WORDS.after));
+  await shot(member, '4-removed');
+
+  at = 'left behind';
+  const keys = await owner.evaluate((sid) => {
+    const ww = window.__zellous.wireweave;
+    const id = window.state.currentChannel.id;
+    const room = ww.privateSessions.open(sid, id);
+    return [...room.held.values()].flatMap((k) => { const bytes = [...(k.key || k)]; return [bytes.map((b) => b.toString(16).padStart(2, '0')).join(''), btoa(String.fromCharCode(...bytes))]; });
+  }, ids.server);
+  const secrets = [NAME, ...Object.values(WORDS), ...keys];
+  const found = (text) => secrets.filter((s) => String(text).includes(s));
+  const events = (await Promise.all(rig.urls.map((url) => rig.stored(url, {})))).flat();
+  check('priv-ui-plain no stored event of the run holds the name, a message or a key', events.length > 20 && keys.length >= 4 && !found(JSON.stringify(events)).length, events.length + ' events, ' + keys.length / 2 + ' keys, found ' + found(JSON.stringify(events)).join(', '));
+  const stored = [];
+  for (const [who, page] of [['owner', owner], ['member', member], ['stranger', stranger]]) {
+    stored.push(who + ' ' + await page.evaluate(async () => {
+      const dump = [JSON.stringify({ ...localStorage }), JSON.stringify({ ...sessionStorage }), document.cookie];
+      for (const { name } of await indexedDB.databases()) {
+        const db = await new Promise((resolve, reject) => { const r = indexedDB.open(name); r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
+        for (const table of db.objectStoreNames) dump.push(JSON.stringify(await new Promise((resolve, reject) => { const r = db.transaction(table).objectStore(table).getAll(); r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); })));
+        db.close();
+      }
+      return dump.join('\n');
+    }));
+  }
+  const kept = stored.flatMap((dump) => found(dump).map((s) => dump.split(' ')[0] + ': ' + s));
+  check('priv-ui-store nothing of it is written to any browser, drafts and reminders included', !kept.length && /zellous-reminders/.test(stored[0]), kept.join(', ') || 'reminder kept ' + /zellous-reminders/.test(stored[0]));
+  const spoken = printed.flatMap((l) => found(l).map((s) => l.split(' ')[0] + ': ' + s));
+  check('priv-ui-log no console line of the run holds the name, a message or a key', !spoken.length, spoken.slice(0, 3).join(', ') || printed.length + ' lines read');
+  check('priv-ui-errors no page error', !rig.errors.length, rig.errors.slice(0, 3).join(' | '));
+} catch (e) {
+  check('priv-ui-run reached the end', false, 'at ' + at + ': ' + (e && e.message || e).split('\n')[0].slice(0, 1500));
+} finally {
+  await rig?.close();
+}
+console.log(failed.length ? 'PRIVATE_PAGE_FAIL ' + failed.length : 'PRIVATE_PAGE_OK');
+process.exit(failed.length ? 1 : 0);
