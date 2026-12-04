@@ -211,6 +211,14 @@ const run = async (dir, only = null) => {
     check('pol-slow changing the interval does not move the date of an everyone denial', P.deniedSince({ state: kept, subject: pk('member'), permission: 'send' }) === T - 800);
   }
   {
+    const s = state([...base(), sign('owner', dtag('rules', server), { verification: 2, verificationSince: T - 500 })]);
+    const owes = (who) => P.workOwed(s, pk(who));
+    check('pol-work a member owes the work of the level; owner, staff and role holders do not', owes('member') === 14 && owes('stranger') === 14 && owes('owner') === 0 && owes('admin') === 0 && owes('mod') === 0);
+    check('pol-work leading zero bits are counted exactly', P.workDone('0003ffff', 14) && !P.workDone('0004ffff', 14) && P.workDone('003fffff', 10) && !P.workDone('0040ffff', 10) && !P.workDone('', 10));
+    check('pol-work what was posted before it was asked stays', !P.workMissing(s, pk('member'), null, 'ffff', T - 600) && P.workMissing(s, pk('member'), null, 'ffff', T - 400));
+    check('pol-work only the owner asks for it', P.workOwed(state([...base(), sign('admin', dtag('rules', server), { verification: 3 })]), pk('member')) === 0);
+  }
+  {
     const s = state([...base(), mod('admin', 'srvkick', 'member', { action: 'srvkick' }, T - 100)]);
     check('pol-kick a session older than a server kick is refused, a newer one is not', ask(s, 'member', 'send', { joinedAt: T - 200 }).reason === 'kicked' && ask(s, 'member', 'send', { joinedAt: T - 50 }).allow && ask(s, 'member', 'send').allow);
     check('pol-health the bridge imports the same health from the policy module', P.health({ lastGoodRead: NOW - 1000, now: NOW }) === 'full' && P.health({ lastGoodRead: NOW - 90000, now: NOW }) === 'reduced' && P.health({ lastGoodRead: NOW - 130000, now: NOW }) === 'closed' && P.health({ lastGoodRead: null, now: NOW }) === 'closed' && P.quorum(5) === 3);
@@ -232,6 +240,9 @@ const MUTANTS = [
   ['pol-slow', 'src/policy/slowmode.js', '|| before < set.since ', ''],
   ['pol-slow', 'src/policy/slowmode.js', "&& !decide({ state, subject, permission: 'manage-messages', channel }).allow", ''],
   ['pol-slow', 'src/policy/resolve.js', 'at: Math.floor(num(rules.everyoneSince) || 0) || owned.event.created_at', 'at: owned.event.created_at'],
+  ['pol-work', 'src/policy/verification.js', 'return !!bits && !workDone(String(id || \'\'), bits);', 'return false;'],
+  ['pol-work', 'src/policy/verification.js', 'if (atSec < (state.rules.verificationSince || 0)) return false;', ''],
+  ['pol-work', 'src/policy/verification.js', 'return nibble < (1 << (4 - left));', 'return true;'],
   ['pol-order', 'src/policy/resolve.js', 'if (p > rank || (p === rank && candidate < author))', 'if (author === null)'],
   ['pol-escalate', 'src/policy/resolve.js', 'if (rankOf(was) >= rank || rankOf(wanted) >= rank) continue;', ''],
   ['pol-owner', 'src/policy/resolve.js', 'positionOf(state, author) <= positionOf(state, target)', 'false', 'if (!HEX64.test(target) || target === state.owner) continue;', 'if (!HEX64.test(target)) continue;'],
