@@ -6,8 +6,8 @@ const LIMIT_MS = Number(process.env.HANDOVER_LIMIT_MS || 2500);
 if (process.argv.includes('--red')) {
   const { mutated, redRun, wireweaveDir } = await import('./term-rig.mjs');
   const { rmSync } = await import('node:fs');
-  const dir = mutated(wireweaveDir, [['src/voice.js', 'if (reborn) this._sfuReborn(event.pubkey);', '']]);
-  const caught = redRun(process.argv[1], { name: 'with a restarted relay not told apart from the dead one, listeners stay on the old connection', env: { WIREWEAVE_DIR: dir, HANDOVER_KINDS: 'crash' }, expect: 'crash: L' });
+  const dir = mutated(wireweaveDir, [['src/voice.js', 'if (reborn) this._sfuReborn(event.pubkey, since);', '']]);
+  const caught = redRun(process.argv[1], { name: 'with a restarted relay not told apart from the dead one, listeners stay on the old connection', env: { WIREWEAVE_DIR: dir, HANDOVER_KINDS: 'lostjoin' }, expect: 'lostjoin: L' });
   rmSync(dir, { recursive: true, force: true });
   const blind = mutated(wireweaveDir, [['src/voice.js', '(!!since && !!prev.since && since > prev.since)', 'false']]);
   const missed = redRun(process.argv[1], { name: 'without the session mark in presence, a listener that lost the join announcement waits out the dead connection', env: { WIREWEAVE_DIR: blind, HANDOVER_KINDS: 'lostjoin' }, expect: 'lostjoin: L1' });

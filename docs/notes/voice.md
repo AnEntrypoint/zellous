@@ -104,6 +104,13 @@ The hub forwards by decoding and re-encoding each source into a sender that has 
 - Extrapolated from that fit, not run: 6 peers 1.30 Mbps, 7 peers 1.85 Mbps, 8 peers 2.49 Mbps. The hub saturates a 1 Mbps uplink at 5 peers all talking at once (0.83 to 1.03 Mbps measured) and certainly at 6; a 2 Mbps uplink at 7. With one talker at a time the hub needs about 55 kbps per listener beyond the first two.
 - The hub topology lowers every non-hub's upload from 70 (N-1) kbps to 70 kbps and raises the hub's from 70 (N-1) to the formula above. The text on the design Voice & Audio page (`settings-page.js`, "One relay hub per room") states these numbers; change both together.
 
+### Restarts and late relays (2026-12-04, witness `voice-restart.mjs`)
+
+- Each replaceable address keeps its own timestamp. One shared counter let connection signals date presence up to tens of seconds ahead, and relays then refused the same person's events after a reload. Presence changes faster than one a second are carried by one later event, at most two seconds ahead.
+- Signals name the sender's session (`since`). A restart announced after its offer arrived keeps the connection already built from the new session.
+- An event waits until every relay in the set has had it (two minute limit), not only the ones open at the time; of a replaceable record only the newest version waits.
+- With the clock fixed, a crashed relay's new offer is accepted at once, so `hub-handover.mjs --red` now shows both restart safeguards in the lost-join case.
+
 ## Voice thread VAD harness
 
 The voice-thread clip filter lives in wireweave `src/vad/`: rnnoise voice score, 3-frame mean, hysteresis, hangover and pre-roll, a pitch tracker (`pitch.js`) and a clip filter (`clip-filter.js`), with every constant named in `src/vad/constants.js`. The wasm is vendored at `docs/vendor/rnnoise/` (see its README.txt).
