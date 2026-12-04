@@ -64,6 +64,9 @@ export function buildChat({ v, S, call }) {
   const mentionsFor = (key, text) => { const found = outgoingMentions(text, picks.get(key)); picks.delete(key); return found; };
   const draftKey = () => (window.state.nostrPubkey || '').slice(0, 16) + (window.state.homeMode ? '|dm|' + (v('activeDmPeer', null) || '') : '|ch|' + (window.state.currentServerId || '') + '|' + ((v('currentChannel', null) || {}).id || ''));
   const setDraft = (key, val) => { drafts.set(key, val); if (key === draftKey() && S.chatInputValue) S.chatInputValue.value = val; };
+  // The composer empties itself on send, and the view only writes a value that differs from the last one it drew:
+  // a draft is given back after the empty one has been drawn, and only if nothing new has been typed.
+  const giveBack = (key, text) => requestAnimationFrame(() => requestAnimationFrame(() => { if (!drafts.get(key)) setDraft(key, text); }));
   const editFor = () => { const e = v('editTarget', null); return e && e.key === draftKey() ? e : null; };
   const endEdit = () => {
     const e = v('editTarget', null);
@@ -180,7 +183,7 @@ export function buildChat({ v, S, call }) {
           return;
         }
         const mentions = mentionsFor(key, text);
-        return unfurlText(text).then((previews) => window.chat.send(text, { ...opts, ...(previews.length ? { previews } : {}), ...(mentions.length ? { mentions } : {}) })).then((sent) => { if (sent === false) { setDraft(key, text); return; } if (S.replyTarget) S.replyTarget.value = null; setDraft(key, ''); }); }),
+        return unfurlText(text).then((previews) => window.chat.send(text, { ...opts, ...(previews.length ? { previews } : {}), ...(mentions.length ? { mentions } : {}) })).then((sent) => { if (sent === false) { giveBack(key, text); return; } if (S.replyTarget) S.replyTarget.value = null; setDraft(key, ''); }, (e) => { giveBack(key, text); throw e; }); }),
       retrySend: (id) => call(() => (window.state.homeMode ? window.dm.retry(id) : window.chat.retrySend(id))),
       toggleSave: (item) => call(() => toggleSaved({ ...reminderOrigin(), ...item })),
       markChannelRead: () => call(() => { const cur = window.state.currentChannel; if (cur) window.nostrUnread.markRead(cur.id); }),
