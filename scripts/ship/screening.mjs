@@ -49,6 +49,12 @@ try {
     await page.locator('.ds-g3-comp').first().waitFor({ timeout: 15000 });
   };
   const keyOf = async (page) => page.evaluate(() => window.state.nostrPubkey);
+  const why = async (page) => {
+    const key = await keyOf(page);
+    const view = (on) => on.evaluate((k) => { const ww = window.__zellous.wireweave; const id = window.state.currentServerId; const s = ww.roles.policy.state(id); return { admitted: s.admitted.has(k), screening: !!s.rules.screening, reason: ww.roles.policy.decide(id, k, 'send').reason, events: ww.roles.policy.events(id).map((e) => e.tags.find((t) => t[0] === 'd')[1].split(':')[0] + (e.tags.find((t) => t[0] === 'd')[1].endsWith(k) ? '(them)' : '')).join(' ') }; }, key);
+    const stored = await Promise.all(rig.urls.map(async (url) => (await rig.stored(url, { kinds: [30078], '#d': ['zellous-admit:' + ids.server + ':' + key] })).length));
+    return 'theirs ' + JSON.stringify(await view(page)) + ' owner ' + JSON.stringify(await view(owner)) + ' on relays ' + stored.join('/');
+  };
 
   at = 'before';
   const early = await rig.joinServer(ids.server);
@@ -77,7 +83,8 @@ try {
   const mine = await invite(owner);
   const invited = await arrive(mine);
   await enter(invited);
-  check('screen-inviter a person with an invite is let in while the inviter is online', await eventually(async () => !(await waiting(invited)), 30000) && (await says(invited, 'invited and in')), await composerText(invited));
+  const admitted = await eventually(async () => !(await waiting(invited)), 30000) && (await says(invited, 'invited and in'));
+  check('screen-inviter a person with an invite is let in while the inviter is online', admitted, (await composerText(invited)) + (admitted ? '' : ' ' + (await why(invited))));
 
   at = 'inviter offline';
   const theirs = await invite(early);
@@ -88,7 +95,7 @@ try {
   check('screen-lock with the inviter away the person waits and the composer says so', await waiting(later), await composerText(later));
   const forced = await later.evaluate(async () => {
     const ww = window.__zellous.wireweave;
-    const seen = window.state.chatMessages.find((m) => m.content === 'invited and in');
+    const seen = window.state.chatMessages.find((m) => m.content === 'still here after the gate');
     const model = await new Promise((resolve) => { const found = []; ww.pool.subscribe('model', [{ ids: [seen.id] }], (e) => found.push(e)); setTimeout(() => { ww.pool.unsubscribe('model'); resolve(found[0]); }, 3000); });
     if (!model) return '';
     const signed = await ww.auth.sign({ kind: model.kind, created_at: Math.floor(Date.now() / 1000), tags: model.tags, content: 'pushed past the gate' });
@@ -103,7 +110,8 @@ try {
   check('staff are shown who is waiting', await eventually(async () => (await badge()) === '1'), 'count ' + (await badge()));
   await owner.getByRole('button', { name: 'See who is waiting' }).click({ timeout: 8000 });
   await owner.locator('#admissionList [data-joiner="' + (await keyOf(later)) + '"] button').click({ timeout: 8000 });
-  check('after staff let them in the person can post', await eventually(async () => !(await waiting(later)), 30000) && (await says(later, 'let in by staff')), await composerText(later));
+  const unlocked = await eventually(async () => !(await waiting(later)), 30000) && (await says(later, 'let in by staff'));
+  check('after staff let them in the person can post', unlocked, (await composerText(later)) + (unlocked ? '' : ' ' + (await why(later))));
 
   at = 'by key';
   const strangerKey = await keyOf(stranger);

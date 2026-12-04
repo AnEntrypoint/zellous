@@ -44,7 +44,7 @@ Built-in roles: owner (position 1000, every bit, cannot be edited, assigned or r
 Today the Discord bridge holds the server owner's secret key on its host and signs voice limits, guest rosters, speaking edges (kind 20043), discover events and the channel sync with it; the client takes limits only from that key. Replaced by a built-in role `bridge` for a key the bridge makes itself:
 
 - Only the owner assigns it, with a member event for each of the bridge's two keys (its state-publishing key and its voice key), and removes it. It sits below every human role, is never combined with another role, and carries no bit that acts on a person, on roles, on grants or on `cap-host`. Channel override denials apply to it; override allows never add to it.
-- Decided 2026-12-03: the role carries `publish-bridge-state`, `bridge-channels`, `voice-join`, `voice-speak`, `bridge-flag` (the automod flag) and `bridge-delete`, and nothing else. `bridge-channels` publishes the bridge's own mirrored list, separate from the owner's authoritative list.
+- Decided 2026-12-03: the role carries `publish-bridge-state`, `bridge-channels`, `voice-join`, `voice-speak`, `bridge-flag` (the automod flag), `bridge-delete` and, with join screening, `bridge-admit`, and nothing else. `bridge-channels` publishes the bridge's own mirrored list, separate from the owner's authoritative list.
 - The owner assigns it in the app: server menu, "Bridge keys", paste the public key. The event is `zellous-member:<server>:<pubkey>` with an `s` tag and content `{"roles":["bridge"]}` (`{"roles":[]}` removes it).
 
 | Bit | Lets the bridge key | Bound |
@@ -54,6 +54,7 @@ Today the Discord bridge holds the server owner's secret key on its host and sig
 | voice-join, voice-speak | let the voice key join and be heard | a channel override or a moderator action can take them away |
 | bridge-delete | remove a message (a Discord moderator removed its copy) | only in channels of the bridge list |
 | bridge-flag | put a message in the report queue (automod) | no other effect; delete or timeout stay with staff |
+| bridge-admit | let its own per-author keys into a screened server | cannot take anyone out |
 
 Mirrored messages, edits and their removals keep using the per-author derived keys. The server event (kind 34550), roles, rules and the owner channel list stay owner only; a guild rename reaches the server name when the owner applies it.
 
@@ -107,7 +108,25 @@ owner: allow. Banned: deny all. Timed out: view only. Otherwise: everyone bits, 
 
 ## Admin and member controls built on it (P1)
 
-**Report queue** (built 2026-12-03; wireweave `reports.js`, `docs/js/features/report-queue.js`, witness `scripts/ship/report-queue.mjs` with `report-resolve` and `bridge-flag`). A report is NIP-56 kind 1984 with tags `p` (reported key), `e` (message id, reason) and `s` (server id). A **bridge flag** is the same event signed by a key that holds the Bridge role (`bridge-flag`); no other format exists. A resolution is kind 30078 by someone `decide` allows `manage-messages` server wide (owner and admins included): tags `d` `zellous-report:<server>:<target>`, `s`, `t` `zellous-report`; content `{action: dismissed|deleted, upTo}`; a report newer than `upTo` reopens the target. Per reporter at most 20 targets are shown; flags are not capped. Not built: delete from the queue for a custom role that holds `manage-messages` (the app honours deletions from the author, owner, admins and bridge-delete only), channel-scoped moderators, timeout from the queue, any count badge.
+**Report queue** (built 2026-12-03; wireweave `reports.js`, `docs/js/features/report-queue.js`, witness `scripts/ship/report-queue.mjs` with `report-resolve` and `bridge-flag`). A report is NIP-56 kind 1984 with tags `p` (reported key), `e` (message id, reason) and `s` (server id). A **bridge flag** is the same event signed by a key that holds the Bridge role (`bridge-flag`); no other format exists. A resolution is kind 30078 by someone `decide` allows `manage-messages` server wide (owner and admins included): tags `d` `zellous-report:<server>:<target>`, `s`, `t` `zellous-report`; content `{action: dismissed|deleted, upTo}`; a report newer than `upTo` reopens the target. Per reporter at most 20 targets are shown; flags are not capped. Since 2026-12-03: delete follows `manage-messages` per channel through `decide` (for the writer and every reader), a channel-scoped moderator sees and resolves only reports on messages in their channels, the author can be timed out from the queue by anyone `decide` allows `timeout` against them, and staff see a waiting count. Not built: a role editor to make such a moderator (the witness signs the role events itself).
+
+## Join screening, as built (2026-12-03)
+
+Admission is a fact `decide` reads. With screening on, a key that is not admitted is refused every permission except `view` (reason `not-admitted`); `deniedSince` dates the refusal from when screening began, so earlier messages stay. The owner and anyone holding a role are admitted.
+
+| Object | d tag | Tags | Content | Counts from |
+| --- | --- | --- | --- | --- |
+| Rule | `zellous-rules:<server>` | `s` | `{screening: {since}}` beside the other rules; absent means off | owner |
+| Staff decision | `zellous-admit:<server>:<joiner>` | `s`, `t` `zellous-admission:<server>` | `{admitted: true}` or `{admitted: false}` | a holder of `admit` (owner, admin, moderator; removal needs rank above a role holder); newest wins and beats any ticket |
+| Bridge decision | the same | the same | `{admitted: true}` only | a holder of `bridge-admit` (the Bridge role); it can let in, never take out |
+| Inviter's ticket | the same | the same | `{invite: <code>, expires, maxUses}` | the maker of that invite, who must be admitted and hold `invite` |
+| Revocation | `zellous-invite-revoke:<server>:<maker>.<code>` | `s`, `t` | `{revoked: true, keep: [pubkey]}` | the maker or a `manage-server` holder |
+
+A joiner's own `invite-use` event is only a request. The maker's client, while online, judges the invite then and signs the ticket, so a use dated back past a revocation is never read. A ticket made under a revoked invite counts only for keys the revocation's `keep` list names (at most 1000), so a maker cannot date a ticket back past someone else's revocation either. `maxUses` counts tickets in order of date. Banning or demoting a maker ends their tickets; demoting a staff member ends their decisions, and the demote dialog offers to keep them.
+
+**What the bridge must do** (not yet done by zellous-discord): in a screened server, publish a bridge decision for each per-author key before that author's first mirrored message; until then Discord messages are hidden there, and the app says so in the owner's dialog.
+
+Limits: this binds conforming clients; everyone can still read. Tickets are read from admitted authors in one filter (limit 2000, and relays bound the author list), so a server with more than about a thousand admitted inviters needs paging. An inviter who is offline lets nobody in until they return; staff can.
 
 Role editor and permission matrix; slowmode (`rules` per channel, enforced by receivers: a message arriving sooner than the interval after the sender's last is hidden); automod rules (word, link, rate and raid thresholds; actions delete, timeout, flag, run by any online client holding the automod bit); verification levels and join screening; invite events with expiry, use limit, revocation and roles granted; bulk delete; signed audit log (see the capabilities note). Members keep: block, content filters, who may DM or invite them. Their preference is an extra deny that no server role can override.
 

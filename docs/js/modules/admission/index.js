@@ -11,6 +11,8 @@ registerModule({
   kind: 'service',
   setup(ctx) {
     const waiting = ctx.signal('waiting', 0);
+    const held = ctx.signal('held', false);
+    let heard = null;
     let watching = '';
     const asked = new Map();
     // This client is the inviter: it answers requests made with its own invites, for any server it has joined.
@@ -27,8 +29,16 @@ registerModule({
       }
     };
     const pending = new Map();
+    // The composer lock reads the policy directly, so a change in it has to move a signal for the app to draw again.
+    const own = () => {
+      const current = ctx.state.currentServerId;
+      const server = current && !ctx.state.homeMode && current !== PUBLIC_SERVER_ID && ctx.ww.roles ? current : '';
+      held.value = !!server && ctx.ww.roles.policy.decide(server, ctx.ww.auth.pubkey, 'send').reason === 'not-admitted';
+      waiting.value = server ? waitingFor(server).length : 0;
+    };
     const follow = () => {
       if (!ctx.ww.invites || !ctx.ww.auth.pubkey) return;
+      if (!heard && ctx.ww.roles) { heard = ctx.ww.roles.policy; heard.addEventListener('updated', own); }
       const joined = (ctx.state.servers || []).map((s) => s.id).filter((id) => /^[0-9a-f]{64}:/.test(id) && id !== PUBLIC_SERVER_ID).sort();
       const wanted = ctx.ww.auth.pubkey + ' ' + joined.join(' ');
       if (wanted !== watching) {
@@ -44,13 +54,12 @@ registerModule({
         });
       }
       for (const [serverId, request] of pending.values()) redeem(serverId, request);
-      const current = ctx.state.currentServerId;
-      waiting.value = current && !ctx.state.homeMode && current !== PUBLIC_SERVER_ID && ctx.ww.roles ? waitingFor(current).length : 0;
+      own();
     };
     const timer = setInterval(follow, TICK_MS);
-    ctx.onDispose(() => { clearInterval(timer); ctx.ww.pool.unsubscribe('admit-watch'); });
+    ctx.onDispose(() => { clearInterval(timer); if (heard) heard.removeEventListener('updated', own); ctx.ww.pool.unsubscribe('admit-watch'); });
     return {
-      snapshot: () => ({ admissionsWaiting: waiting.value }),
+      snapshot: () => ({ admissionsWaiting: waiting.value, admissionHeld: held.value }),
       actions: { openAdmissions: () => ctx.guard(() => showAdmissions(ctx.state.currentServerId)) },
     };
   },
