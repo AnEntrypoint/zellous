@@ -1,6 +1,6 @@
 # Shared files
 
-Status: **approved 2026-12-04**, all four decisions as recommended, with the additions below. Rules built in wireweave `src/files.js` (F1, F2, F4, F8, F9: `scripts/ship/files-vectors.mjs`); the panel is not built yet. Written 2026-12-04. Spec: `zellous-platform.md` P5. Builds on the [policy engine](policy-engine.md) and [private channels](private-channels.md).
+Status: **approved 2026-12-04**, all four decisions as recommended, with the additions below. Built: the rules in wireweave `src/files.js` (`scripts/ship/files-vectors.mjs`: F1, F2, F4, F8, F9) and the Files panel (`scripts/ship/files-page.mjs`, by clicks: F3, F7, F10, the warning, the off switch, the size line). Not built: files in private channels, so F5 and F6 are not run. Written 2026-12-04. Spec: `zellous-platform.md` P5. Builds on the [policy engine](policy-engine.md) and [private channels](private-channels.md).
 
 ## Which one first: shared files, not a shared board
 
@@ -32,6 +32,8 @@ It is a list of pointers. The bytes stay on public file servers (Blossom, at mos
 - A file a computer may run or a browser may act on (programs, installers, scripts, `.jar`, `.apk`, `.dmg`, `.html`, `.svg` and the like) gets a warning before it is saved and is never rendered or opened in the page. SVG is never rendered at all.
 - The panel can be switched off for a channel or a role through the existing upload override, and says so in plain words.
 - The panel shows how much has been added on the server, so admins see its size.
+
+The off switch as built: where a channel's or category's own permissions take Upload files away from someone who has it on the server, their panel shows a sentence saying so and no list. Someone who may manage messages there still gets the list, to clean it. SVG attached in chat is offered as a file and never drawn either.
 
 ## As built
 

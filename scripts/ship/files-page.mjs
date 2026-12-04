@@ -203,13 +203,15 @@ try {
   await pause(500);
   await member.locator('.ds-g3-comp textarea').first().press('Enter');
   await closeFiles(owner);
-  const message = owner.locator('.ds-g3-msg', { hasText: 'sketch.svg' }).last();
+  const message = owner.locator('.ds-g3-msg', { has: owner.locator('[href^="' + base + '"], [src^="' + base + '"]') }).last();
   const posted = await until(async () => (await message.count()) > 0, 20000);
   const pictures = posted ? await message.locator('img[src^="' + base + '"]').count() : -1;
   if (posted) { await message.hover(); await message.getByRole('button', { name: 'More' }).click({ timeout: 8000 }); await owner.getByText('Add to Files', { exact: true }).click({ timeout: 8000 }); }
   await openFiles(owner);
-  const listedFromChat = await until(async () => (await panel(owner).locator('#filesList .files-row[data-name*="sketch"], #filesList .files-row[data-name$=".svg"]').count()) >= 2);
-  check('file-chat an attached svg is not drawn in the chat, and Add to Files lists it', posted && pictures === 0 && listedFromChat, 'posted ' + posted + ', drawn ' + pictures + ', listed ' + listedFromChat);
+  const svg = sha(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>'));
+  const listedFromChat = await until(() => owner.evaluate(async ([s, hash]) => { const ww = window.__zellous.wireweave; return (await ww.files.list(s, window.state.currentChannel?.id || 'general')).some((f) => f.sha256 === hash); }, [sid, svg]));
+  const rowNames = await panel(owner).locator('#filesList > .files-row > .files-name').allInnerTexts();
+  check('file-chat an attached svg is not drawn in the chat, and Add to Files lists it', posted && pictures === 0 && listedFromChat, 'posted ' + posted + ', drawn ' + pictures + ', listed ' + listedFromChat + ' as ' + rowNames.join(' '));
 
   at = 'switched off';
   const deny = (denied) => owner.evaluate(([server, bits]) => window.__zellous.wireweave.roles.setOverride(server, window.state.currentChannel?.id || 'general', 'everyone', { allow: [], deny: bits }), [sid, denied]);

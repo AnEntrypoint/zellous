@@ -152,7 +152,9 @@ export function showFiles(serverId, channel) {
       note.textContent = why === 'private' ? 'Files are not built for private channels yet.' : why === 'off' ? SWITCHED_OFF : PUBLIC;
       adding.hidden = !!why;
       list.hidden = off;
-      if (why && !['private', 'off'].includes(why)) say(REFUSED[why] || 'You cannot add files here.');
+      const refused = why && !['private', 'off'].includes(why) ? REFUSED[why] || 'You cannot add files here.' : '';
+      if (refused) say(refused);
+      else if (Object.values(REFUSED).includes(status.textContent)) say('');
       if (off) return;
       const open = await files.open(serverId, channel.id);
       shown = await files.read(serverId, channel.id, [...open.events.values()]);

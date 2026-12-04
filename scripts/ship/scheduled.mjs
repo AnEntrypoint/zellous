@@ -55,6 +55,8 @@ add('bot-vectors', 'bot-vectors');
 add('bot-vectors-red', 'bot-vectors', ['--red'], {}, 600);
 add('files-vectors', 'files-vectors', [], {}, 600);
 add('files-vectors-red', 'files-vectors', ['--red'], {}, 1500);
+add('files-page', 'files-page', [], {}, 400);
+add('files-page-red', 'files-page', ['--red'], {}, 900);
 add('private-vectors', 'private-vectors');
 add('private-vectors-red', 'private-vectors', ['--red'], {}, 600);
 add('forward-share', 'forward-share');
