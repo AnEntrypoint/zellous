@@ -1051,3 +1051,6 @@ watch.sh RESULT OK for a8d7402 (21:33) and bb2295c (22:05). login-witness LOGIN_
 
 ## 551 typing restored where the danger was confirmed at the host
 The rule of 547 lost function (macOS and Windows hosts, non-shell programs, --danger-shell). Now capabilities.mayType: contained (bwrap or docker witnessed) or not sandboxed with dangerConfirmed; the typist is warned from joining. term-contain.mjs by clicks TERM_CONTAIN_OK 20 checks (bwrap, docker, confirmed danger judged as macOS, non-shell confirmed and boxed, macOS docker, none, firejail, old host, stale grant). wireweave tests 47/47.
+
+## 552 pin wireweave efe2e60: typing restored for a confirmed danger, live
+watch.sh checks the deployed page.
