@@ -1,6 +1,6 @@
 # Bots and incoming webhooks (P5 design note, first capability type)
 
-Status: **waiting for approval. No code exists.** Spec: `zellous-platform.md` P5. Builds on [capabilities and grants](capabilities-and-grants.md) and the [policy engine](policy-engine.md). Shared files and boards follow on the same framework with their own notes.
+Status: **approved on 2026-12-04, all three decisions as recommended. The wireweave rules exist (witness `scripts/ship/bot-vectors.mjs`); the Bots dialog and the program do not yet.** Spec: `zellous-platform.md` P5. Builds on [capabilities and grants](capabilities-and-grants.md) and the [policy engine](policy-engine.md). Shared files and boards follow on the same framework with their own notes.
 
 ## Shape
 
@@ -8,7 +8,13 @@ Zellous has no server, so nothing of ours can receive an HTTP call. A bot is **a
 
 ## Grant
 
-Pairing as for terminals: the browser shows a code, the program answers with its key and what it asks for, the six words are compared, and the admin signs. The result is a grant, kind 30078 d `zellous-bot:<server>:<bot key>`, tags `s`, `r`: `{v, cap: "bot", name, channels: [ids], scopes: ["post"], perMinute, exp, nonce, revoked}`.
+Pairing as for terminals: the browser shows a code, the program answers with its key and the name it asks for, the six words are compared, and the admin signs. The result is a grant, kind 30078 d `zellous-bot:<server>:<bot key>`, tags `s`, `r`, `t` = `zellous-bot`: `{v, cap: "bot", name, channels: [ids], scopes: ["post"], perMinute, since, exp, past, bridge, nonce, revoked}`. `past` keeps the windows of the issuer's earlier grants, so a renewal after a lapse keeps what was posted then and not the gap. The program answers a grant with its own record at the same d, `{v: 1, cap: "bot"}`, signed by the bot key: from then on nothing anybody else does makes that key an ordinary member.
+
+- A revocation or a kick ends every older grant, and holds against later grants by anyone ranking below whoever revoked.
+- A bot's reach is its grant: it needs no admission under join screening or proof of work, channel overrides neither widen nor close it (bans, time outs and mutes apply), and the engine gives it `view` and `send` only, whatever role it is given. It is never given a private channel key.
+- The per minute limit is counted in each channel.
+- A bot name is plain ASCII letters, numbers, spaces, dots, dashes and underscores, nothing reading as staff and no member's name. A lookalike such as a zero for an o passes; the label is what says it is a bot.
+- A record from someone who is not staff marks nobody. A person who holds a role cannot be turned into a bot by anyone else.
 
 - Who may issue: owner, or a holder of `cap-host:bot` (admins by default) for channels they may post in themselves.
 - Scoped: only the named channels; only `post`. No mentions of everyone or roles, no reactions, uploads, edits of others, deletions, invites or moderation. Each later scope is its own reviewed change.
@@ -27,6 +33,22 @@ The label comes from the grants, never from the message: a key that has **ever**
 - The program makes no outbound request because of a call (no link previews, no fetching of URLs in the payload).
 - A wrong token or signature gets 404 and counts against the address; five a minute per source, then silence.
 - A retry with the same delivery id within an hour posts once.
+
+## Contract for the program (`sharesies bot`)
+
+Everything below is in wireweave (`botPairing`, `policy`, `chat`); `scripts/ship/bot-vectors.mjs` is the executable form of the rules.
+
+1. **Key.** One key per bot, made on this machine, stored readable by its owner only. Never the admin's key.
+2. **Pairing.** `--pair <code>`: the code is the terminal pairing code (nonce, admin key, expiry, relays). Publish to those relays the event of `botPairing.botPairAnswer({host, name, nonce, user, expiry, id, now})`, signed by the bot key, and print `botPairing.botFingerprint({host, name}, user, expiry, words)` with the same word list as for terminals. The answer's content is exactly `v, cap, host, name, mac` and its tags exactly `d, p`: the app refuses an answer that carries anything else.
+3. **Waiting for the grant.** Subscribe to `{kinds: [30078], '#r': [bot key], '#t': ['zellous-bot']}`. A grant names the server in its `s` tag. Resolve that server with `policy.filters` and `policy.resolve`, and act only on `state.bots.get(bot key)` and `policy.botAllows(state, key, channel, now in seconds)`; never on the record alone. Do not print or accept a grant whose issuer is not the admin who paired.
+4. **Declaration.** Before the first post publish `policy.botDeclaration({server, bot, now})`, signed by the bot key.
+5. **Posting.** `chat.sendTo(server, channel, text)` (kind 42). Before each post: `botAllows`, and at most `perMinute` in any 60 seconds per channel; refuse the caller above it. Policy relays unreadable: refuse the caller.
+6. **Audit.** Kind 4400, tag `s`, content `{zellous: "audit", v: 1, to: {reader: NIP-44(body)}}` for the owner and holders of `view-audit` (at most 32), body `{zellous: "audit", v: 1, type, at, count?}` with type `bot-started`, `bot-stopped`, `bot-refused` or `bot-limited`; at most 6 a minute. Readers drop every other field.
+7. **Webhook token.** 32 random bytes, shown once on the terminal, stored beside the key. It is never in a relay event, a log line, the browser, a report or an error message; logs name the webhook by a label. **Rotation is local**: `sharesies bot rotate <label>` writes a new token, shows it once, and the old address answers 404 at once. No pairing, no grant change, no relay event.
+8. **Requests.** As in "The webhook" above: constant time comparison, optional HMAC-SHA256 signature, 16 KB in, 4000 characters out as text, 404 for a wrong token or signature and five a minute per source then silence, a delivery id posts once per hour, no outbound request because of a call, nothing evaluated.
+9. **Revocation.** On a grant that no longer allows (revoked, expired, kicked, issuer no longer allowed) stop posting within one policy update and answer callers 404.
+
+Checks the program owes, each red without its safeguard: `bot-token` (guessing, comparison, source limit), `bot-token-never` (every relay event, log line and file written other than the key file, searched for the token after a run with a rotation), `bot-rotate` (old token dead at once, the grant record unchanged, no new pairing), `bot-revoked`, `bot-rate`, `bot-ssrf`, `bot-markup`, `bot-replay`.
 
 ## Audit
 
@@ -48,13 +70,13 @@ Grant, change, revocation and expiry are policy events and appear in the audit v
 
 Left over: a modified app shows whatever it likes; the bot key's posts are public events; whoever controls the admin's machine controls the bot until revoked; the webhook's reachability and TLS are the admin's. The bridge carries bot posts to Discord only if the channel is bridged **and** the grant says `bridge: true` (off by default), still labelled.
 
-## Build order, after approval
+## Build order
 
-1. wireweave: the grant, the reading rules and vectors.
+1. Done: wireweave grants, pairing, reading rules and vectors (`bot-vectors.mjs`, with `--red`).
 2. Zellous: the Bots dialog (pair, grant, revoke), the label, the audit entries; witnesses from the first screen.
 3. The program, with the sharesies peer (its repository, its review).
 
-## Decisions asked for
+## Decisions (approved as recommended, 2026-12-04)
 
 1. The program lives in sharesies as `sharesies bot` (recommended: same pairing, same host machine) rather than a new package.
 2. Hidden, not merely unlabelled, outside a grant (recommended).

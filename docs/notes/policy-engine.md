@@ -35,7 +35,7 @@ All events are kind 30078 with a `zellous-<ns>:` d tag and an `s` tag naming the
 | Server rules | `zellous-rules:<server>` (owner only) | default role bits, verification level, policy relay list (3 to 8) |
 | Moderation | existing ban, unban, timeout, mute, vmod, srvkick, modnick tags | unchanged |
 
-Permission bits: view, send, react, upload, thread, mention-everyone, invite, voice-join, voice-speak, voice-video, screen-share, page-share, manage-channel-keys, cap-host:<capability>, cap-view:<capability>, manage-messages, manage-channels, manage-roles, manage-server, timeout, mute, kick, ban, view-audit, revoke-shares.
+Permission bits: view, send, react, upload, thread, mention-everyone, invite, voice-join, voice-speak, voice-video, screen-share, page-share, manage-channel-keys, cap-host:bot, cap-host:<capability>, cap-view:<capability>, manage-messages, manage-channels, manage-roles, manage-server, timeout, mute, kick, ban, view-audit, revoke-shares.
 
 Built-in roles: owner (position 1000, every bit, cannot be edited, assigned or removed), bridge (see below), everyone (position 0). Without new role events the legacy arrays read as admin (800), moderator (600) and editor (400). While both exist the owner's client writes both so old clients and the bridge keep working.
 
