@@ -36,6 +36,12 @@ refuse_unexpected_untracked "$ZELLOUS" "$SHIP_ADD_ZELLOUS"
 refuse_unexpected_untracked "$DESIGN" "$SHIP_ADD_DESIGN"
 (cd "$ZELLOUS" && node "$HERE/pin-check.mjs") || { echo "SHIP BLOCKED: wireweave or design pin differs between files"; exit 1; }
 bash "$HERE/lint.sh" || { echo "SHIP BLOCKED: undefined names"; exit 1; }
+# What the witnesses are about to read is committed and on origin before they start: no window runs over a tree
+# that only this disk holds.
+stage_named "$DESIGN" "$SHIP_ADD_DESIGN"
+stage_named "$ZELLOUS" "$SHIP_ADD_ZELLOUS"
+DESIGN_DIR="$DESIGN" bash "$HERE/commit-tree.sh" "$MSG" || { echo "SHIP BLOCKED: the working tree could not be committed and pushed"; exit 1; }
+stamp commit-and-push
 if [ "${SHIP_LOCAL_WITNESS:-1}" = 1 ]; then
   GATE=${GATE_TICKET:-$ZELLOUS/../hyperagent/scripts/gate-ticket.cjs}
   KEY=$(DESIGN_DIR="$DESIGN" bash "$HERE/witness.sh" --key)
@@ -49,13 +55,6 @@ if [ "${SHIP_LOCAL_WITNESS:-1}" = 1 ]; then
 fi
 (cd "$ZELLOUS" && node "$HERE/vendor-manifest.mjs") || { echo "SHIP BLOCKED: docs/vendor differs from scripts/ship/vendor.sha256"; exit 1; }
 stamp static-gates
-if [ "${SHIP_PUSH:-1}" = 0 ]; then
-  if [ -n "$(git -C "$DESIGN" status --short)" ]; then stage_named "$DESIGN" "$SHIP_ADD_DESIGN"; git -C "$DESIGN" $G_ARGS commit -q -m "$MSG"; fi
-  stage_named "$ZELLOUS" "$SHIP_ADD_ZELLOUS"
-  if ! git -C "$ZELLOUS" diff --cached --quiet; then git -C "$ZELLOUS" $G_ARGS commit -q -m "$MSG"; fi
-  echo "COMMITTED (not pushed; the next ship without SHIP_PUSH=0 pushes every commit in one go)"
-  exit 0
-fi
 cd "$DESIGN"
 if [ -n "$(git status --short)" ]; then stage_named "$DESIGN" "$SHIP_ADD_DESIGN"; $G commit -q -m "$MSG"; fi
 git push origin HEAD:main
@@ -77,7 +76,7 @@ stage_named "$ZELLOUS" "$SHIP_ADD_ZELLOUS"
 if ! git diff --cached --quiet; then $G commit -q -m "$MSG"; fi
 git push origin main
 PUSHED=$(git rev-parse HEAD)
-[ "$($TO git ls-remote origin main | cut -f1)" = "$PUSHED" ] || { echo "SHIP BLOCKED: origin main is not $PUSHED after the push"; exit 1; }
+[ "$($TO git ls-remote origin refs/heads/main | cut -f1)" = "$PUSHED" ] || { echo "SHIP BLOCKED: origin main is not $PUSHED after the push"; exit 1; }
 echo "PUSHED $PUSHED"
 stamp push
 WANT_WW=$(grep -o 'wireweave@[0-9a-f]\{40\}' docs/nostr-chat/index.html | sed -n 1p | cut -d@ -f2)
