@@ -1,0 +1,61 @@
+# Bots and incoming webhooks (P5 design note, first capability type)
+
+Status: **waiting for approval. No code exists.** Spec: `zellous-platform.md` P5. Builds on [capabilities and grants](capabilities-and-grants.md) and the [policy engine](policy-engine.md). Shared files and boards follow on the same framework with their own notes.
+
+## Shape
+
+Zellous has no server, so nothing of ours can receive an HTTP call. A bot is **a program the admin runs** (`sharesies bot`, or any program using wireweave) with **its own key, made on that machine**. An incoming webhook is that program listening on an address the admin chooses and turning an accepted call into a post signed by the bot key. Making the address reachable from outside (a tunnel, a public machine) is the admin's choice and risk; the program listens on loopback unless told otherwise.
+
+## Grant
+
+Pairing as for terminals: the browser shows a code, the program answers with its key and what it asks for, the six words are compared, and the admin signs. The result is a grant, kind 30078 d `zellous-bot:<server>:<bot key>`, tags `s`, `r`: `{v, cap: "bot", name, channels: [ids], scopes: ["post"], perMinute, exp, nonce, revoked}`.
+
+- Who may issue: owner, or a holder of `cap-host:bot` (admins by default) for channels they may post in themselves.
+- Scoped: only the named channels; only `post`. No mentions of everyone or roles, no reactions, uploads, edits of others, deletions, invites or moderation. Each later scope is its own reviewed change.
+- Expiring: default 30 days, at most 180. No automatic renewal.
+- Revocable: server menu, "Bots": revoke, or any admin's kick. Banning the bot key works as for anyone.
+- Rate limited: `perMinute` (default 10, at most 60) as a **reading rule** like slowmode, counted by `created_at`, so every honest app hides the excess whatever the program does; the program refuses callers above it as well.
+
+## Every post is labelled a bot
+
+The label comes from the grants, never from the message: a key that has **ever** held a bot grant in this server is shown as "BOT <name the grant gave>", with who issued it on the card. Outside a live grant (before, after expiry, after revocation, other channels) its posts are hidden, so a bot cannot come back as an ordinary member by letting the grant lapse. A bot key cannot be given a role or be the owner. The name cannot be set to a member's name or to anything that reads as staff ("admin", "moderator", the owner's name), and the label is drawn outside the name text.
+
+## The webhook
+
+- Each webhook has a random 32 byte token in its address and, optionally, an HMAC-SHA256 signature header over the body (the GitHub form). The token is shown once on the admin's machine and stored there only; **it is never in a relay event, a log or the browser.**
+- Accepts `POST` with JSON `{text}` (and a GitHub push or issue payload, rendered by a fixed template), at most 16 KB in, 4000 characters out. Text is posted as text: no HTML, no images fetched by the program, no template that evaluates anything.
+- The program makes no outbound request because of a call (no link previews, no fetching of URLs in the payload).
+- A wrong token or signature gets 404 and counts against the address; five a minute per source, then silence.
+- A retry with the same delivery id within an hour posts once.
+
+## Audit
+
+Grant, change, revocation and expiry are policy events and appear in the audit viewer with who did it. The program writes kind 4400 entries (start, stop, calls refused, rate limit hit, at most 6 a minute), readable by the owner and holders of `view-audit`, never the payload or the token.
+
+## Threat model
+
+| Who | Abuse | What stops it | Red check |
+| --- | --- | --- | --- |
+| Anyone with the address but no token, or a guessed token | post as the bot | 32 byte token, constant time compare, source limit | `bot-token` |
+| Anyone who got the token | flood the channel | per minute reading rule and the program's limit; revoke | `bot-flood` |
+| The same | phish with a bot that looks like staff | label from the grant, reserved names, no everyone mentions | `bot-label`, `bot-name` |
+| Modified bot program, or stolen bot key | post elsewhere, after expiry, after revocation, faster | reading rules in every honest app | `bot-scope`, `bot-expired`, `bot-revoked`, `bot-rate` |
+| Moderator or member | issue a bot, or one for a channel they cannot post in | `cap-host:bot` and their own send right, checked by readers | `bot-issue` |
+| Demoted or banned issuer | their bots live on | a grant stands only while its issuer still may issue it | `bot-issuer` |
+| Payload sender | make the program fetch internal addresses, run code, or inject markup | no outbound requests, no evaluation, text only | `bot-ssrf`, `bot-markup` |
+| Replayed delivery | double posts | delivery id memory and signature | `bot-replay` |
+| Relay withholding the revocation | a revoked bot keeps appearing | merged reads across the policy relays; health rule: when unhealthy, bot posts newer than the last good read are held back | `bot-health` |
+
+Left over: a modified app shows whatever it likes; the bot key's posts are public events; whoever controls the admin's machine controls the bot until revoked; the webhook's reachability and TLS are the admin's. The bridge carries bot posts to Discord only if the channel is bridged **and** the grant says `bridge: true` (off by default), still labelled.
+
+## Build order, after approval
+
+1. wireweave: the grant, the reading rules and vectors.
+2. Zellous: the Bots dialog (pair, grant, revoke), the label, the audit entries; witnesses from the first screen.
+3. The program, with the sharesies peer (its repository, its review).
+
+## Decisions asked for
+
+1. The program lives in sharesies as `sharesies bot` (recommended: same pairing, same host machine) rather than a new package.
+2. Hidden, not merely unlabelled, outside a grant (recommended).
+3. Bridging off by default (recommended).
