@@ -81,10 +81,10 @@ try {
   const hear = (d) => { program.text += String(d).replace(/\x1b\[[0-9;?]*[A-Za-z]/g, ''); };
   child.stdout.on('data', hear);
   child.stderr.on('data', hear);
-  const fetched = Date.now();
+  const started = Date.now();
   if (!await eventually(() => /Type yes to continue/.test(program.text), 240000)) throw new Error('the program did not ask: ' + program.text.slice(-600));
   const verified = /sharesies-[0-9.]+\.tgz: OK/.test(program.text);
-  console.log('note  checked, installed and asking after ' + Math.round((Date.now() - fetched) / 1000) + ' s; ' + SHARESIES_TAG);
+  console.log('note  checked, installed and asking after ' + Math.round((Date.now() - started) / 1000) + ' s; ' + SHARESIES_TAG);
   check('store-sum the checking line passes the sum before it runs anything', verified, flat(program.text).slice(0, 200).replace(code, 'zpair1\u2026'));
   child.stdin.write('yes\r');
   await owner.locator('#storeWords').waitFor({ timeout: 60000 });
