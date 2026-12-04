@@ -1,6 +1,6 @@
 # Encrypted private channels (D4 design note)
 
-Status: **waiting for approval. No code exists. Until it does, "restricted" is not secrecy and every screen and note keeps saying so.** Spec: `zellous-next.md` D4. Builds on the [policy engine](policy-engine.md).
+Status: **approved on 2026-12-04, all four decisions as recommended. The wireweave functions exist (`privateChannels`, witness `scripts/ship/private-vectors.mjs`); no private channel exists in the app yet. Until it does, "restricted" is not secrecy and every screen and note keeps saying so.** Spec: `zellous-next.md` D4. Builds on the [policy engine](policy-engine.md).
 
 ## What it promises
 
@@ -24,9 +24,9 @@ Left over, said in the channel's own settings: **no forward secrecy inside an ep
 ## Keys and records
 
 - A private channel has a random 16 byte id, unrelated to its name, and an ordinary entry in the owner's channel list carrying only `{id, type: "private", position, categoryId?}`.
-- **Epoch.** A random 32 byte key. The **epoch record** is kind 30078, d `zellous-epoch:<server>:<channel>:<n>`, tags `s`, signed by the owner or a holder of the new bit `manage-channel-keys` (owner and admins by default): `{n, commit: sha256(key), made, recipients: <count>, reason}`. The commitment lets every holder check they were given the same key as the others.
-- **Key wrap.** One per recipient per epoch: kind 30078, d `zellous-key:<h>` where `h` is a hash of the NIP-44 conversation key of distributor and recipient with the channel and `n`. No `p` tag. Content, NIP-44 encrypted to the recipient: `{server, channel, n, key, name, topic, earlier: [keys]}`. The recipient works out `h` for each permitted distributor and asks for those tags. A wrap whose key does not match the commitment, or whose distributor may not manage keys, is ignored and reported.
-- **Messages.** A new regular kind (number fixed at build after checking the NIP registry), signed by the author's own key so that authorship, deletion, slowmode, verification levels and bans work as everywhere else. Tags: `x` = HMAC(key, "tag"), nothing else. Content: NIP-44 v2 under the epoch key of `{channel, n, text, reply?, edit?, files?}`. A reader rejects a payload whose channel or epoch disagrees with the key that opened it, so ciphertext cannot be replayed into another channel.
+- **Epoch.** A random 32 byte key. The **epoch record** is kind 30078, d `zellous-epoch:<server>:<channel>:<n>`, tags `s`, signed by the owner or a holder of the new bit `manage-channel-keys` (owner and admins by default): `{n, commit, made, recipients: <count>, reason, roster}`, with a `t` tag hashed from server and channel. The commitment (a hash of the key) lets every holder check they were given the same key as the others. `roster` is the list of recipients encrypted under the epoch key itself: holders can see who else was given it, which is how a member's client knows it must not send once one of them is no longer allowed; relay readers see only the count. Several distributors may add records for one epoch (a newcomer is wrapped); the earliest record fixes the commitment and the rosters add up.
+- **Key wrap.** One per recipient per epoch: kind 30078, d `zellous-key:<h>`, with a `t` tag hashed from server, channel and `n` only. No `p` tag. Content, NIP-44 encrypted to the recipient: `{server, channel, n, key, name, topic, earlier: [{n, key}]}`. Where distributor and recipient both hold their secret key in the app, `h` is a hash of their NIP-44 conversation key with the channel and `n`: the recipient asks for exactly that record and decrypts once. **A browser extension or remote signer does not give out the conversation key** (a correction to the first draft of this note): then `h` is random, and the recipient asks for all wraps of the epoch from the distributors and tries them, at most 500 decryption calls per epoch in a full channel. With a remote signer that is slow; the app says so when it happens. A wrap whose key does not match the commitment, or whose distributor may not manage keys, is ignored and reported.
+- **Messages.** Regular kind **4401**. Checked on 2026-12-04 against the kind table of `nostr-protocol/nips` (README) and the schema of `nostr-protocol/registry-of-kinds`: neither lists 4401 (nor 4400, which this project's audit records already use). The message is signed by the author's own key so that authorship, deletion, slowmode, verification levels and bans work as everywhere else. Tags: `x` = HMAC(key, "tag"), nothing else. Content: NIP-44 v2 under the epoch key of `{channel, n, text, reply?, edit?, files?}`. A reader rejects a payload whose channel or epoch disagrees with the key that opened it, so ciphertext cannot be replayed into another channel.
 - **Files** are encrypted in the browser with a random per file key carried inside the message, as direct message files are, before upload.
 - Signers: the identity must be able to do NIP-44 (a local key, or a NIP-07 or NIP-46 signer that offers it). One that cannot is told it cannot join private channels.
 
@@ -37,6 +37,14 @@ Left over, said in the channel's own settings: **no forward secrecy inside an ep
 - **Removal** (role taken, override, ban, kick): the epoch is stale from the moment a client sees the policy event. A distributor's client rotates at once: new key, epoch record, wraps for those still allowed. A member's client **refuses to send** while the current epoch includes anyone it can see is no longer allowed, and says "waiting for new keys"; it also refuses when policy reads are not healthy (the quorum rule capabilities use). It never falls back to the old key or to plaintext.
 - Nothing rotates while no distributor is online: sending stops for everyone, which is the honest failure.
 - Rotation also happens after 30 days of use, which bounds what a leaked key opens.
+
+## A member who loses a device or a key
+
+- **Device lost, key kept** (second device, backup file): sign in with the key. The wraps are on the relays, so every epoch that was given to that key opens again; nobody else has to do anything.
+- **Key lost:** nothing can be recovered by the person, the server owner or anyone else for the old key. Come back with a new key, be given the role again, and a distributor's client wraps the current key to it (earlier posts only if the channel gives newcomers the history). Remove the old key from the roles, which rotates.
+- **Device or key stolen:** tell an admin to remove that key at once. What it could already read stays read; the rotation protects what follows.
+
+These three sentences are what the channel's settings say. Checks: `priv-restore` and `priv-lost`.
 
 ## What a removed member can still read
 
@@ -71,15 +79,16 @@ Restricted keeps its meaning and its warning: **listed only to some, readable by
 | K8 | Removed member posts with an old key | reading rule | `priv-ghost` |
 | K9 | Wrap tags reveal membership | derived tags, no `p` | `priv-tags` |
 | K10 | Policy relays unreadable | no send, no rotation | `priv-health` |
+| K12 | A key, wrap content or plaintext reaching a log, a report, a screenshot or a relay event other than as ciphertext | nothing in the key code prints; witnessed over a whole run of the app | `priv-log` (with the app half) |
 | K11 | Another identity on the same device reads cached plaintext | cache per identity, wiped on switch | `priv-cache` |
 
-## Build order, after approval
+## Build order
 
-1. wireweave: epochs, wraps, the reading rule as pure functions with vectors (K4 to K6, K8, K9).
+1. Done: wireweave epochs, wraps, the reading and sending rules as pure functions with vectors (K2 to K10, with `--red`).
 2. Zellous: make a private channel, join, read, post, remove, rotate; the warnings above; witnesses from the first screen (K1 to K3, K7, K10, K11).
 3. Files, search over the local cache, converting a restricted channel.
 
-## Decisions asked for
+## Decisions (approved as recommended, 2026-12-04)
 
 1. History for newcomers off by default (recommended).
 2. Authors signed with their own key, so moderation works and metadata shows who posted (recommended over hiding authors, which would lose per author moderation).
