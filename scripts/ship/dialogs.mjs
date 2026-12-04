@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
-import { launchOptions, root, startDevServer } from './rig.mjs';
+import { answerRelays, launchOptions, root, startDevServer } from './rig.mjs';
 import { waitFor } from './wait-for.mjs';
 
 // Every dialog of the server menu and the channel menus, opened and closed by clicks, then the creating ones
@@ -49,20 +49,8 @@ try {
   browser = await chromium.launch(launchOptions);
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const errors = [];
-  // The page never opens a relay socket of its own: each one it asks for is answered by this script, which
-  // speaks for it to the relay on this host. The live page's own policy forbids it to dial that relay itself.
-  const asked = new Set();
-  await context.routeWebSocket(/^wss?:/, (socket) => {
-    if (!deployed && socket.url().startsWith('ws://127.0.0.1:') && !socket.url().includes(':' + relayPort)) return socket.connectToServer();
-    asked.add(socket.url());
-    const relaySide = new WebSocket('ws://127.0.0.1:' + relayPort);
-    const waiting = [];
-    relaySide.on('open', () => { for (const m of waiting.splice(0)) relaySide.send(m); });
-    relaySide.on('message', (data) => socket.send(String(data)));
-    relaySide.on('error', () => socket.close());
-    socket.onMessage((m) => { if (relaySide.readyState === 1) relaySide.send(m); else waiting.push(m); });
-    socket.onClose(() => relaySide.close());
-  });
+  // The live page's own policy forbids it to dial the relay on this host, so this script speaks for it.
+  const { asked } = await answerRelays(context, relayPort, WebSocket, { dev: !deployed });
   const page = await context.newPage();
   const dialled = [];
   page.on('websocket', (s) => dialled.push(s.url()));

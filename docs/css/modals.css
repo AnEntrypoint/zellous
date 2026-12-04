@@ -108,6 +108,7 @@ html.ds-247420 body :is(.modal-error, .modal-hint, .modal-field, .modal-btn, .mo
 html.ds-247420 #authModal :is(#nostrConnectView, #nostrLoggedInView):not([hidden]) { display: flex; }
 
 .files-box { max-width: 560px; }
+.files-box [hidden] { display: none; }
 .files-list { display: flex; flex-direction: column; gap: var(--space-4); max-height: 45vh; overflow-y: auto; }
 .files-row { display: flex; flex-direction: column; gap: 4px; border-bottom: 1px solid var(--rule); padding-bottom: var(--space-4); }
 .files-name { overflow-wrap: anywhere; color: var(--g3-strong); unicode-bidi: isolate; direction: ltr; text-align: left; }

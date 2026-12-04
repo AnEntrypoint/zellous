@@ -38,3 +38,27 @@ export const mapWebSocketHosts = ({ hosts, rest }) => {
   window.WebSocket.prototype = W.prototype;
   Object.assign(window.WebSocket, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 });
 };
+
+// Answers every relay socket a browser context asks for from a relay on this host, so that nothing is published
+// elsewhere; the page itself never dials one. cut(n) leaves only the first n addresses answering.
+export const answerRelays = async (context, relayPort, WebSocket, { dev = true } = {}) => {
+  const asked = new Set();
+  const open = new Set();
+  let kept = Infinity;
+  const answering = (url) => [...asked].indexOf(url) < kept;
+  await context.routeWebSocket(/^wss?:/, (socket) => {
+    if (dev && socket.url().startsWith('ws://127.0.0.1:') && !socket.url().includes(':' + relayPort)) return socket.connectToServer();
+    asked.add(socket.url());
+    if (!answering(socket.url())) return socket.close();
+    const relaySide = new WebSocket('ws://127.0.0.1:' + relayPort);
+    const waiting = [];
+    const link = { url: socket.url(), drop: () => { relaySide.close(); socket.close(); } };
+    open.add(link);
+    relaySide.on('open', () => { for (const m of waiting.splice(0)) relaySide.send(m); });
+    relaySide.on('message', (data) => socket.send(String(data)));
+    relaySide.on('error', () => socket.close());
+    socket.onMessage((m) => { if (relaySide.readyState === 1) relaySide.send(m); else waiting.push(m); });
+    socket.onClose(() => { open.delete(link); relaySide.close(); });
+  });
+  return { asked, cut: (n) => { kept = n; for (const link of [...open]) if (!answering(link.url)) { open.delete(link); link.drop(); } }, mend: () => { kept = Infinity; } };
+};

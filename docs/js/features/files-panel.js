@@ -97,12 +97,11 @@ export function showFiles(serverId, channel) {
   const actionsFor = (file, row, old = false) => {
     const bar = el('div', { className: 'files-actions' });
     bar.append(button('Save', async () => {
-      const wire_ = wire();
-      if (wire_.isRisky(file.name, file.type) && !await window.ui.confirm({ danger: true, title: 'Save ' + file.name + '?', message: file.name + ' ' + RISK, confirmLabel: 'Save anyway' })) return say('Not saved.');
+      if (files.isRisky(file.name, file.type) && !await window.ui.confirm({ danger: true, title: 'Save ' + file.name + '?', message: file.name + ' ' + RISK, confirmLabel: 'Save anyway' })) return say('Not saved.');
       const bytes = await fetched(file, row);
       if (bytes) { save(bytes, file.name); say('Saved ' + file.name + '.'); }
     }, file.name));
-    const picture = wire().renderType(file.name, file.type);
+    const picture = files.renderType(file.name, file.type);
     if (picture) bar.append(button('Show', async () => {
       const bytes = await fetched(file, row);
       if (!bytes) return;
@@ -131,7 +130,7 @@ export function showFiles(serverId, channel) {
     row.dataset.name = file.name;
     row.append(el('bdi', { className: 'files-name', textContent: file.name }),
       hint(sizeText(file.size) + ' \u00b7 added by ' + nameOf(file.author) + ' \u00b7 ' + new Date(file.at * 1000).toLocaleDateString()));
-    if (wire().isRisky(file.name, file.type)) row.append(hint('Can do harm when opened'));
+    if (files.isRisky(file.name, file.type)) row.append(hint('Can do harm when opened'));
     row.append(actionsFor(file, row, old));
     if (!old && file.versions.length) {
       const earlier = el('details', {}, el('summary', { textContent: 'Earlier versions (' + file.versions.length + ')' }), ...file.versions.map((v) => rowFor(v, true)));
