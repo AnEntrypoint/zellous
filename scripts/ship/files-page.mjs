@@ -16,7 +16,7 @@ if (process.argv.includes('--red')) {
   const { rmSync } = await import('node:fs');
   const page = [
     ['without the warning before saving a program', ['/features/files-panel.js', 'if (files.isRisky(file.name, file.type) && !', 'if (false && !'], 'file-name'],
-    ['with the panel left open where permissions switch it off', ['/features/files-panel.js', '      list.hidden = off;\n      if (why', '      list.hidden = false;\n      if (why'], 'file-off'],
+    ['with the panel left open where permissions switch it off', ['/features/files-panel.js', 'list.hidden = off;', 'list.hidden = false;'], 'file-off'],
   ];
   const library = [
     ['without the hash of the bytes being checked', ['src/files.js', 'if (await verifyBytes(got.bytes, file.sha256)) return got.bytes;', 'return got.bytes;'], 'file-hash'],
@@ -132,7 +132,7 @@ try {
   const download = async (page, verb, name, confirm = null) => {
     const got = page.waitForEvent('download', { timeout: 5000 }).then(async (d) => ({ name: d.suggestedFilename(), body: readFileSync(await d.path()) }), () => null);
     await act(page, verb, name);
-    if (confirm) await page.getByRole('button', { name: confirm, exact: true }).click({ timeout: 8000 });
+    if (confirm) await page.getByRole('button', { name: confirm, exact: true }).click({ timeout: 4000 }).catch(() => console.log('note  nothing asked before saving ' + name));
     return got;
   };
 
@@ -172,7 +172,7 @@ try {
   const warned = await row(owner, 'invoicegpj.exe').innerText().catch(() => '');
   const refused = here ? await download(owner, 'Save', 'invoicegpj.exe', 'Cancel') : 'nothing';
   const kept = here ? await download(owner, 'Save', 'invoicegpj.exe', 'Save anyway') : null;
-  const asked = here ? await (async () => { await act(owner, 'Save', 'drawing.svg'); const asks = await owner.getByRole('button', { name: 'Save anyway', exact: true }).isVisible(); await owner.getByRole('button', { name: 'Cancel', exact: true }).click(); return asks; })() : false;
+  const asked = here ? await (async () => { await act(owner, 'Save', 'drawing.svg'); const asks = await owner.getByRole('button', { name: 'Save anyway', exact: true }).isVisible(); await owner.getByRole('button', { name: 'Cancel', exact: true }).click({ timeout: 2000 }).catch(() => {}); return asks; })() : false;
   const shows = await row(owner, 'drawing.svg').getByRole('button', { name: /^Show / }).count();
   await act(owner, 'Show', 'dot.png').catch(() => {});
   const drawn = await until(() => owner.evaluate(() => [...document.querySelectorAll('#filesPanel img')].map((i) => i.alt + ' ' + i.naturalWidth).join() === 'dot.png 1'), 8000);

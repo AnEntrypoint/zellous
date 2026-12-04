@@ -999,3 +999,4 @@ Done 2: "An unauthorised play and an unauthorised edit are refused on both sende
 513. Files panel (header button, channel menu, Add to Files on an attachment): live with pins design 3e53adb, wireweave fddb8a5. Dialog check opens and closes it. Page witness for F3/F5/F6/F7/F10 not written yet.
 514. Fix: the Files panel failed once a channel held a file (two rules not exposed; the dialog check only opened it empty). Found by files-page.mjs, committed with it half done: attachment and relay-health checks still failing.
 515. Files panel witnessed by clicks (files-page.mjs, 11 checks: add, size, version and rename, names and warnings, hash and restore, remove, svg attachment and Add to Files, off switch, relay health). F5/F6 wait for private files. Open: a file added from a message is named by its hash, since attachments carry no name.
+516. files-page red 4 OK (warning, off switch, hash, health); daily run carries files vectors and page, green and red.
