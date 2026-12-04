@@ -130,6 +130,27 @@ Limits: this binds conforming clients; everyone can still read. Tickets are read
 
 Role editor and permission matrix; slowmode (`rules` per channel, enforced by receivers: a message arriving sooner than the interval after the sender's last is hidden); automod rules (word, link, rate and raid thresholds; actions delete, timeout, flag, run by any online client holding the automod bit); verification levels and join screening; invite events with expiry, use limit, revocation and roles granted; bulk delete; signed audit log (see the capabilities note). Members keep: block, content filters, who may DM or invite them. Their preference is an extra deny that no server role can override.
 
+## Slowmode, as built (2026-12-04)
+
+Wire format, for the bridge. Slowmode is part of the owner's rules event: kind 30078, `d` `zellous-rules:<server>`, tag `s` `<server>`, signed by the owner key (nobody else's counts), newest wins. Content fields, beside `screening`, `everyone`, `relays` and `verification`:
+
+```json
+{ "slowmode": { "<channel id>": 30 }, "slowmodeSince": { "<channel id>": 1796345906 } }
+```
+
+- The key is the channel id as the channel list carries it (such as `general`), not the hex of the message's `e` tag, which is `sha256(server + ":" + channel id)`.
+- Seconds are whole, 1 to 21600 (larger is cut to 21600; 0, negative or unreadable means off); at most 200 channels are read.
+- `slowmodeSince` is when the channel's slowmode began; absent, the event's `created_at`. Changing the number keeps it; turning slowmode off removes both entries.
+- Whoever changes another rule must carry these forward. An `everyone` list is dated by `everyoneSince` when present, so that rewriting the event does not move the date of an `@everyone` denial.
+
+Reading rule (wireweave `src/policy/slowmode.js`; import `slowmodeOf`, `slowmodeFor`, `slowmodeHidden` from the policy module): in one channel, order an author's kind 42 messages by `created_at` (then id). A message is hidden when the author's **previous** message, shown or not, is less than the interval older, and that previous message is not older than `slowmodeSince`. The clock is `created_at` (inside the 120 s future bound), never receipt time. Whoever `decide` allows `manage-messages` in that channel is not paced. Per-author bridge keys are ordinary members and are paced. A thread without its own entry takes its parent's interval and is counted on its own. An edit (`edit` tag) stands at the original's time, so it neither counts as a new message nor gets hidden for being quick.
+
+In the app: the owner sets it in a channel's settings; a sender's own client holds a post that comes too soon, says how many seconds are left and gives the text back; uploads and join announcements count.
+
+Limits: binding on conforming readers only, and nothing is removed from relays. A sender can backdate `created_at` (or forge an `edit` tag), which places a message in the past instead of being hidden. A reader judges only what it has loaded, so the oldest loaded message of an author is shown even if a longer history would hide it. Turning slowmode off shows again what it hid.
+
+The bridge's limits event field `moderation.policy {slowmode, automod, notCarried, pin}` is accepted: the app ignores unknown fields of that event and shows none of this one yet.
+
 ## What enforcement can and cannot do
 
 Nostr relays do not check Zellous permissions. For chat, "denied" means conforming clients and the bridge do not render or act; a hostile client can still publish. `view` is **not confidentiality**: events are public until private channels (D4) encrypt them. Real enforcement exists where a party can refuse: voice hubs and peers refusing media, capability hosts refusing frames, the bridge refusing to carry.
