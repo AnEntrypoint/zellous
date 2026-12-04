@@ -138,7 +138,7 @@ const live = async (browser) => {
 };
 
 const local = async (browser) => {
-  const dev = startDevServer(PORT, { env: { WIREWEAVE_DIR: wireweaveDir } });
+  const dev = devServer = startDevServer(PORT, { env: { WIREWEAVE_DIR: wireweaveDir } });
   const APP = 'http://127.0.0.1:' + PORT + '/nostr-chat/?local=1';
   await waitFor(() => fetch(APP).then((r) => r.ok).catch(() => false), { timeout: 15000, interval: 100, what: 'dev server' });
   const open = async (query = '', tally = blank()) => {
@@ -252,6 +252,7 @@ if (parts.includes('size')) {
   weigh('design-bundle', [root + '../design/dist/247420.js', root + '../design/dist/247420.css']);
 }
 let browser;
+let devServer;
 let failedRun = false;
 try {
   browser = await chromium.launch(launchOptions);
@@ -259,6 +260,7 @@ try {
   if (parts.includes('local')) await local(browser);
 } catch (e) { failedRun = true; console.log('FAIL measure ' + String(e.stack || e).split('\n').slice(0, 4).join(' / ')); }
 await browser?.close().catch(() => {});
+devServer?.kill();
 console.log('INFO destinations http ' + [...destinations.http].sort().join(' '));
 console.log('INFO destinations ws ' + [...destinations.ws].sort().join(' '));
 writeFileSync(process.env.MEASURE_OUT || root + '.ship/measure.json', JSON.stringify({ at: new Date().toISOString(), metrics, destinations: { http: [...destinations.http].sort(), ws: [...destinations.ws].sort() } }, null, 1));

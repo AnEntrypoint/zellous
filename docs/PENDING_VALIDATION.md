@@ -1045,3 +1045,6 @@ sharesies-tag OK (v2.0.13 newest, sum matches the file). Pinned wireweave a7ca6b
 
 ## 549 maturity M0, M1 and two privacy changes
 Note docs/notes/maturity-2026-12-04.md: inventory (53 features, 4 gap rows), before/after table, destinations, ranking. Removed the two Google Fonts preconnects from the app page; link previews off no longer fetches a sent link (privacy.mjs PRIVACY_OK 5 checks, red 2/2). inventory.mjs OK and red OK. window.sh keeps witness pictures in its log directory.
+
+## 550 deploys of the security fix and of the two privacy changes verified
+watch.sh RESULT OK for a8d7402 (21:33) and bb2295c (22:05). login-witness LOGIN_OK and mentions-e2e MENTIONS_OK after the privacy changes. measure.mjs no longer leaves its dev server running when a run fails.
