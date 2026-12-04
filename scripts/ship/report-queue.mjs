@@ -7,7 +7,7 @@ if (process.argv.includes('--red')) {
     ['queue-scope', 'with the channel ignored, a moderator of another channel reads these reports', [['/features/report-queue.js', 'const mayResolve = (pubkey, target) => wide(serverId, pubkey) ||', 'const mayResolve = (pubkey, target) => mayReadQueue(serverId) || wide(serverId, pubkey) ||']]],
     ['queue-badge', 'with the count never published, the moderator sees no number', [['/modules/report-queue/index.js', 'reportsWaiting: waiting.value', 'reportsWaiting: 0']]],
     ['queue-delete', 'with deletion left to admins on the reading side, the post stays for others', [['/src/wireweave.js', "return !!channel && policy.decide(sid, pk, 'manage-messages'", "return false && policy.decide(sid, pk, 'manage-messages'"]]],
-    ['queue-timeout', 'with time out left to the old staff roles, the author keeps talking', [['/src/bans.js', "if (!this.policy?.decide(serverId, this.auth.pubkey, 'timeout', { target: pubkey }).allow) {", 'if (true) {']]],
+    ['queue-timeout', 'with time out left to the old staff roles, the author keeps talking', [['/src/bans.js', "this._assertMay(serverId, 'timeout', pubkey);", "if (true) throw new Error('Insufficient permissions');"]]],
     ['bridge-flag', 'with every report counted as a flag, a stranger looks like the bridge', [['/features/report-queue.js', 'const isFlagger = (pubkey) => window.serverRoles', 'const isFlagger = (pubkey) => true || window.serverRoles']]],
   ];
   let all = true;

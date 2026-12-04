@@ -5,7 +5,7 @@ if (process.argv.includes('--red')) {
     ['role-people', 'with a person\u2019s roles never published, the new moderator can delete nothing', [['/src/roles.js', 'await this._put(serverId, signed, (state) => same(state.members.get(pubkey) || []));', '']]],
     ['role-scope', 'with the channel ignored, the moderator of one channel can delete in another', [['/src/policy/decide.js', 'return parent ? [parent, channel] : [channel];', "return ['general'];"]]],
     ['role-menu', 'with member actions offered by bit ignored, a time-out role is offered ban', [['/features/user-menu.js', 'const may = (bit) => verdicts[bit].allow;', 'const may = () => true;']]],
-    ['role-everyone', 'with the everyone setting never published, a member keeps posting', [['/src/invites.js', 'return this._setRules(serverId, (rules, now) => ({ ...rules, everyone: cleanBits(bits), everyoneSince: now }));', 'return Promise.resolve(bits);']]],
+    ['role-everyone', 'with the everyone setting never published, a member keeps posting', [['/src/invites.js', 'return this._setRules(serverId, (rules, now) => ({ ...rules, everyone: cleanBits(bits)', 'return Promise.resolve(bits); this._setRules(serverId, (rules, now) => ({ ...rules, everyone: cleanBits(bits)']]],
   ];
   let all = true;
   for (const [expect, name, page] of cases) all = redRun(process.argv[1], { name, env: { TERM_PAGE_MUTATIONS: JSON.stringify(page) }, expect }) && all;

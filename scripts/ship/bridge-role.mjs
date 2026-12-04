@@ -9,7 +9,7 @@ if (process.argv.includes('--red')) {
   const { mutated, redRun } = await import('./term-rig.mjs');
   const { rmSync } = await import('node:fs');
   const cases = [
-    ['bridge-delete-scope', 'deletion not held to the bridge channels', ['src/wireweave.js', "return !!channel && policy.decide(sid, pk, 'bridge-delete', { channel }).allow;", "return policy.decide(sid, pk, 'bridge-delete', { channel }).allow;"]],
+    ['bridge-delete-scope', 'deletion not held to the bridge channels', ['src/wireweave.js', "if (bridged && policy.decide(sid, pk, 'bridge-delete', { channel: bridged }).allow) return true;", "if (policy.decide(sid, pk, 'bridge-delete', { channel: bridged || channels.channelOf(sid, msg.channelRefs) }).allow) return true;"]],
     ['discover-refresh', 'anyone may refresh a listing', ['src/modules/servers-discovery.js', 'others.find((l) => isHolder(serverId, l.by) && l.at > marked.at)', 'others.find((l) => l.at > marked.at)']],
   ];
   let all = true;
