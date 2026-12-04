@@ -65,15 +65,15 @@ export const reportItems = (id, name, about) => [
   ...REASONS.map(([reason, label]) => ({ label, onSelect: confirmThen('Could not send the report', { title: 'Report ' + name + ' for ' + label.toLowerCase() + '?', message: 'It is published to your relays under your key, where anyone can read it. It hides and removes nothing; use Block for that.', confirmLabel: 'Report' }, async () => { await window.nostrMutes.report(id, reason, about); toast('Report sent'); }) })),
 ];
 
-const voiceModItems = (serverId, id, name, inVoice) => {
+const voiceModItems = (serverId, id, name, inVoice, may) => {
   const bans = window.nostrBans;
   const flag = (key) => ({ checked: () => !!bans.voiceMod(serverId, id)?.[key], keepOpen: true, onSelect: run('Could not change it', () => bans.setVoiceMod(serverId, id, { [key]: !bans.voiceMod(serverId, id)?.[key] })) });
   const rooms = (window.state.channels || []).filter((c) => trait(c.type, 'voice') && c.name !== window.state.voiceChannelName);
   return [
-    { label: 'Server mute', ...flag('mute') },
-    { label: 'Server deafen', ...flag('deaf') },
-    inVoice && rooms.length && { label: 'Move to channel', items: rooms.map((c) => ({ label: c.name, onSelect: run('Could not move them', async () => { await bans.setVoiceMod(serverId, id, { moveTo: c.name }); toast('Moving ' + name + ' to ' + c.name); }) })) },
-    inVoice && { label: 'Disconnect from voice', danger: true, onSelect: confirmThen('Could not disconnect them', { title: 'Disconnect ' + name + ' from voice?', message: 'They can join again.', confirmLabel: 'Disconnect' }, () => bans.kickFromVoice(serverId, id)) },
+    may('voice-moderate') && { label: 'Server mute', ...flag('mute') },
+    may('voice-moderate') && { label: 'Server deafen', ...flag('deaf') },
+    may('voice-moderate') && inVoice && rooms.length && { label: 'Move to channel', items: rooms.map((c) => ({ label: c.name, onSelect: run('Could not move them', async () => { await bans.setVoiceMod(serverId, id, { moveTo: c.name }); toast('Moving ' + name + ' to ' + c.name); }) })) },
+    may('kick') && inVoice && { label: 'Disconnect from voice', danger: true, onSelect: confirmThen('Could not disconnect them', { title: 'Disconnect ' + name + ' from voice?', message: 'They can join again.', confirmLabel: 'Disconnect' }, () => bans.kickFromVoice(serverId, id)) },
   ];
 };
 
@@ -82,12 +82,16 @@ const moderationItems = (id, name, inVoice) => {
   const serverId = state.currentServerId;
   const roles = window.serverRoles;
   const bans = window.nostrBans;
-  if (!serverId || state.homeMode || !roles || !bans || !roles.isMod(serverId)) return [];
+  if (!serverId || state.homeMode || !roles || !bans) return [];
+  const ww = window.__zellous.wireweave;
+  const verdicts = Object.fromEntries(['timeout', 'voice-moderate', 'nicknames', 'kick', 'ban'].map((bit) => [bit, ww.roles.policy.decide(serverId, ww.auth.pubkey, bit, { target: id })]));
+  const may = (bit) => verdicts[bit].allow;
   const owner = roles.isOwner(serverId);
   const admin = roles.isAdmin(serverId);
-  const mine = owner ? RANK.owner : admin ? RANK.admin : RANK.moderator;
   const theirs = roles.getRole(serverId, id);
-  if ((RANK[theirs] || 0) >= mine) return [{ separator: true }, { note: name + ' ranks as high as you or higher here (' + theirs + '), so you cannot moderate them.' }];
+  const outranked = Object.values(verdicts).some((v) => v.reason === 'outranked') || (admin && !owner && (RANK[theirs] || 0) >= RANK.admin);
+  if (outranked) return [{ separator: true }, { note: name + ' ranks as high as you or higher here (' + theirs + '), so you cannot moderate them.' }];
+  if (!admin && !Object.values(verdicts).some((v) => v.allow)) return [];
   const bridged = window.__zellous.helpers.bridgeModerationNote?.() || '';
   const banned = bans.isBanned(serverId, id);
   const timedOut = bans.isTimedOut(serverId, id);
@@ -98,17 +102,17 @@ const moderationItems = (id, name, inVoice) => {
       ...ROLES.filter(([role]) => role !== 'admin' || owner).map(([role, label]) => ({ label, checked: theirs === role, onSelect: run('Could not change the role', async () => { if (await changeRole(serverId, id, role, name)) toast(name + ' is now ' + label.toLowerCase()); }) })),
       { note: 'Moderators can time out, mute, move, disconnect and rename members. Only admins ban or kick.' },
     ] },
-    { label: 'Change nickname', onSelect: () => showNicknameDialog(serverId, id, name) },
-    ...voiceModItems(serverId, id, name, inVoice).filter(Boolean),
-    { note: VOICE_NOTE },
+    may('nicknames') && { label: 'Change nickname', onSelect: () => showNicknameDialog(serverId, id, name) },
+    ...voiceModItems(serverId, id, name, inVoice, may).filter(Boolean),
+    (may('voice-moderate') || may('kick')) && { note: VOICE_NOTE },
     bridged && { note: bridged },
-    { label: 'Timeout', items: [
+    may('timeout') && { label: 'Timeout', items: [
       ...TIMEOUTS.map(([label, minutes]) => ({ label, danger: true, onSelect: confirmThen('Could not time them out', { title: 'Timeout ' + name + ' for ' + label + '?', message: 'Apps hide their messages and refuse them in voice until it ends. ' + ENFORCED, confirmLabel: 'Timeout' }, async () => { await bans.timeout(serverId, id, minutes); toast(name + ' is timed out for ' + label); }) })),
       timedOut && { label: 'Remove timeout', onSelect: run('Could not remove the timeout', async () => { await bans.clearTimeout(serverId, id); toast('Timeout removed'); }) },
       { note: ENFORCED },
     ].filter(Boolean) },
-    admin && { label: 'Kick from server', danger: true, onSelect: confirmThen('Could not kick them', { title: 'Kick ' + name + ' from this server?', message: 'Their app removes the server and member lists drop them. They can rejoin with an invite link; a changed app can ignore it. ' + ENFORCED, confirmLabel: 'Kick' }, async () => { await bans.kickFromServer(serverId, id); toast(name + ' is kicked'); }) },
-    admin && (banned
+    may('ban') && { label: 'Kick from server', danger: true, onSelect: confirmThen('Could not kick them', { title: 'Kick ' + name + ' from this server?', message: 'Their app removes the server and member lists drop them. They can rejoin with an invite link; a changed app can ignore it. ' + ENFORCED, confirmLabel: 'Kick' }, async () => { await bans.kickFromServer(serverId, id); toast(name + ' is kicked'); }) },
+    may('ban') && (banned
       ? { label: 'Unban', onSelect: run('Could not unban them', async () => { await bans.unban(serverId, id); toast(name + ' is unbanned'); }) }
       : { label: 'Ban', danger: true, onSelect: confirmThen('Could not ban them', { title: 'Ban ' + name + '?', message: 'Apps hide their posts and refuse them in voice until you unban them. They can still read public messages and relays still accept theirs. ' + ENFORCED, confirmLabel: 'Ban' }, async () => { await bans.ban(serverId, id); toast(name + ' is banned'); }) }),
   ].filter(Boolean);

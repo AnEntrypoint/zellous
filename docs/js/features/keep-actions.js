@@ -40,14 +40,18 @@ const ask = (name, items) => new Promise((resolve) => {
   modal.addEventListener('click', (e) => { if (e.target === modal) done('cancel'); });
 });
 
-export async function changeRole(serverId, pubkey, role, name) {
-  const { roles, bans } = window.__zellous.wireweave;
-  const items = roles.wouldLapse(serverId, pubkey, role);
+export async function keeping(serverId, items, name, change) {
+  const { bans } = window.__zellous.wireweave;
   const choice = items.length ? await ask(name, items) : 'lapse';
   if (choice === 'cancel') return false;
   if (choice === 'keep') {
     try { await bans.keep(serverId, items); } catch (e) { reportFailure('Could not keep their actions', e); throw new Error('their actions could not be kept, so the role is unchanged: ' + (e.message || 'unknown')); }
   }
-  await roles.setRole(serverId, pubkey, role);
+  await change();
   return true;
 }
+
+export const changeRole = (serverId, pubkey, role, name) => {
+  const { roles } = window.__zellous.wireweave;
+  return keeping(serverId, roles.wouldLapse(serverId, pubkey, role), name, () => roles.setRole(serverId, pubkey, role));
+};
