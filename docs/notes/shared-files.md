@@ -1,6 +1,6 @@
-# Shared files (next capability, design note for approval)
+# Shared files
 
-Status: **not approved, no code.** Written 2026-12-04. Spec: `zellous-platform.md` P5. Builds on the [policy engine](policy-engine.md) and [private channels](private-channels.md).
+Status: **approved 2026-12-04**, all four decisions as recommended, with the additions below. Rules built in wireweave `src/files.js` (F1, F2, F4, F8, F9: `scripts/ship/files-vectors.mjs`); the panel is not built yet. Written 2026-12-04. Spec: `zellous-platform.md` P5. Builds on the [policy engine](policy-engine.md) and [private channels](private-channels.md).
 
 ## Which one first: shared files, not a shared board
 
@@ -26,6 +26,16 @@ It is a list of pointers. The bytes stay on public file servers (Blossom, at mos
 - Who may: **read** = `view`; **add** = `send` and `upload`; **remove or rename own** = the author; **remove others'** = `manage-messages` in that channel, with an audit entry. No new permission bit. Per-role access is the channel's own overrides, set where they are set today. Bans, time outs, slowmode, verification levels and join screening apply to adding as to posting.
 - Reading rule: a record counts only if its author may add there by `decide` at its time; a removal only from the author or someone who may remove. Same rule in every reader.
 - Bridge and bots: neither adds or reads files in this version.
+
+## Added at approval
+
+- A file a computer may run or a browser may act on (programs, installers, scripts, `.jar`, `.apk`, `.dmg`, `.html`, `.svg` and the like) gets a warning before it is saved and is never rendered or opened in the page. SVG is never rendered at all.
+- The panel can be switched off for a channel or a role through the existing upload override, and says so in plain words.
+- The panel shows how much has been added on the server, so admins see its size.
+
+## As built
+
+A ban hides what its subject added, as it hides their messages. A channel denial or a time out refuses what is dated after it. The policy engine keeps no history of who held a role when, so giving someone the permission later also admits their earlier records, as it does their messages.
 
 ## Threat model
 
@@ -57,7 +67,7 @@ Said in the panel: removal takes a file out of the list; copies on file servers 
 
 Witnesses use a local relay and a local file server; none uploads to a public one.
 
-## Decisions for you (recommendation first)
+## Decisions (all as recommended)
 
 1. **Files before a board.** Alternative: a board.
 2. **A panel on every text channel**, not a new "files" channel type: access then needs nothing new to set. Alternative: a files channel type with its own overrides.
