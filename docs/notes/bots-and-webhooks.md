@@ -1,6 +1,6 @@
 # Bots and incoming webhooks (P5 design note, first capability type)
 
-Status: **approved on 2026-12-04, all three decisions as recommended. The wireweave rules and the app half exist: server menu, "Bots" (witnesses `scripts/ship/bot-vectors.mjs`, `bots-page.mjs`). The program is `sharesies bot` (sharesies v2.0.10): the dialog prints the command that runs that release's package file, with its sum, a line that checks it first and the repository form, and `scripts/ship/bot-real.mjs` runs that command as printed and clicks the whole path against it.** Spec: `zellous-platform.md` P5. Builds on [capabilities and grants](capabilities-and-grants.md) and the [policy engine](policy-engine.md). Shared files and boards follow on the same framework with their own notes.
+Status: **approved on 2026-12-04, all three decisions as recommended. The wireweave rules and the app half exist: server menu, "Bots" (witnesses `scripts/ship/bot-vectors.mjs`, `bots-page.mjs`). The program is `sharesies bot` (sharesies v2.0.11): the dialog prints the command that runs that release's package file, with its sum, a line that checks it first and the repository form, and `scripts/ship/bot-real.mjs` runs that command as printed and clicks the whole path against it.** Spec: `zellous-platform.md` P5. Builds on [capabilities and grants](capabilities-and-grants.md) and the [policy engine](policy-engine.md). Shared files and boards follow on the same framework with their own notes.
 
 ## Shape
 
