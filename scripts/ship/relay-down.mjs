@@ -10,7 +10,7 @@ const { EphemeralRelay } = await import(wireweaveDir + '/src/ephemeral-relay.js'
 
 const PORT = 5195;
 const BASE = 7495;
-const DEFAULTS = ['wss://relay.primal.net', 'wss://relay.snort.social', 'wss://relay.nostr.net', 'wss://nostr.sathoarder.com', 'wss://purplerelay.com', 'wss://relay.nostrcheck.me'];
+const DEFAULTS = ['wss://relay.primal.net', 'wss://relay.snort.social', 'wss://relay.nostr.net', 'wss://nostr.sathoarder.com', 'wss://purplerelay.com', 'wss://x.kojira.io'];
 const PREVIOUS_DEFAULTS = DEFAULTS.slice(0, 5);
 const OLD_DEFAULTS = ['wss://relay.damus.io', 'wss://relay.primal.net', 'wss://nos.lol', 'wss://relay.snort.social'];
 const failed = [];
@@ -18,7 +18,7 @@ const check = (ok, label, detail) => { console.log((ok ? 'ok   ' : 'FAIL ') + la
 
 const relays = { a: new EphemeralRelay({ WebSocketServer, port: BASE }), b: new EphemeralRelay({ WebSocketServer, port: BASE + 1 }), c: new EphemeralRelay({ WebSocketServer, port: BASE + 2 }), d: new EphemeralRelay({ WebSocketServer, port: BASE + 3 }), e: new EphemeralRelay({ WebSocketServer, port: BASE + 4 }) };
 const DEAD = BASE + 50;
-const hosts = { 'relay.primal.net': BASE, 'relay.snort.social': BASE + 1, 'relay.nostr.net': BASE + 2, 'nostr.sathoarder.com': DEAD, 'purplerelay.com': BASE + 3, 'relay.nostrcheck.me': BASE + 4 };
+const hosts = { 'relay.primal.net': BASE, 'relay.snort.social': BASE + 1, 'relay.nostr.net': BASE + 2, 'nostr.sathoarder.com': DEAD, 'purplerelay.com': BASE + 3, 'x.kojira.io': BASE + 4 };
 const dev = startDevServer(PORT);
 const url = 'http://127.0.0.1:' + PORT + '/nostr-chat/?local=1';
 const done = async (code) => { try { dev.kill(); } catch {} for (const r of Object.values(relays)) { try { r.close?.(); } catch {} } process.exit(code); };
@@ -55,7 +55,7 @@ try {
 
   await waitFor(async () => Object.values(await statuses(A.page)).filter((s) => s === 'connected').length >= 5, { timeout: 20000, what: 'five relays connected' });
   const st = await statuses(A.page);
-  check(st['relay.primal.net'] === 'connected' && st['relay.snort.social'] === 'connected' && st['relay.nostr.net'] === 'connected' && st['purplerelay.com'] === 'connected' && st['relay.nostrcheck.me'] === 'connected' && st['nostr.sathoarder.com'] !== 'connected', 'one relay down (sathoarder refuses connections): the other five are connected', JSON.stringify(st));
+  check(st['relay.primal.net'] === 'connected' && st['relay.snort.social'] === 'connected' && st['relay.nostr.net'] === 'connected' && st['purplerelay.com'] === 'connected' && st['x.kojira.io'] === 'connected' && st['nostr.sathoarder.com'] !== 'connected', 'one relay down (sathoarder refuses connections): the other five are connected', JSON.stringify(st));
 
   const sid = await evalPoll(A.page, async () => { await window.__zellous.servers.create('rd-' + Date.now().toString(36)); return window.state.currentServerId; });
   await waitInPage(A.page, () => !!window.state.currentServerId && !!document.querySelector('.ds-g3-comp textarea'), null, { what: 'server open with composer' });

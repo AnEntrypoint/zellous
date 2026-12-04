@@ -109,7 +109,7 @@ The granting browser renews live grants every 5 minutes while it is open. Closin
 
 A hostile relay can withhold or replay, not forge. Replayed older grants lose to newer ones from the same author and to any block.
 
-Shared with the bridge (dispatcher, 2026-12-03): the bridge imports `decide`, `filters` and `health` from the pinned wireweave and reimplements none of them; `health` is built with this stage. The default policy relays are relay.primal.net, nostr.sathoarder.com, relay.nostrcheck.me and relay.nostr.net. The bridge role carries no capability bit, and the bridge switch order is in the [policy engine note](policy-engine.md).
+Shared with the bridge (dispatcher, 2026-12-03): the bridge imports `decide`, `filters` and `health` from the pinned wireweave and reimplements none of them; `health` is built with this stage. The default policy relays are relay.primal.net, nostr.sathoarder.com, x.kojira.io and relay.nostr.net ([relay note](relays.md)). The bridge role carries no capability bit, and the bridge switch order is in the [policy engine note](policy-engine.md).
 
 ## Audit
 
