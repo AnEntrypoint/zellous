@@ -24,7 +24,13 @@ for dir in "$WIREWEAVE" "$DESIGN" "$ZELLOUS"; do
     git -C "$dir" add -u
     git -C "$dir" commit -q -m "$WHY"
   fi
-  timeout 90 git -C "$dir" push -q origin HEAD:main || block "$name could not be pushed"
-  [ "$(timeout 60 git -C "$dir" ls-remote origin refs/heads/main | cut -f1)" = "$(git -C "$dir" rev-parse HEAD)" ] || block "origin of $name is not at its HEAD"
+  # The post-commit hook pushes at the same moment, so one of the two pushes may lose: origin is what decides.
+  pushed=0
+  for try in 1 2 3; do
+    timeout 90 git -C "$dir" push -q origin HEAD:main 2>/dev/null || true
+    [ "$(timeout 60 git -C "$dir" ls-remote origin refs/heads/main | cut -f1)" != "$(git -C "$dir" rev-parse HEAD)" ] || { pushed=1; break; }
+    sleep 5
+  done
+  [ $pushed = 1 ] || block "origin of $name is not at its HEAD after three pushes"
   echo "WINDOW_COMMIT $name $(git -C "$dir" rev-parse HEAD)"
 done
