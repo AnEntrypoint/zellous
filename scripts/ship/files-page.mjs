@@ -19,7 +19,7 @@ if (process.argv.includes('--red')) {
     ['with the panel left open where permissions switch it off', ['/features/files-panel.js', 'list.hidden = off;', 'list.hidden = false;'], 'file-off'],
   ];
   const library = [
-    ['without the hash of the bytes being checked', ['src/files.js', 'if (await verifyBytes(got.bytes, file.sha256)) return got.bytes;', 'return got.bytes;'], 'file-hash'],
+    ['without the hash of the bytes being checked', ['src/files.js', 'if (plain && await verifyBytes(plain, file.sha256)) return plain;', 'return got.bytes;'], 'file-hash'],
     ['with new records listed while relays are unreadable', ['src/files.js', 'if (goodAsOf !== null && event.created_at > goodAsOf && !isStaff(event.pubkey)) continue;', ''], 'file-health'],
   ];
   let ok = true;

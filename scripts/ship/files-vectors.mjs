@@ -17,7 +17,7 @@ if (process.argv.includes('--red')) {
     ['without the channel in the record being checked', ['src/files.js', 'if (!body || body.channel !== channel) continue;', 'if (!body) continue;'], 'file-replay'],
     ['with any version allowed to replace any file', ['src/files.js', '|| (old.author !== file.author && !mayRemove(file.author, old.author))', ''], 'file-version'],
     ['with one page of the list read', ['src/policy/paging.js', 'const MAX_PAGES = 200;', 'const MAX_PAGES = 1;'], 'file-page'],
-    ['without the hash of the bytes being checked', ['src/files.js', 'if (await verifyBytes(got.bytes, file.sha256)) return got.bytes;', 'return got.bytes;'], 'file-bytes'],
+    ['without the hash of the bytes being checked', ['src/files.js', 'if (plain && await verifyBytes(plain, file.sha256)) return plain;', 'return got.bytes;'], 'file-bytes'],
   ];
   let ok = true;
   for (const [name, change, expect] of cases) {
