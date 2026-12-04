@@ -1060,3 +1060,6 @@ JPEG, PNG, WebP lose place, device, author, thumbnails and appended data (wirewe
 
 ## 554 pin design ab1293b and wireweave 29362b2: picture details removed, live
 watch.sh checks the deployed page.
+
+## 555 picture witnesses
+build 483c4e212cd2 RESULT OK. PICTURES_RED_OK 4, FILES_PAGE_OK, DM_FILE_E2E_OK, LOGIN_OK. privacy failed once on EADDRINUSE (term-rig asked for free ports on 127.0.0.1 only, the relay listens on every address); fixed, PRIVACY_OK.
