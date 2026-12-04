@@ -32,6 +32,14 @@ Zellous page --iframe--> share origin: bootstrap + service worker --iframe--> fo
 
 `frame-ancestors` on forwarded responses is `'self'` and the Zellous origin. The host caps in-flight request body memory per share at 32 MiB, streaming with backpressure. The forwarding message encoding the host built is normative; Zellous matches it. A host publishes its own difference list in sharesies `docs/notes/`.
 
+## Relay servers and what the share path needs (2026-12-04)
+
+Measured from this host with a relay-only probe: the public openrelay servers wireweave bundled for data channels granted nothing (`global.relay.metered.ca:80` host lookup error, `:443` allocate error 400, `openrelay.metered.ca:443` no answer in 8 s), as the sharesies host found. They are removed; voice never had one. The default is public STUN only. A person sets up to four relay servers in Settings, Voice & Audio (`turn:` or `turns:` address, user name, password), kept in this browser only, applied to voice and data connections made from then on, and "Check relay" says for each whether it granted a relay or why not (wireweave `src/ice.js`; witness `scripts/ship/turn-settings.mjs` against a local responder, `turn-responder.mjs`, which grants an address and relays nothing, so no traffic through a relay is witnessed).
+
+What a share needs: a guest and host that cannot connect directly need a relay that at least one of them can use. The line above ("set in the server rules") is not built, and a password in the public server rules would be readable by anyone. Until a host can hand a guest short-lived relay credentials inside the encrypted signalling, each side configures its own.
+
+**Digest of wireweave.** Zellous has no npm dependency on it. The app loads one commit from the CDN and the import map carries a sha384 for every module reached from its entry by static import (`pin.mjs`, `wireweaveClosure`), which the browser enforces. Scripts loaded by address (the audio worklets) are not covered by an import map and rest on the commit address.
+
 ## Flows
 
 Sharer: channel menu "Share a local web page", browser-started pairing as in the capabilities note, port and label shown, a confirm naming what a grant gives ("what the app gives someone on your computer"), grant read to people or a role, full to people. Guest: share card, then an interstitial on every first open naming the sharer (from the signature), label, expiry, "this is not Zellous, never type a password or key here", report button. While open: sharer name, close and report stay outside the frame.
