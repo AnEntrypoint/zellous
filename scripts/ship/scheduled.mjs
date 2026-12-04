@@ -73,6 +73,8 @@ add('presence-order', 'presence-order', [], {}, 200);
 add('presence-order-red', 'presence-order', ['--red'], {}, 600);
 add('forum-deleted', 'forum-deleted', [], {}, 300);
 add('forum-deleted-red', 'forum-deleted', ['--red'], {}, 900);
+add('login-witness', 'login-witness', [], {}, 420);
+add('login-witness-red', 'login-witness', ['--red'], {}, 900);
 add('private-vectors', 'private-vectors');
 add('private-vectors-red', 'private-vectors', ['--red'], {}, 600);
 add('forward-share', 'forward-share');
