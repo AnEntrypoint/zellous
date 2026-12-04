@@ -150,7 +150,7 @@ try {
   const words = (await page.locator('#pairWords').innerText()).trim();
   check('the browser and the terminal show the same six words', await eventually(() => host.text.includes('Fingerprint: ' + words)) && words.split(' ').length === 6, words);
   const rule = await page.locator('#pairSandbox').innerText();
-  check('an unsandboxed shell is called dangerous before typing can be offered', /Danger: this shell is not sandboxed/.test(rule) && await page.locator('#pairTyping').isEnabled() && !(await page.locator('#pairTyping').isChecked()), rule);
+  check('an unsandboxed shell gets no typing, and the dialog says why and what to do', /not in a sandbox/.test(rule) && /viewing only/.test(rule) && /2\.0\.13/.test(rule) && !(await page.locator('#pairTyping').isEnabled()) && !(await page.locator('#pairTyping').isChecked()), rule);
   if (process.env.SHOTS) {
     await page.screenshot({ path: join(process.env.SHOTS, 'share-confirm-desktop.png') });
     await page.setViewportSize({ width: 390, height: 780 });

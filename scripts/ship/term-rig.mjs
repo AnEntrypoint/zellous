@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import { spawn, spawnSync, execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import net from 'node:net';
@@ -38,6 +38,25 @@ export const mutated = (dir, changes) => {
   return out;
 };
 
+// This host allows no user namespaces and runs no docker: stand-ins that only run the command after "--", so a host
+// reports the sandbox it was asked for. What the real tools hold is witnessed in sharesies on its release machines.
+export const sandboxStandIns = (dir) => {
+  mkdirSync(dir, { recursive: true });
+  for (const name of ['bwrap', 'firejail']) {
+    writeFileSync(join(dir, name), '#!/bin/sh\nif [ "$1" = --version ]; then echo "bubblewrap 0.11.1"; exit 0; fi\nwhile [ $# -gt 0 ] && [ "$1" != -- ]; do shift; done\nshift\nexec "$@"\n');
+    chmodSync(join(dir, name), 0o755);
+  }
+  return dir;
+};
+
+// An older release of the program, exported from the checkout (which is only read) beside the installed dependencies.
+export const sharesiesRelease = (tag) => {
+  const out = mkdtempSync(join(tmpdir(), 'sharesies-' + tag + '-'));
+  execFileSync('tar', ['-x', '-C', out], { input: execFileSync('git', ['-C', sharesiesDir, 'archive', tag], { maxBuffer: 1 << 28 }) });
+  symlinkSync(join(sharesiesDir, 'node_modules'), join(out, 'node_modules'));
+  return out;
+};
+
 export const redRun = (script, { name, env, expect }) => {
   const run = spawnSync(process.execPath, [script], { env: { ...process.env, ...env }, encoding: 'utf8', timeout: 260000 });
   const lines = String(run.stdout).split('\n');
@@ -57,6 +76,7 @@ export async function createRig({ hostDir = sharesiesDir } = {}) {
   const APP = 'http://127.0.0.1:' + devPort + '/nostr-chat/?local=1';
   const home = join(tmpdir(), 'term-home-' + process.pid);
   mkdirSync(home, { recursive: true });
+  const bin = sandboxStandIns(join(home, 'stand-ins'));
   const testnet = await createTestnet(3, { teardown() {} });
   await waitFor(() => fetch(APP).then((r) => r.ok).catch(() => false), { timeout: 15000, interval: 100, what: 'dev server up' });
   console.log('sharesies at ' + execFileSync('git', ['-C', sharesiesDir, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim());
@@ -80,10 +100,10 @@ export async function createRig({ hostDir = sharesiesDir } = {}) {
     ws.on('message', (raw) => { const m = JSON.parse(String(raw)); if (m[0] === 'EVENT') seen.push(m[2]); if (m[0] === 'EOSE') { clearTimeout(timer); ws.close(); resolve(seen); } });
   });
 
-  const runHost = (code, { command = ['bash'], flags = ['--input', '--danger-shell'] } = {}) => {
+  const runHost = (code, { command = ['bash'], flags = ['--input', '--sandbox'], dir = hostDir, standIns = true } = {}) => {
     const boot = testnet.bootstrap.map((n) => n.host + ':' + n.port);
-    const words = ['node', join(hostDir, 'sharesies.mjs'), '--pair', code, ...flags, ...boot.flatMap((b) => ['--bootstrap', b]), ...command];
-    const child = spawn('script', ['-qfec', words.map((w) => "'" + w + "'").join(' '), '/dev/null'], { detached: true, cwd: home, env: { PATH: process.env.PATH, HOME: home, TERM: 'xterm', COLUMNS: '100', LINES: '30' } });
+    const words = ['node', join(dir, 'sharesies.mjs'), '--pair', code, ...flags, ...boot.flatMap((b) => ['--bootstrap', b]), ...command];
+    const child = spawn('script', ['-qfec', words.map((w) => "'" + w + "'").join(' '), '/dev/null'], { detached: true, cwd: home, env: { PATH: (standIns ? bin + ':' : '') + process.env.PATH, HOME: home, TERM: 'xterm', COLUMNS: '100', LINES: '30' } });
     const host = { child, text: '', exited: false };
     child.stdout.on('data', (d) => { host.text += strip(String(d)); });
     child.stderr.on('data', (d) => { host.text += strip(String(d)); });
@@ -150,8 +170,8 @@ export async function createRig({ hostDir = sharesiesDir } = {}) {
     return (command.match(/--pair (zpair1[0-9a-z]+)/) || [])[1];
   };
 
-  const share = async (page, { typing = false, command, flags, started = /Ctrl\+C closes sharesies/, confirming } = {}) => {
-    const host = runHost(await openShare(page), { command, flags });
+  const share = async (page, { typing = false, command, flags, dir, started = /Ctrl\+C closes sharesies/, confirming } = {}) => {
+    const host = runHost(await openShare(page), { command, flags, dir });
     if (!(await eventually(() => host.text.includes('Type yes to continue')))) throw new Error('the host did not ask: ' + host.text.slice(-300));
     host.type('yes\r');
     await page.locator('#pairWords').waitFor({ timeout: 30000 });

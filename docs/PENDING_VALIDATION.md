@@ -1036,3 +1036,6 @@ Window sharesies-tag at wireweave f32b39d: sharesies-tag, term-pair, bot-real (v
 
 ## 546 an open channel stopped re-requesting on every message
 wireweave chat.js asks for a profile once per session while its author is in the live profile subscription; reactions.js sends new targets in a small second filter. live-traffic.mjs at 15 messages on 3 relays: 0 profile requests, reaction filters 703 bytes each. Pin follows the security fix.
+
+## 547 an uncontained shell gets no typing; sharesies v2.0.13 printed
+firejail let a guest out in sharesies 2.0.0-2.0.12. wireweave capabilities.isContained (bwrap or docker, witnessed) gates the pairing dialog, the ask-to-type button, the access dialog and TerminalGuest.canType. term-contain.mjs by clicks: TERM_CONTAIN_OK (7 checks) with stand-in bwrap/firejail and the exported 2.0.12; wireweave tests 47/47. Release file v2.0.13 sum 227cea8a... verified by download. term-pair and term-view expect the new rule; term-rig hosts now run under the stand-in bwrap.

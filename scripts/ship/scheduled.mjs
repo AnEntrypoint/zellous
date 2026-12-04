@@ -46,6 +46,8 @@ add('relay-auth', 'relay-auth');
 add('relay-auth-red', 'relay-auth', ['--red']);
 add('sharesies-tag', 'sharesies-tag');
 add('sharesies-tag-red', 'sharesies-tag', ['--red']);
+add('term-contain', 'term-contain', [], {}, 400);
+add('term-contain-red', 'term-contain', ['--red'], {}, 700);
 add('term-pair', 'term-pair');
 add('term-pair-red', 'term-pair', ['--red']);
 add('atomic', 'atomic');

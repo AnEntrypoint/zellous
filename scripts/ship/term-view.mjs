@@ -7,7 +7,7 @@ if (process.argv.includes('--red')) {
   const guestless = mutated(wireweaveDir, [['src/terminal-guest.js', "if (peer !== delegation.host || this.state === 'ended') return;", "if (this.state === 'ended') return;"], ['src/terminal-guest.js', 'peerPubkey !== this.delegation.host || ', '']]);
   results.push(redRun(process.argv[1], { name: 'with the host key not pinned, an impostor is believed', env: { WIREWEAVE_DIR: guestless }, expect: 'term-impostor' }));
   rmSync(guestless, { recursive: true, force: true });
-  const eager = mutated(wireweaveDir, [['src/terminal-guest.js', "get canType() { return this.state === 'live' && this.view?.you.scope === 'input' && this.view.state === 'full' }", "get canType() { return this.state === 'live' }"]]);
+  const eager = mutated(wireweaveDir, [['src/terminal-guest.js', "get canType() { return this.state === 'live' && this.view?.you.scope === 'input' && this.view.state === 'full' && isContained(this.view.sandbox) }", "get canType() { return this.state === 'live' }"]]);
   const trusting = mutated(process.env.SHARESIES_HOST_DIR || sharesiesDir, [['src/rtc-server.js', "if (gate && !gate.permits(peerPubkey, { strong: frame.type !== FRAME.FORWARD })) return", ''], ['src/session.js', "(member.role !== ROLES.input && 'read-only') ||", '']]);
   results.push(redRun(process.argv[1], { name: 'with neither side refusing a viewer, its keystrokes reach the PTY', env: { WIREWEAVE_DIR: eager, SHARESIES_HOST_DIR: trusting, TERM_VIEW_FORCE_ROLE: '1' }, expect: 'term-viewer-input' }));
   rmSync(eager, { recursive: true, force: true });
@@ -125,7 +125,7 @@ try {
     await wait(500);
     host.type('y');
     check('after the yes at the host the viewer can type', await eventually(async () => /You can type/.test(await panelText()), 30000), (await panelText()).replace(/\n/g, ' | ').slice(0, 250) + ' host: ' + host.text.slice(-200));
-    check('an unsandboxed shell is called out while typing', /not sandboxed/.test(await panelText()));
+    check('a shell in a sandbox shown to hold carries no warning while typing', !/Typing is off|not in a sandbox|not sandboxed/.test(await panelText()), (await panelText()).replace(/\n/g, ' | ').slice(0, 250));
     await wait(1000);
     await guest.locator('[data-terminal-view] .xterm').click();
     await guest.keyboard.type('echo typed-$((7*7))');

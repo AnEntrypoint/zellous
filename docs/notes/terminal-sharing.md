@@ -40,7 +40,7 @@ The same pairing dialog signs a `sharesies --pair <code> --forward <port>` share
 
 ## Sandbox rule (dispatcher, 2026-12-03)
 
-The host reports `sandbox: {active, kind, witnessed, shell, dangerConfirmed}` in its pairing answer and in every `WATCHERS` frame. Zellous offers shell input grants only when the sandbox is active or the sharer typed the danger confirmation; the second shows a loud banner that input acts as the host user. Until a sandbox is witnessed on a real machine the UI says input is unsafe.
+The host reports `sandbox: {active, kind, witnessed, shell, dangerConfirmed}` in its pairing answer and in every `WATCHERS` frame. Superseded on 2026-12-04, after firejail let a guest out of every sharesies release from 2.0.0 to 2.0.12 (docker socket, sockets in `/tmp`, a leftover process keeping the share open): Zellous offers typing only when the report says `active`, `witnessed` and kind `bwrap` or `docker` (`capabilities.isContained`), which sharesies 2.0.13 and later say on Linux. The pairing answer carries no version, so every other report, a confirmed `--danger-shell` and an unsandboxed program included, gets view only, with the reason and the update in the dialog. A viewer's page also refuses to type when the `WATCHERS` report is not contained, whatever the grant says, and says why. A grant made before this on an uncontained shell stays on the relays until its sharer ends the share; a modified client would still be let in by an old host.
 
 ## Threat model
 
@@ -71,4 +71,4 @@ Browser checks use a real PTY (sharesies from a pinned commit), the local relay,
 
 Done for P3, as the spec says: read-only viewer cannot type and its frames never reach the PTY, a revoked viewer is dropped within seconds, a banned viewer cannot rejoin, resize is clamped, the shared app sees no inherited secrets; witnessed with a real PTY.
 
-Open from the host side: its three sandbox tools have not been witnessed against the real tools. I would not offer input on a shell in the Zellous UI until one has.
+From the host side: bubblewrap and docker were witnessed on Linux and held; firejail did not and was withdrawn in 2.0.13 (sharesies `docs/notes/sandbox-witness.md`).

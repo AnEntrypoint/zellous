@@ -1,4 +1,5 @@
 import { registerModule } from '../registry.js';
+import { CONTAIN_HOW, uncontained } from '../../features/terminal-share.js';
 import { showTerminalAccess } from '../../features/terminal-access.js';
 import { currentTerminalEntry, openTerminalShare } from '../../features/terminal-entry.js';
 import { reportFailure } from '../../failure.js';
@@ -117,14 +118,15 @@ registerModule({
       const mine = delegation.owner === ww.auth.pubkey;
       if ((asked.get(delegation.session) || 0) <= Date.now() || scope === strong) asked.delete(delegation.session);
       const sandbox = view && view.sandbox;
+      const held = !!view && caps().isContained(sandbox);
       const next = {
         session: idOf(delegation), forward: forwardOf(delegation), sharer: nameOf(delegation.owner), label: clean(delegation.label) || 'a program', mine,
-        mayAsk: !mine && scope === 'view' && delegation.scopes.includes('input'), asked: asked.has(delegation.session),
+        mayAsk: !mine && scope === 'view' && delegation.scopes.includes('input') && held, asked: asked.has(delegation.session),
         state: guest.state === 'idle' ? 'signing' : guest.state, reason: guest.reason, scope,
         readOnly: scope === 'input' && !guest.canType,
         left: left > 90 ? Math.round(left / 60) + ' minutes' : left ? 'under two minutes' : '',
         note: [view && view.reason, current.skipped ? 'Output arrived faster than this screen could draw, so some of it was skipped.' : ''].filter(Boolean).join(' '),
-        danger: scope === 'input' && sandbox && sandbox.shell && !sandbox.active ? 'This shell is not sandboxed: what you type runs as the sharer on their machine.' : '',
+        danger: delegation.cap === 'terminal' && view && !held && delegation.scopes.includes('input') ? 'Typing is off. ' + uncontained(sandbox) + ' ' + (mine ? 'End this share now, then share again. ' : 'Ask the sharer to end it and share again. ') + CONTAIN_HOW : '',
         watchers: view ? view.watchers.map((w) => ({ pubkey: w.pubkey, scope: w.scope, name: w.pubkey === ww.auth.pubkey ? 'you' : nameOf(w.pubkey), removable: canGrant(delegation) && w.pubkey !== ww.auth.pubkey, demotable: mine && w.scope === strong && w.pubkey !== ww.auth.pubkey })) : [],
       };
       if (JSON.stringify(next) !== JSON.stringify(viewer.value)) viewer.value = next;
@@ -250,7 +252,7 @@ registerModule({
         forward,
         title: (forward ? 'Who may use ' : 'Who may watch ') + (clean(delegation.label) || (forward ? 'the web app' : 'the terminal')),
         mine: delegation.owner === ww.auth.pubkey,
-        mayType: delegation.scopes.includes(strong),
+        mayType: delegation.scopes.includes(strong) && !(current && idOf(current.delegation) === session && current.guest.view && !forward && !caps().isContained(current.guest.view.sandbox)),
         members, nameOf: (pubkey) => nameOf(pubkey) + ' (' + shortKey(pubkey) + ')',
         roles: [...state.roles.values()].filter((r) => r.id !== 'everyone').map((r) => ({ id: r.id, name: r.name })),
         standing: () => standingGrants({ events: watch.events(), delegation, verify, now: Date.now() }).map((grant) => ({ ...grant, strong: grant.scope === strong })),
