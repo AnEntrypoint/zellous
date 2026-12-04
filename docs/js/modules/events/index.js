@@ -48,7 +48,7 @@ registerModule({
 
     return {
       snapshot: () => ({
-        channelEvents: v('channelEvents', []).map((e) => ({ ...e, name: ctx.nameOf(e.author), mine: e.author === state.nostrPubkey, interested: e.going.includes(state.nostrPubkey) })),
+        channelEvents: v('channelEvents', []).map((e) => ({ ...e, name: ctx.nameOf(e.author), mine: e.canCancel, interested: e.going.includes(state.nostrPubkey) })),
         eventCount: v('serverEvents', { count: 0 }).count,
         eventLive: v('serverEvents', { live: false }).live,
       }),
@@ -66,7 +66,7 @@ registerModule({
         deleteEvent: (id) => call(() => {
           const ev = findEvent(id);
           if (!ev || !ctx.events) return;
-          return ctx.events.delete(ev).catch(failed('Cancel'));
+          return ctx.events.delete(ev, v('currentServerId', null)).catch(failed('Cancel'));
         }),
       },
     };

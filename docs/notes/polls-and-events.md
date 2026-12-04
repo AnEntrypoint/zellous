@@ -1,6 +1,6 @@
 # Events and polls as server features (design note)
 
-Status: **proposed on 2026-12-04, waiting for approval.** Enforcing rules that are already approved on the events and polls that exist today needs none and is being built; everything under "Decisions" waits.
+Status: **proposed on 2026-12-04, waiting for approval.** Enforcing rules that are already approved on the events and polls that exist today needed none and is built (E1 to E6, P1; `scripts/ship/events-vectors.mjs`, `events-page.mjs`); the rest, and everything under "Decisions", waits.
 
 ## Why this first
 
@@ -59,7 +59,9 @@ Left over: backdating. A vote or RSVP dated before a ban is counted like a messa
 | E3 | RSVP from someone refused | reading rule | `ev-rsvp` |
 | E4 | One channel's event shown in another, or in another server | channel tag bound to server | `ev-replay` |
 | E5 | RSVPs crowded out by other people's | asked for by the listed events | `ev-crowd` |
-| P1 | A vote from someone who could not post there | reading rule | `poll-grant` |
+| E6 | An event made in a private channel published in the open (it was, until 2026-12-04) | events refused and none listed in private channels | `ev-private` |
+| P1 | A vote from a banned or timed out key, a bot, or one that cannot view the channel | reading rule | `poll-refused` |
+| P1a | A vote from someone who may read but not post there (decision 2) | reading rule | `poll-grant` |
 | P2 | A vote after the close, or backdated past it | the close names the votes | `poll-closed` |
 | P3 | A close by someone who may not, or naming votes that do not exist | reading rule; counts recomputed | `poll-close-forge` |
 | P4 | Two different results shown to two readers | the earliest valid close, ties by id | `poll-same` |
@@ -75,4 +77,4 @@ Left over: backdating. A vote or RSVP dated before a ban is counted like a messa
 
 ## Needs no approval, being built
 
-E1, E2 (moderators may cancel, recorded), E3, E4, E5 and P1: the rules messages already follow, applied to records that skip them.
+E1, E2 (moderators may cancel, recorded), E3, E4, E5, E6 and P1 (not P1a, which is decision 2): the rules messages already follow, applied to records that skip them.

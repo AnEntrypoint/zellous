@@ -3,6 +3,7 @@ export function installEvents(ww) {
   window.nostrEvents = {
     create: (sid, ch, fields) => events.create(sid, ch, fields),
     rsvp: (ev, accepted) => events.rsvp(ev, accepted),
-    delete: (ev) => events.delete(ev)
+    delete: (ev, serverId) => events.delete(ev, { serverId }),
+    watch: (serverId, channelIds, onList) => events.watch(serverId, channelIds, onList)
   };
 }

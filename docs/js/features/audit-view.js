@@ -4,7 +4,7 @@ const SAID = {
   ban: 'banned', unban: 'unbanned', 'server-kick': 'kicked', timeout: 'timed out', 'timeout-lifted': 'lifted the timeout of', mute: 'muted', unmute: 'unmuted',
   'voice-disconnect': 'disconnected from voice', 'voice-moderate': 'changed server mute or deafen for', nickname: 'changed the nickname of', role: 'saved a role', 'role-deleted': 'deleted a role',
   'member-roles': 'set the roles of', 'channel-permissions': 'changed channel permissions', rules: 'changed the server rules', admit: 'let in', refuse: 'removed the admission of',
-  'message-deleted': 'deleted a message by', 'report-resolved': 'resolved a report about',
+  'message-deleted': 'deleted a message by', 'event-cancelled': 'cancelled an event of', 'report-resolved': 'resolved a report about',
   'share-start': 'started a share', 'grant-used': 'used a grant', join: 'let a viewer join', leave: 'saw a viewer leave', 'input-enabled': 'enabled typing for', denied: 'refused', revoke: 'revoked', panic: 'pressed panic', 'share-end': 'ended a share', requests: 'recorded forwarded requests',
   'bot-granted': 'added the bot', 'bot-revoked': 'removed the bot', 'bot-started': 'started', 'bot-stopped': 'stopped', 'bot-refused': 'refused calls', 'bot-limited': 'hit its rate limit',
   'store-granted': 'added the file store', 'store-revoked': 'removed the file store', 'store-started': 'started', 'store-deposit': 'kept', 'store-delete': 'deleted', 'store-refused': 'refused requests',
