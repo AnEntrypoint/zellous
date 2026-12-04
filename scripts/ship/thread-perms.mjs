@@ -35,7 +35,11 @@ const open = async (query = '') => {
   pages.push(page);
   return page;
 };
-const say = async (page, text) => { const box = page.locator('.ds-g3-comp textarea'); await box.fill(text); await box.press('Enter'); };
+const say = async (page, text) => {
+  // Under a send deny the composer is locked, so the post is pushed past it to reach the refusal underneath.
+  if (await page.evaluate(() => { const t = document.querySelector('.ds-g3-comp textarea'); return !t || t.disabled || t.readOnly; })) return page.evaluate((words) => { window.chat.send(words); }, text);
+  const box = page.locator('.ds-g3-comp textarea'); await box.fill(text); await box.press('Enter');
+};
 const message = (page, text) => page.locator('.ds-g3-msg', { hasText: text }).first();
 const sees = (page, text, ms = 12000) => message(page, text).waitFor({ timeout: ms }).then(() => true, () => false);
 const gone = (page, text, ms = 5000) => eventually(async () => (await page.locator('.ds-g3-msg', { hasText: text }).count()) === 0, ms);

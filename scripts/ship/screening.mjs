@@ -4,7 +4,7 @@ if (process.argv.includes('--red')) {
   const cases = [
     ['screen-join', 'with the join screen not asking, a person with no invite may join', [['/features/invites.js', 'return gate.required && !gate.admitted ?', 'return false ?']]],
     ['screen-receive', 'with receivers not asking, a message from someone not let in is shown', [['/src/policy/decide.js', 'if (!subject || !screened(state, subject, permission)) return bits;', 'return bits;']]],
-    ['screen-lock', 'with the composer not asking, a person waiting is offered to type', [['/adapter/frame.js', "if (waitingToBeAdmitted(sid)) return LOCK_ADMISSION;", '']]],
+    ['screen-lock', 'with the composer not asking, a person waiting is offered to type', [['/adapter/frame.js', "if (refused === 'not-admitted') return LOCK_ADMISSION;", '']]],
     ['screen-inviter', 'with the inviter not answering, an invited person waits for ever', [['/modules/admission/index.js', 'if (request.param.startsWith(', 'if (false && request.param.startsWith(']]],
   ];
   let all = true;

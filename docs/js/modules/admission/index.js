@@ -11,7 +11,7 @@ registerModule({
   kind: 'service',
   setup(ctx) {
     const waiting = ctx.signal('waiting', 0);
-    const held = ctx.signal('held', false);
+    const held = ctx.signal('held', '');
     let heard = null;
     let watching = '';
     const asked = new Map();
@@ -33,7 +33,7 @@ registerModule({
     const own = () => {
       const current = ctx.state.currentServerId;
       const server = current && !ctx.state.homeMode && current !== PUBLIC_SERVER_ID && ctx.ww.roles ? current : '';
-      held.value = !!server && ctx.ww.roles.policy.decide(server, ctx.ww.auth.pubkey, 'send').reason === 'not-admitted';
+      held.value = server ? ctx.ww.roles.policy.decide(server, ctx.ww.auth.pubkey, 'send', { channel: ctx.state.currentChannelId }).reason : '';
       waiting.value = server ? waitingFor(server).length : 0;
     };
     const follow = () => {

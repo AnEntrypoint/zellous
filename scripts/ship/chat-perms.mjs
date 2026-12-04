@@ -38,7 +38,11 @@ const open = async (query = '') => {
 };
 const blossomPort = await freePort();
 const blossom = startBlossom(blossomPort);
-const say = async (page, text) => { const box = page.locator('.ds-g3-comp textarea'); await box.fill(text); await box.press('Enter'); };
+const say = async (page, text) => {
+  // Under a send deny the composer is locked, so the post is pushed past it to reach the refusal underneath.
+  if (await page.evaluate(() => { const t = document.querySelector('.ds-g3-comp textarea'); return !t || t.disabled || t.readOnly; })) return page.evaluate((words) => { window.chat.send(words); }, text);
+  const box = page.locator('.ds-g3-comp textarea'); await box.fill(text); await box.press('Enter');
+};
 const message = (page, text) => page.locator('.ds-g3-msg', { hasText: text }).first();
 const sees = (page, text, ms = 12000) => message(page, text).waitFor({ timeout: ms }).then(() => true, () => false);
 const gone = (page, text, ms = 5000) => eventually(async () => (await page.locator('.ds-g3-msg', { hasText: text }).count()) === 0, ms);
@@ -114,11 +118,13 @@ try {
   check('a send deny takes down what was sent after it, within 5 s', await gone(A, 'racing words'));
   check('and keeps what was sent before it', (await message(A, 'early words').count()) === 1);
   await settle();
+  check('the composer of the denied member is locked and says why', await eventually(() => B.evaluate(() => { const t = document.querySelector('.ds-g3-comp textarea'); return !t || t.disabled || t.readOnly; }), 8000) && /cannot send|permission to send/i.test(await B.locator('.ds-g3-comp').first().innerText().then(async (text) => text + ' ' + (await B.locator('.ds-g3-comp textarea').getAttribute('placeholder').catch(() => '')))));
   await clearToast(B);
-  await say(B, 'refused words');
+  const push = (text) => B.evaluate((t) => { window.chat.send(t); }, text);
+  await push('refused words');
   check('the denied member is told and nothing arrives', (await toasted(B, 'permission')) && !(await sees(A, 'refused words', 3000)));
   await modified(B, true);
-  await say(B, 'forced words');
+  await push('forced words');
   check('a modified client that sends anyway is not shown', !(await sees(A, 'forced words', 4000)));
   await modified(B, false);
   await deny(bKey, []);
