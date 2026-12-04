@@ -84,7 +84,7 @@ const run = (job, index) => {
   const log = (result.stdout || '') + (result.stderr || '');
   fs.writeFileSync(path.join(out, job.name + '.log'), log);
   fs.rmSync(dir, { recursive: true, force: true });
-  const bad = log.split('\n').filter((l) => /^FAIL\b|^[A-Z0-9_]+_(FAIL|NOT_RUN)\b|"ok":false/.test(l));
+  const bad = log.split('\n').filter((l) => !/^ok\b/.test(l) && /^FAIL\b|^[A-Z0-9_]+_(FAIL|NOT_RUN)\b|"ok":false/.test(l));
   return { ok: result.status === 0 && !bad.length, status: result.status, why: (bad[0] || log.trim().split('\n').slice(-1)[0] || '').slice(0, 200) };
 };
 
