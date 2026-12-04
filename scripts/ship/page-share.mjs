@@ -25,7 +25,7 @@ let browser;
 let at = 'start';
 const pages = [];
 const failed = [];
-const check = (name, ok, detail) => { console.log((ok ? 'ok    ' : 'FAIL  ') + name + (detail ? '  ' + detail : '')); if (!ok) failed.push(name); };
+const check = (name, ok, detail) => { console.log((ok ? 'ok    ' : RED && MUST_FAIL.includes(name) ? 'red   ' : 'FAIL  ') + name + (detail ? '  ' + detail : '')); if (!ok) failed.push(name); };
 const eventually = (fn, ms) => waitFor(fn, { timeout: ms, interval: 150, what: 'condition' }).then(() => true, () => false);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
