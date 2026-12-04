@@ -167,6 +167,12 @@ Nostr has no account, e-mail or phone to check, and any date a user signs can be
 
 Bulk delete: a moderator's member menu, "Delete recent messages" (10 minutes, 1 hour, 24 hours, the open channel). The app asks the relays for the person's posts in that time (at most 500) and signs kind 5 events naming up to 50 each. Witness for both: `scripts/ship/verification.mjs`; vectors `pol-work`.
 
+## Auto moderation, as built (2026-12-04)
+
+Rules are in the owner's `zellous-rules` (public): `automod: {words: [up to 100], links, burst: {count, seconds}, raid: {joins, seconds}, action: "flag"|"delete"|"timeout", since}`. Matching (wireweave `src/policy/automod.js`, `automodRule`): whole words and phrases after NFKC, lower case and removal of zero-width characters; any `http(s)://` or `www.` link; more than `count` messages by one author within `seconds`. Owner, role holders and `manage-messages` holders are not checked; messages dated before `since` are not. Executor (`src/automod.js`): any online client whose key `decide` allows `automod` (owner, admin, or a role given it), watching the open server's channels (not the bridge's). It waits up to 1.5 s, stands back if a record `d` `zellous-automod:<server>:<message id>:<rule>` (kind 30078, tag `t` `zellous-automod:<server>`, content `{rule, action}`) already exists from a permitted key, then acts with its own permissions: delete (kind 5), delete and a 10 minute timeout, or flag (kind 1984, `s` tag, into the report queue); what it may not do falls back to flag. A raid (that many join announcements in that time) makes the owner's client ask proof of work level 2. Witness `scripts/ship/automod.mjs`, vectors `pol-auto`.
+
+Limits: nothing runs while no permitted person has the server open; two executors acting in the same moment can both act (the deletion and record are repeats, the audit log shows both); join announcements can be left out by a modified client, so raid detection counts only honest apps. The bridge runs no automod.
+
 ## What enforcement can and cannot do
 
 Nostr relays do not check Zellous permissions. For chat, "denied" means conforming clients and the bridge do not render or act; a hostile client can still publish. `view` is **not confidentiality**: events are public until private channels (D4) encrypt them. Real enforcement exists where a party can refuse: voice hubs and peers refusing media, capability hosts refusing frames, the bridge refusing to carry.

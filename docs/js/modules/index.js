@@ -17,6 +17,7 @@ import './hello-room/index.js';
 import './terminal-shares/index.js';
 import './report-queue/index.js';
 import './admission/index.js';
+import './automod/index.js';
 import './voice-thread/index.js';
 import './voice-room/index.js';
 import './voice-rooms/index.js';

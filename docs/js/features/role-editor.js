@@ -9,7 +9,7 @@ const BITS = [
   ['cap-host:terminal', 'Share a terminal', true],
   ['invite', 'Make invites', false], ['admit', 'Let people in', false], ['timeout', 'Time people out', false], ['mute', 'Mute people in a channel', false],
   ['voice-moderate', 'Server mute, deafen and move', false], ['nicknames', 'Change others’ nicknames', false], ['kick', 'Disconnect from voice', false],
-  ['ban', 'Ban and kick', false], ['manage-roles', 'Edit roles below their own', false], ['manage-server', 'Revoke anyone’s invites', false], ['view-audit', 'Read the audit log (entries written from then on)', false],
+  ['ban', 'Ban and kick', false], ['manage-roles', 'Edit roles below their own', false], ['manage-server', 'Revoke anyone’s invites', false], ['view-audit', 'Read the audit log (entries written from then on)', false], ['automod', 'Run auto moderation while online', false],
 ];
 const BUILT_IN = ['moderator', 'editor', 'admin'];
 
