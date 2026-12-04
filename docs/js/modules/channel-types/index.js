@@ -40,6 +40,11 @@ registerModule({
 });
 
 registerModule({
+  id: 'type-private', kind: 'channelType',
+  channelType: { type: 'private', label: 'Private', searchGlyph: '#', traits: { inRail: true, history: true, composer: 'standard', members: true, sealed: true } },
+});
+
+registerModule({
   id: 'type-page', kind: 'channelType',
   channelType: { type: 'page', label: 'Page', traits: { inRail: true, pageData: true, members: true } },
 });
