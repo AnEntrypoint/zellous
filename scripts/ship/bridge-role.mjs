@@ -243,6 +243,13 @@ try {
   check('the owner\u2019s own list never takes in bridged entries', newest.channels.some((c) => c.name === 'owners-own') && !newest.channels.some((c) => c.id === 'dc-lobby') && !newest.categories.some((c) => c.id === 'dc-cat'), newest.channels.map((c) => c.id).join());
   check('and the bridged channel stays beside it', (await channelRow(A, 'dc-lobby').count()) === 1);
 
+  at = 'owner signed list';
+  const ownerMirror = { categories: [{ id: 'om-cat', name: 'OWNER MIRROR', position: 0 }], channels: [{ id: 'om-lobby', name: 'owner-signed-mirror', type: 'text', categoryId: 'om-cat', position: 0 }, { id: 'general', name: 'taken-over', type: 'text', categoryId: 'om-cat', position: 1 }] };
+  await A.evaluate(async ({ sid, content }) => { const ww = window.__zellous.wireweave; ww.pool.publish(await ww.auth.sign({ kind: 30078, created_at: Math.floor(Date.now() / 1000), tags: [['d', 'zellous-channels-bridge:' + sid], ['s', sid]], content })); }, { sid, content: JSON.stringify(ownerMirror) });
+  for (const [who, page] of [['owner', A], ['member', B]]) {
+    check('the owner key’s own bridge list is accepted for the ' + who + ', marked bridged, without taking over a channel it clashes with', await eventually(async () => (await channelRow(page, 'om-lobby').count()) === 1) && /published by the bridge/.test(await channelRow(page, 'om-lobby').getAttribute('aria-label')) && !(await channelNames(page)).some((n) => /taken-over/.test(n)), (await channelNames(page)).join(' | '));
+  }
+
   at = 'fresh load';
   const C = await join(sid);
   check('someone who joins later gets the bridged channel and the roster', await eventually(async () => (await channelRow(C, 'dc-lobby').count()) === 1 && /Dana/.test(await guests(C))), (await channelNames(C)).join(' | '));

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+[ -n "${BASH_VERSION:-}" ] || exec bash "$0" "$@"
 set -uo pipefail
 ZELLOUS=${ZELLOUS_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}
 cd "$ZELLOUS"

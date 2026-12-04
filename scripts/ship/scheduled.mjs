@@ -88,7 +88,8 @@ const run = (job, index) => {
   fs.writeFileSync(path.join(out, job.name + '.log'), log);
   fs.rmSync(dir, { recursive: true, force: true });
   const bad = log.split('\n').filter((l) => !/^ok\b/.test(l) && /^FAIL\b|^[A-Z0-9_]+_(FAIL|NOT_RUN)\b|"ok":false/.test(l));
-  return { ok: result.status === 0 && !bad.length, status: result.status, why: (bad[0] || log.trim().split('\n').slice(-1)[0] || '').slice(0, 200) };
+  const thrown = log.split('\n').find((l) => /^\s*(\w*Error\b|error:)/.test(l));
+  return { ok: result.status === 0 && !bad.length, status: result.status, log, why: (bad[0] || thrown || log.trim().split('\n').slice(-1)[0] || '').slice(0, 200) };
 };
 
 const lines = [];
@@ -99,6 +100,7 @@ for (const job of wanted) {
   let result = run(job, index);
   let note = 'ok   ' + job.name;
   if (!result.ok) {
+    fs.writeFileSync(path.join(out, job.name + '.first.log'), result.log);
     const again = run(job, index);
     if (again.ok) note = 'FLAKY ' + job.name + ' (failed once: ' + result.why + ')';
     else { note = 'RED  ' + job.name + ' (exit ' + again.status + ': ' + again.why + ')'; failed.push(note); }

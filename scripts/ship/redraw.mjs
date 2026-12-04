@@ -126,7 +126,7 @@ const probeInstall = async (surfaces) => {
 
 const clickTarget = (page, i) => page.evaluate((i) => {
   const sel = 'aside.ca-rail a, aside.ca-rail button, aside.ca-rail [role=button], aside.ca-rail [role=link], .ca-rail-server, .ds-g3-mebtn';
-  const items = [...document.querySelectorAll(sel)].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 4 && b.height > 4 && b.bottom > 0 && b.top < innerHeight && !e.closest('[inert]'); });
+  const items = [...document.querySelectorAll(sel)].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 4 && b.height > 4 && b.bottom > 0 && b.top < innerHeight && !e.disabled && !e.closest('[inert]'); });
   const el = items[i % items.length];
   if (!el) return null;
   window.__ct.item = el; window.__ct.hit = null;
