@@ -1,5 +1,6 @@
 import { reportFailure } from '../failure.js';
 import { isSealed } from './private-channels.js';
+import { commandNotes } from './sharesies-command.js';
 
 const WORDS_URL = new URL('../../vendor/bip39-english-2.4.0.mjs', import.meta.url).href;
 const DAY = 86400;
@@ -183,7 +184,7 @@ export function showStores(serverId) {
     const code = el('textarea', { className: 'modal-input modal-input-code', id: 'storeCommand', readOnly: true, rows: 5, value: caps.sharesiesStoreCommand(pairing.code, wanted.name), ariaLabel: 'Command that starts the store' });
     const copy = button('Copy command', false, 'storeCopy');
     copy.addEventListener('click', () => navigator.clipboard.writeText(code.value).then(() => { copy.textContent = 'Copied'; }, (e) => fail('Could not copy', e)));
-    body.replaceChildren(hint('Run this on a computer you control that has Node.js and stays on. It starts sharesies store, which asks you to type yes and then shows six words. The command holds a pairing code: never run a store, or paste a code, that someone else gave you.'), code, copy);
+    body.replaceChildren(hint('Run this on a computer you control that has Node.js and stays on. It starts sharesies store, which asks you to type yes and then shows six words. The command holds a pairing code: never run a store, or paste a code, that someone else gave you.'), code, copy, commandNotes(code.value));
     status.textContent = 'Waiting for the program. The code works for 5 minutes.';
     actions.replaceChildren(closer('Cancel'));
     const answers = new Map();
@@ -208,11 +209,6 @@ export function showStores(serverId) {
 
   const begin = () => {
     if (!mayAddStores(serverId)) { actions.replaceChildren(closer()); return; }
-    if (!window.__zellous.capabilities.sharesiesStoreCommand('x', 'x')) {
-      body.replaceChildren(hint('A store cannot be added yet: the program that keeps one is in a sharesies release that is not out. This page will offer the command when it is.', 'storesNotYet'));
-      actions.replaceChildren(closer());
-      return;
-    }
     const channels = servable().filter((c) => mayIn(serverId, c.id)).map((c, i) => ({ id: c.id, ...check('storeChannel' + i, '#' + c.name) }));
     const deposits = check('storeDeposits', 'People may deposit files in it', { checked: true });
     const roles = [...stateOf(serverId).roles.values()].filter((r) => !['everyone', 'bridge'].includes(r.id) && !r.deleted).sort((a, b) => b.position - a.position)

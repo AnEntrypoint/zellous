@@ -1,14 +1,14 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
-import { check, createRig, eventually, failed, mutated, redRun, sharesiesDir, wait, wireweaveDir } from './term-rig.mjs';
+import { check, createRig, eventually, failed, redRun, wait, wireweaveDir } from './term-rig.mjs';
 
-// A file store by clicks against the real sharesies store: pair, deposit what only the store holds, fetch it as a
-// second member, a copy beside a public one, and removal. The command is run from the sharesies checkout with this
-// wireweave. While the printed tag is older than the first release with a store, the pages are told it is that one.
+// A file store by clicks against the real released store: the line the dialog prints for checking the release file first
+// is run as printed (it fetches the file from GitHub, compares its sum and runs that copy), with only --name already in it.
+// Pair, deposit what only the store holds, fetch it as a second member, a copy beside a public one, and removal.
 const WARNING = 'A store is run by an admin on their own computer. They keep what you deposit, can see that you did, and see your network address.';
 const extra = JSON.parse(process.env.STORE_MUTATIONS || '[]');
 
@@ -22,16 +22,8 @@ if (process.argv.includes('--red')) {
   process.exit(ok ? 0 : 1);
 }
 
-const release = await import(pathToFileURL(join(wireweaveDir, 'src/sharesies-release.js')).href);
-const early = release.sharesiesStoreCommand('x', 'x') === '';
-const tag = early ? release.SHARESIES_STORE_SINCE : release.SHARESIES_TAG;
-process.env.TERM_PAGE_MUTATIONS = JSON.stringify([...(early ? [['/src/sharesies-release.js', "SHARESIES_TAG = '" + release.SHARESIES_TAG + "'", "SHARESIES_TAG = '" + tag + "'"]] : []), ...extra]);
-if (early) console.log('note  the printed tag is ' + release.SHARESIES_TAG + '; the pages of this run are told ' + tag);
-
-const current = mutated(sharesiesDir, []);
-rmSync(join(current, 'node_modules'));
-mkdirSync(join(current, 'node_modules'));
-for (const name of readdirSync(join(sharesiesDir, 'node_modules'))) symlinkSync(name === 'wireweave' ? wireweaveDir : join(sharesiesDir, 'node_modules', name), join(current, 'node_modules', name));
+const { SHARESIES_TAG, SHARESIES_RUN_COMMAND, SHARESIES_SHA256 } = await import(pathToFileURL(join(wireweaveDir, 'src/sharesies-release.js')).href);
+process.env.TERM_PAGE_MUTATIONS = JSON.stringify(extra);
 
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const blobs = new Map();
@@ -60,7 +52,7 @@ const flat = (text) => String(text).replace(/\s+/g, ' ').trim();
 let rig;
 let at = 'start';
 try {
-  rig = await createRig({ hostDir: current });
+  rig = await createRig();
   const filesAt = async (page) => { await answerFiles(page); await page.evaluate((address) => { window.__zellous.wireweave.media.servers = [address]; }, base); };
   at = 'server';
   const owner = await rig.createServer('Store house');
@@ -81,13 +73,19 @@ try {
   await owner.locator('#storePair').click();
   const printed = await owner.locator('#storeCommand').inputValue({ timeout: 15000 });
   const code = (printed.match(/--pair (zpair1[0-9a-z]+)/) || [])[1];
-  check('store-command the dialog prints the tagged command with the code and the name', printed === 'npx github:AnEntrypoint/sharesies#' + tag + ' store --pair ' + code + ' --name "Shelf"', printed.replace(code, 'zpair1\u2026'));
-  const child = spawn('script', ['-qfec', "node '" + join(current, 'sharesies.mjs') + "' store --pair " + code + " --name Shelf", '/dev/null'], { detached: true, cwd: home, env: { PATH: process.env.PATH, HOME: home, TERM: 'xterm', COLUMNS: '200', LINES: '40' } });
+  const sum = flat(await box.locator('.sharesies-sum').innerText());
+  const checked = await box.locator('.sharesies-checked').inputValue();
+  check('store-command the dialog prints the release file command, its sum and the checking line', printed === SHARESIES_RUN_COMMAND + ' store --pair ' + code + ' --name "Shelf"' && sum.includes(SHARESIES_SHA256) && /npx does not check it/.test(sum) && checked.includes('sha256sum -c && npx -y -p ') && checked.endsWith(' sharesies store --pair ' + code + ' --name "Shelf"'), printed.replace(code, 'zpair1\u2026'));
+  const child = spawn('script', ['-qfec', checked, '/dev/null'], { detached: true, cwd: home, env: { PATH: process.env.PATH, HOME: home, TERM: 'xterm', COLUMNS: '200', LINES: '40', npm_config_cache: join(home, 'npm') } });
   program.child = child;
   const hear = (d) => { program.text += String(d).replace(/\x1b\[[0-9;?]*[A-Za-z]/g, ''); };
   child.stdout.on('data', hear);
   child.stderr.on('data', hear);
-  if (!await eventually(() => /Type yes to continue/.test(program.text), 60000)) throw new Error('the program did not ask: ' + program.text.slice(-600));
+  const fetched = Date.now();
+  if (!await eventually(() => /Type yes to continue/.test(program.text), 240000)) throw new Error('the program did not ask: ' + program.text.slice(-600));
+  const verified = /sharesies-[0-9.]+\.tgz: OK/.test(program.text);
+  console.log('note  checked, installed and asking after ' + Math.round((Date.now() - fetched) / 1000) + ' s; ' + SHARESIES_TAG);
+  check('store-sum the checking line passes the sum before it runs anything', verified, flat(program.text).slice(0, 200).replace(code, 'zpair1\u2026'));
   child.stdin.write('yes\r');
   await owner.locator('#storeWords').waitFor({ timeout: 60000 });
   const words = await owner.locator('#storeWords').innerText();
@@ -177,7 +175,6 @@ try {
   if (program.child) try { process.kill(-program.child.pid, 'SIGKILL'); } catch {}
   await rig?.close();
   rmSync(home, { recursive: true, force: true });
-  rmSync(current, { recursive: true, force: true });
 }
 console.log(failed.length ? 'STORE_LIVE_FAIL ' + failed.length : 'STORE_LIVE_OK');
 process.exit(failed.length ? 1 : 0);

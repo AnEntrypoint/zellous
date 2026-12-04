@@ -1,4 +1,5 @@
 import { reportFailure } from '../failure.js';
+import { commandNotes } from './sharesies-command.js';
 
 const WORDS_URL = new URL('../../vendor/bip39-english-2.4.0.mjs', import.meta.url).href;
 const DAY = 86400;
@@ -160,7 +161,7 @@ export function showBots(serverId) {
     const code = el('textarea', { className: 'modal-input modal-input-code', id: 'botCommand', readOnly: true, rows: 5, value: caps.sharesiesBotCommand(pairing.code, wanted.name), ariaLabel: 'Command that starts the bot program' });
     const copy = button('Copy command', false, 'botCopy');
     copy.addEventListener('click', () => navigator.clipboard.writeText(code.value).then(() => { copy.textContent = 'Copied'; }, (e) => fail('Could not copy', e)));
-    body.replaceChildren(hint('Run this on a computer you control that has Node.js. It starts sharesies bot, which asks you to type yes and then shows six words. The command holds a pairing code: never run a bot, or paste a command, because someone asked you to.', 'botHow'), code, copy);
+    body.replaceChildren(hint('Run this on a computer you control that has Node.js. It starts sharesies bot, which asks you to type yes and then shows six words. The command holds a pairing code: never run a bot, or paste a command, because someone asked you to.', 'botHow'), code, copy, commandNotes(code.value));
     status.textContent = 'Waiting for the program. The code works for 5 minutes.';
     actions.replaceChildren(closer('Cancel'));
     const answers = new Map();

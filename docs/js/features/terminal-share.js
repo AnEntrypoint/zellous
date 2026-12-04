@@ -1,4 +1,5 @@
 import { reportFailure } from '../failure.js';
+import { commandNotes } from './sharesies-command.js';
 
 const WORDS_URL = new URL('../../vendor/bip39-english-2.4.0.mjs', import.meta.url).href;
 const HOURS = [1, 8, 24];
@@ -128,7 +129,7 @@ export function showShareTerminal(serverId, channelId, channelName) {
     const command = el('input', { className: 'modal-input modal-input-code', id: 'pairCommand', readOnly: true, ariaLabel: 'Command to run on the machine you share', value: caps.SHARESIES_RUN_COMMAND + ' --pair ' + pairing.code + ' bash' });
     const copy = button('Copy command', false, 'pairCopy');
     copy.addEventListener('click', () => navigator.clipboard.writeText(command.value).then(() => { copy.textContent = 'Copied'; }, (e) => fail('Could not copy', e)));
-    body.replaceChildren(hint('Run this yourself on the machine you want to share. Replace bash with the program to share, or with --forward and a port number to share a web app that runs there. Never run a pairing command that someone sent you.'), command, copy);
+    body.replaceChildren(hint('Run this yourself on the machine you want to share. Replace bash with the program to share, or with --forward and a port number to share a web app that runs there. Never run a pairing command that someone sent you.'), command, copy, commandNotes(command.value));
     status.textContent = 'Waiting for your terminal. The code works for 5 minutes.';
     actions.replaceChildren(closer());
     const answers = new Map();

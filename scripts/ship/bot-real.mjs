@@ -9,7 +9,7 @@ import { check, createRig, eventually, failed, NT, wait, wireweaveDir } from './
 // Bots by clicks against the real program: the command the dialog prints is run as printed (npx fetches the
 // tagged release from GitHub), with only --listen added so it cannot meet a port in use.
 const from = (dir, file) => import(pathToFileURL(join(dir, file)).href);
-const { SHARESIES_TAG, SHARESIES_RUN_COMMAND } = await from(wireweaveDir, 'src/sharesies-release.js');
+const { SHARESIES_TAG, SHARESIES_RUN_COMMAND, SHARESIES_SHA256 } = await from(wireweaveDir, 'src/sharesies-release.js');
 const { hexChannelId } = await from(wireweaveDir, 'src/channel-hex.js');
 const freePort = () => new Promise((resolve) => { const s = createServer(); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => resolve(port)); }); });
 const flat = (text) => String(text).replace(/\s+/g, ' ').trim();
@@ -51,7 +51,9 @@ try {
   await owner.locator('#botRate').fill('2');
   await owner.locator('#botPair').click();
   const printed = await owner.locator('#botCommand').inputValue({ timeout: 15000 });
-  check('bot-real-command the dialog prints the tagged command with the code and the name', new RegExp('^npx github:AnEntrypoint/sharesies#' + SHARESIES_TAG.replace(/\./g, '\\.') + ' bot --pair zpair1[0-9a-z]+ --name "Build robot"$').test(printed), printed.replace(/zpair1[0-9a-z]+/, 'zpair1…'));
+  const notes = flat(await owner.locator('#botsModal .sharesies-sum').innerText());
+  const others = await Promise.all(['checked', 'github'].map((kind) => owner.locator('#botsModal .sharesies-' + kind).inputValue()));
+  check('bot-real-command the dialog prints the release file command with the code and the name, its sum, and the two other ways', printed.startsWith(SHARESIES_RUN_COMMAND + ' bot --pair zpair1') && / --name "Build robot"$/.test(printed) && notes.includes(SHARESIES_SHA256) && /npx does not check it/.test(notes) && others[0].includes(SHARESIES_SHA256 + '  sharesies-') && /sha256sum -c && npx -y -p /.test(others[0]) && others[1].startsWith('npx github:AnEntrypoint/sharesies#' + SHARESIES_TAG + ' bot --pair '), printed.replace(/zpair1[0-9a-z]+/, 'zpair1\u2026'));
   at = 'program';
   const listen = '127.0.0.1:' + await freePort();
   const fetched = Date.now();

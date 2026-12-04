@@ -27,7 +27,7 @@ if (process.argv.includes('--red')) {
   rmSync(dir, { recursive: true, force: true });
   const caught = String(run.stdout).split('\n').find((l) => l.startsWith('FAIL  term-pair-stranger'));
   console.log(caught ? 'ok    without the code secret check a stranger is believed: ' + caught.slice(6, 160) : 'FAIL  the check passed with the safeguard removed\n' + String(run.stdout).slice(-600));
-  const untagged = mutated(wireweaveDir, [['src/sharesies-release.js', "'npx github:AnEntrypoint/sharesies#' + SHARESIES_TAG", "'npx github:AnEntrypoint/sharesies'"]]);
+  const untagged = mutated(wireweaveDir, [['src/sharesies-release.js', "releases/download/' + SHARESIES_TAG + '/'", "releases/latest/download/'"]]);
   const named = redRun(process.argv[1], { name: 'with the tag left out of the command', env: { WIREWEAVE_DIR: untagged }, expect: 'term-pair-tag' });
   rmSync(untagged, { recursive: true, force: true });
   console.log(caught && run.status === 1 && named ? 'TERM_PAIR_RED_OK' : 'TERM_PAIR_RED_FAIL');
@@ -133,7 +133,7 @@ try {
   at = 'pairing';
   const text = await openShare();
   const code = parsePairCode(text);
-  check('term-pair-tag the printed command runs a sharesies release tag, never a branch or 2.0.4', /^npx github:AnEntrypoint\/sharesies#v\d+\.\d+\.\d+ --pair zpair1/.test(printed) && !printed.includes('#v2.0.4 '), printed.slice(0, 60));
+  check('term-pair-tag the printed command runs the package file of one sharesies release, never a branch or latest', /^npx -y https:\/\/github\.com\/AnEntrypoint\/sharesies\/releases\/download\/v(\d+\.\d+\.\d+)\/sharesies-\1\.tgz --pair zpair1/.test(printed), printed.slice(0, 100));
   check('the share dialog gives a code this machine can read, for this identity and local relays', code.user === me.pubkey && code.relays.every((u) => urls.includes(u)), code.relays.join(' '));
   for (const url of urls) {
     await publish(url, forged(code, null, null));
