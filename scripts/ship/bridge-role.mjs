@@ -65,7 +65,7 @@ const record = (key, d, sid, content) => publish(finalizeEvent({ kind: 30078, cr
 const guest = (id, name) => ({ id, name, avatar: '', selfMute: false, selfDeaf: false, since: Date.now() });
 const limits = { v: 1, moderation: { zellousUsers: { serverMute: 'not-forwarded-to-discord', serverDeafen: 'no-audio-from-the-bridge', disconnect: 'not-forwarded-until-they-rejoin', move: 'not-forwarded-until-they-rejoin' } }, hub: { bridgeIsHub: false }, discord: { sentKbps: 64, stereo: true, packetMs: 20 } };
 const bridgedList = { categories: [{ id: 'dc-cat', name: 'FROM DISCORD', position: 0 }], channels: [
-  { id: 'dc-lobby', name: 'discord-lobby', type: 'text', categoryId: 'dc-cat', position: 0 },
+  { id: 'dc-lobby', name: 'discord-lobby', type: 'text', categoryId: 'dc-cat', position: 0, topic: 'Carried from Discord <img src=x onerror=alert(1)> <#123456>', nsfw: true },
   { id: 'general', name: 'hijacked', type: 'text', categoryId: 'dc-cat', position: 1 }] };
 
 const open = async (query = '') => {
@@ -163,8 +163,16 @@ try {
 
   at = 'accepted';
   for (const [who, page] of [['owner', A], ['member', B]]) {
-    check(who + ' sees the bridged channel, marked as bridged', await eventually(async () => (await channelRow(page, 'dc-lobby').count()) === 1) && /published by the bridge/.test(await channelRow(page, 'dc-lobby').getAttribute('aria-label')) && /bridge$/.test((await channelRow(page, 'dc-lobby').innerText()).trim()), (await channelNames(page)).join(' | '));
+    check(who + ' sees the bridged channel, marked as bridged', await eventually(async () => (await channelRow(page, 'dc-lobby').count()) === 1) && /, bridge/.test(await channelRow(page, 'dc-lobby').getAttribute('aria-label')) && !/bridge/.test(await channelRow(page, 'dc-lobby').getAttribute('title')) && /bridge/.test((await channelRow(page, 'dc-lobby').innerText()).trim()), (await channelNames(page)).join(' | '));
     check(who + ' sees the roster from the bridge key and not the stranger\u2019s', await eventually(async () => /Dana/.test(await guests(page))) && !/Mallory/.test(await guests(page)), await guests(page));
+  }
+  for (const [who, page] of [['owner', A], ['member', B]]) {
+    await channelRow(page, 'dc-lobby').click();
+    const topic = await eventually(async () => /Carried from Discord/.test(await page.locator('.ds-g3-header-topic').innerText().catch(() => '')));
+    const header = (await page.locator('.ds-g3-header').innerText()).replace(/\n/g, ' ');
+    const marks = (await channelRow(page, 'dc-lobby').innerText()).replace(/\n/g, ' ');
+    check('bridge-topic the ' + who + ' sees the mirrored topic as plain words and the age mark, in the list and the header', topic && !/<|img|onerror/.test(header) && /18\+/.test(header) && /18\+/.test(marks), header + ' | ' + marks);
+    await channelRow(page, 'general').click();
   }
   check('the bridged list cannot rename or take over an owner channel', /^general/.test((await channelRow(A, 'general').innerText()).trim()) && (await channelRow(A, 'general').count()) === 1 && !(await channelNames(A)).some((n) => /hijacked/.test(n)));
   const text = await limitsShown(A);
@@ -247,7 +255,7 @@ try {
   const ownerMirror = { categories: [{ id: 'om-cat', name: 'OWNER MIRROR', position: 0 }], channels: [{ id: 'om-lobby', name: 'owner-signed-mirror', type: 'text', categoryId: 'om-cat', position: 0 }, { id: 'general', name: 'taken-over', type: 'text', categoryId: 'om-cat', position: 1 }] };
   await A.evaluate(async ({ sid, content }) => { const ww = window.__zellous.wireweave; ww.pool.publish(await ww.auth.sign({ kind: 30078, created_at: Math.floor(Date.now() / 1000), tags: [['d', 'zellous-channels-bridge:' + sid], ['s', sid]], content })); }, { sid, content: JSON.stringify(ownerMirror) });
   for (const [who, page] of [['owner', A], ['member', B]]) {
-    check('the owner key’s own bridge list is accepted for the ' + who + ', marked bridged, without taking over a channel it clashes with', await eventually(async () => (await channelRow(page, 'om-lobby').count()) === 1) && /published by the bridge/.test(await channelRow(page, 'om-lobby').getAttribute('aria-label')) && !(await channelNames(page)).some((n) => /taken-over/.test(n)), (await channelNames(page)).join(' | '));
+    check('the owner key’s own bridge list is accepted for the ' + who + ', marked bridged, without taking over a channel it clashes with', await eventually(async () => (await channelRow(page, 'om-lobby').count()) === 1) && /, bridge/.test(await channelRow(page, 'om-lobby').getAttribute('aria-label')) && !(await channelNames(page)).some((n) => /taken-over/.test(n)), (await channelNames(page)).join(' | '));
   }
 
   at = 'fresh load';

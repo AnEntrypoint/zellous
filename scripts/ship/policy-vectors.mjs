@@ -142,6 +142,8 @@ const run = async (dir, only = null) => {
     check('pol-bridgelist a bridged list adds channels and never renames, removes or reuses an owner one', merged.channels.map((c) => c.id + ':' + c.name).join() === 'general:general,general-voice:Lounge,dc-1:from-discord' && merged.categories.map((c) => c.name).join() === 'TEXT,DISCORD', merged.channels.map((c) => c.id).join());
     const added = merged.channels[2];
     check('pol-bridgelist every added entry is marked bridged and carries only listed fields', added.bridged === true && added.categoryId === 'dc' && !('createdBy' in added) && !('restricted' in added) && merged.channels.filter((c) => c.bridged).length === 1);
+    const [marked, odd] = parseBridgeChannels(JSON.stringify({ channels: [{ id: 'a', name: 'a', type: 'text', topic: ' See <b>rules</b>\u202E in <#99> ' + 'x'.repeat(400), nsfw: true }, { id: 'b', name: 'b', type: 'text', topic: 7, nsfw: 'yes' }] })).channels;
+    check('pol-bridgelist a topic is kept as bounded plain words and an age mark only when it is true', marked.nsfw === true && marked.topic.startsWith('See rules in x') && marked.topic.length === 300 && !('topic' in odd) && !('nsfw' in odd), marked.topic.slice(0, 30));
     check('pol-bridgelist junk is refused', parseBridgeChannels('{') === null && parseBridgeChannels('{"channels":1}') === null);
   }
   {
@@ -236,6 +238,7 @@ const run = async (dir, only = null) => {
 };
 
 const MUTANTS = [
+  ['pol-bridgelist', 'src/bridge-channels.js', "...(c.nsfw === true ? { nsfw: true } : {})", ''],
   ['cap-share', 'src/capabilities/delegation.js', 'delegation && (channel === null || delegation.channel === channel) && mayHost(delegation)', 'delegation', 'if (c.revoked) return refuse', 'if (false) return refuse'],
   ['pol-thread', 'src/policy/decide.js', 'return parent ? [parent, channel] : [channel];', 'return [channel];'],
   ['pol-bridgelist', 'src/bridge-channels.js', 'channelIds.has(bare(channel.id)) || voices.has(voiceName(channel))', 'false'],
