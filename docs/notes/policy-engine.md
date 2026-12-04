@@ -161,6 +161,12 @@ wireweave `src/audit.js`; viewer in the server menu for holders of `view-audit` 
 
 Limits: the log is what cooperating apps wrote, not proof of everything done; an author can date an entry as they like (no later than 120 s ahead); a reader added later cannot read older entries; a signer without NIP-44 writes none (the app says so); relays decide how long they keep it, 500 entries are read. Entries from a key with no standing are hidden unless asked for and marked.
 
+## Verification levels and bulk delete, as built (2026-12-04)
+
+Nostr has no account, e-mail or phone to check, and any date a user signs can be backdated, so verification is proof of work on each post (NIP-13), which every reader tests from the event id alone. The owner's `zellous-rules` carries `verification` 0 to 3 and `verificationSince`; leading zero bits asked: 0, 10, 14, 17 (wireweave `src/policy/verification.js`: `workBits`, `workOwed`, `workDone`, `workMissing`). Kind 42 posts, edits and uploads from a person with no role and no `manage-messages` there are hidden when their id lacks it and they are dated from `verificationSince` on. The sender's app mines in slices and says so. Not asked of reactions, forum posts or voice. **The bridge** must mine for its per-author keys, or Discord messages are hidden while verification is on; the app says so to the owner. Set in "Who may take part".
+
+Bulk delete: a moderator's member menu, "Delete recent messages" (10 minutes, 1 hour, 24 hours, the open channel). The app asks the relays for the person's posts in that time (at most 500) and signs kind 5 events naming up to 50 each. Witness for both: `scripts/ship/verification.mjs`; vectors `pol-work`.
+
 ## What enforcement can and cannot do
 
 Nostr relays do not check Zellous permissions. For chat, "denied" means conforming clients and the bridge do not render or act; a hostile client can still publish. `view` is **not confidentiality**: events are public until private channels (D4) encrypt them. Real enforcement exists where a party can refuse: voice hubs and peers refusing media, capability hosts refusing frames, the bridge refusing to carry.

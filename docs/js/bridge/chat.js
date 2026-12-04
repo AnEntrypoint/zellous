@@ -62,6 +62,7 @@ export function installChat(ww) {
   ww.account.addEventListener('nick', () => { _updateChatMembers(state.chatMessages || []); if (window.ui) ui.render.all(); });
   chat.addEventListener('typing', () => { state.typingVersion = (state.typingVersion || 0) + 1; });
   chat.addEventListener('profile', () => { state.profilesVersion = (state.profilesVersion || 0) + 1; _updateChatMembers(state.chatMessages || []); if (window.ui) ui.render.all(); });
+  chat.addEventListener('working', () => { if (window.ui?.showToast) ui.showToast('Doing the proof of work this server asks before posting', 2000, 'info'); });
   chat.addEventListener('rate-limited', (e) => {
     const secs = Math.ceil((e.detail?.retryAfterMs || 0) / 1000);
     if (window.ui?.showToast) ui.showToast(secs > 0 ? `Sending too fast — your message is queued and goes out in ${secs}s` : 'Sending too fast — your message is queued', 2500, 'info');

@@ -9,6 +9,7 @@ const PUBKEY = /^[0-9a-f]{64}$/;
 const MINUTE = 1;
 const TIMEOUTS = [['10 minutes', 10 * MINUTE], ['1 hour', 60], ['1 day', 1440], ['1 week', 10080]];
 const ROLES = [['admin', 'Admin'], ['moderator', 'Moderator'], ['member', 'Member']];
+const PURGES = [['10 minutes', 600], ['1 hour', 3600], ['24 hours', 86400]];
 const GUEST_NOTE = 'Discord people reach this room mixed into one bridge connection, so they cannot be muted or turned down one by one.';
 const ENFORCED = 'Zellous apps enforce this. Relays do not block anyone.';
 const MODERATION_NOTE = 'Relays block nobody. Each action below works only because apps obey it.';
@@ -90,8 +91,9 @@ const moderationItems = (id, name, inVoice) => {
   const admin = roles.isAdmin(serverId);
   const theirs = roles.getRole(serverId, id);
   const outranked = Object.values(verdicts).some((v) => v.reason === 'outranked') || (admin && !owner && (RANK[theirs] || 0) >= RANK.admin);
+  const purge = !!state.currentChannelId && ww.roles.policy.decide(serverId, ww.auth.pubkey, 'manage-messages', { channel: state.currentChannelId, target: id }).allow;
   if (outranked) return [{ separator: true }, { note: name + ' ranks as high as you or higher here (' + theirs + '), so you cannot moderate them.' }];
-  if (!admin && !Object.values(verdicts).some((v) => v.allow)) return [];
+  if (!admin && !purge && !Object.values(verdicts).some((v) => v.allow)) return [];
   const bridged = window.__zellous.helpers.bridgeModerationNote?.() || '';
   const banned = bans.isBanned(serverId, id);
   const timedOut = bans.isTimedOut(serverId, id);
@@ -106,6 +108,9 @@ const moderationItems = (id, name, inVoice) => {
     ...voiceModItems(serverId, id, name, inVoice, may).filter(Boolean),
     (may('voice-moderate') || may('kick')) && { note: VOICE_NOTE },
     bridged && { note: bridged },
+    purge && { label: 'Delete recent messages', items: [
+      ...PURGES.map(([label, seconds]) => ({ label, danger: true, onSelect: confirmThen('Could not delete them', { title: 'Delete what ' + name + ' posted here in the last ' + label.toLowerCase() + '?', message: 'Their messages in this channel are marked deleted and apps hide them. Relays may keep copies.', confirmLabel: 'Delete messages' }, async () => { const n = await ww.chat.deleteRecent(id, Math.floor(Date.now() / 1000) - seconds); toast(n ? 'Deleted ' + n + (n === 1 ? ' message' : ' messages') : 'Nothing of theirs to delete in that time'); }) })),
+    ] },
     may('timeout') && { label: 'Timeout', items: [
       ...TIMEOUTS.map(([label, minutes]) => ({ label, danger: true, onSelect: confirmThen('Could not time them out', { title: 'Timeout ' + name + ' for ' + label + '?', message: 'Apps hide their messages and refuse them in voice until it ends. ' + ENFORCED, confirmLabel: 'Timeout' }, async () => { await bans.timeout(serverId, id, minutes); toast(name + ' is timed out for ' + label); }) })),
       timedOut && { label: 'Remove timeout', onSelect: run('Could not remove the timeout', async () => { await bans.clearTimeout(serverId, id); toast('Timeout removed'); }) },

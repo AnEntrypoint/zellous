@@ -63,11 +63,15 @@ export function showScreening(serverId) {
   const keep = el('input', { type: 'checkbox', id: 'screenKeep', checked: true });
   const here = screens(serverId) ? 0 : present().length;
   const bridged = window.serverRoles.bridgeKeys(serverId).length > 0;
+  const work = el('select', { id: 'screenWork', className: 'modal-input', ariaLabel: 'Proof of work' }, ...[['0', 'None'], ['1', 'Light: a moment per message'], ['2', 'Medium: a second or two per message'], ['3', 'Heavy: several seconds per message']].map(([value, textContent]) => el('option', { value, textContent })));
+  const workNow = String(stateOf(serverId).rules.verification || 0);
+  work.value = workNow;
   const save = act('Save', async () => {
     const turningOn = required.checked && !screens(serverId);
     const members = turningOn && keep.checked ? present() : [];
-    await wire().invites.setScreening(serverId, required.checked);
+    if (required.checked !== screens(serverId)) await wire().invites.setScreening(serverId, required.checked);
     for (const member of members) await wire().invites.admit(serverId, member);
+    if (work.value !== workNow) await wire().invites.setVerification(serverId, Number(work.value));
     window.ui.showToast(required.checked ? 'Only people let in can take part now' : 'Anyone who joins can take part now', 4000, 'info');
     modal.remove();
   }, { id: 'screenSave' });
@@ -76,6 +80,8 @@ export function showScreening(serverId) {
     el('div', { className: 'modal-hint', textContent: 'People are let in by you or your staff, or by the person who invited them while that person is online. Everyone can still read: this is not secrecy.' }),
     ...(here ? [el('div', { className: 'modal-field' }, el('label', {}, keep, ' Let in the ' + here + (here === 1 ? ' person' : ' people') + ' seen here now'))] : []),
     ...(bridged ? [el('div', { className: 'modal-hint', textContent: 'Not working yet: messages mirrored from Discord are hidden while this is on, until the bridge lets its authors in.' })] : []),
+    el('div', { className: 'modal-field' }, el('label', { className: 'modal-label', htmlFor: 'screenWork', textContent: 'Proof of work before posting' }), work),
+    el('div', { className: 'modal-hint', textContent: 'Each message then costs the sender’s device some computing, which makes floods slow. People with a role are not asked. Posts from apps that skip it are hidden' + (bridged ? ', and that includes messages mirrored from Discord until the bridge does the work' : '') + '.' }),
     el('div', { className: 'modal-actions' }, save));
 }
 
