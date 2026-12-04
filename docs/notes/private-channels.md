@@ -33,7 +33,7 @@ Left over, said in the channel's own settings: **no forward secrecy inside an ep
 ## Who gets a key, and when it changes
 
 - Access is `decide(server, person, "view", {channel})` with an override allow, or a role given `view`, as restricted channels are set up today.
-- **Joining:** an online distributor's client wraps the current key for the newcomer. Default: **nothing earlier**. The channel setting "new members can read the history" puts the earlier epoch keys in `earlier`; changing it says that it cannot be taken back.
+- **Joining:** an online distributor's client gives the newcomer a key. Default: **nothing earlier**, which needs a **new key at each join** (a correction made 2026-12-04 while building: wrapping the key in use, as first written, would have opened up to 30 days of earlier posts; check `priv-newcomer`). It costs a rotation per join. With the channel setting "new members can read the history" the key in use is wrapped for them and the earlier ones go in `earlier`; changing the setting says that it cannot be taken back.
 - **Removal** (role taken, override, ban, kick): the epoch is stale from the moment a client sees the policy event. A distributor's client rotates at once: new key, epoch record, wraps for those still allowed. A member's client **refuses to send** while the current epoch includes anyone it can see is no longer allowed, and says "waiting for new keys"; it also refuses when policy reads are not healthy (the quorum rule capabilities use). It never falls back to the old key or to plaintext.
 - Nothing rotates while no distributor is online: sending stops for everyone, which is the honest failure.
 - Rotation also happens after 30 days of use, which bounds what a leaked key opens.
@@ -82,10 +82,14 @@ Restricted keeps its meaning and its warning: **listed only to some, readable by
 | K12 | A key, wrap content or plaintext reaching a log, a report, a screenshot or a relay event other than as ciphertext | nothing in the key code prints; witnessed over a whole run of the app | `priv-log` (with the app half) |
 | K11 | Another identity on the same device reads cached plaintext | cache per identity, wiped on switch | `priv-cache` |
 
+## What the client holds
+
+Keys and opened texts are held in memory only, for the signed in identity, and are dropped with it: nothing of them is written to storage (checks `priv-log`, `priv-cache`). A reload reads the wraps again from the relays. The channel's entry in the owner's list carries no name; the name travels inside the wraps, so renaming is not built yet. A channel whose list entry has not arrived is treated as private when its id has the private shape, so nothing leaves in the clear by being early.
+
 ## Build order
 
 1. Done: wireweave epochs, wraps, the reading and sending rules as pure functions with vectors (K2 to K10, with `--red`).
-2. Zellous: make a private channel, join, read, post, remove, rotate; the warnings above; witnesses from the first screen (K1 to K3, K7, K10, K11).
+2. Half done (2026-12-04): wireweave runs a private channel (wireweave `private-session.js`, `chat-sealed.js`; witness `scripts/ship/private-channel.mjs`). Still to do, the Zellous screens: make a private channel, join, read, post, remove, rotate; the warnings above; witnesses from the first screen (K1 to K3, K7, K10, K11).
 3. Files, search over the local cache, converting a restricted channel.
 
 ## Decisions (approved as recommended, 2026-12-04)

@@ -167,7 +167,9 @@ check('priv-restore a member who restores their key on a new device opens every 
 const fresh = person();
 const readmitted = stateOf([...roles, policy('owner', dtag('member', server, fresh.pk), { roles: ['inner'] }, T - 20)]);
 const nothing = await read(fresh, all, readmitted);
-const current = P.keyPlan({ epochs: restored.epochs, held: restored.held, state: readmitted, channel, candidates: [...candidates.filter((p) => p !== who.ben.pk), fresh.pk], nostrTools: NT, now: NOW });
+const current = P.keyPlan({ epochs: restored.epochs, held: restored.held, state: readmitted, channel, candidates: [...candidates.filter((p) => p !== who.ben.pk), fresh.pk], nostrTools: NT, now: NOW, history: true });
+const closed = P.keyPlan({ epochs: restored.epochs, held: restored.held, state: readmitted, channel, candidates: [...candidates.filter((p) => p !== who.ben.pk), fresh.pk], nostrTools: NT, now: NOW });
+check('priv-join-new-key with history off a newcomer asks for a new key, so the one in use stays closed to them', closed.rotate === 'joined' && closed.n === 3 && closed.wrap.includes(fresh.pk), closed.rotate + ' ' + closed.n);
 const rewrap = sign('owner', await P.wrapTemplate({ server, channel, n: 2, key: key2, recipient: fresh.pk, state: readmitted, cipher: cipherOf(who.owner), now: NOW }));
 const listed = await epoch('owner', 2, key2, [...plan.wrap, fresh.pk], T - 900);
 const back = await read(fresh, [e1, ...w1, listed, ...w2, rewrap], readmitted);
