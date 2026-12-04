@@ -157,10 +157,10 @@ export function showBots(serverId) {
     const caps = window.__zellous.capabilities;
     const pairing = await caps.createPairing({ user: me(), relays: ww.pool.urls, now: Date.now(), encodeBytes: window.NostrTools.nip19.encodeBytes });
     if (!modal.isConnected) return;
-    const code = el('input', { className: 'modal-input modal-input-code', id: 'botCode', readOnly: true, value: pairing.code, ariaLabel: 'Pairing code for the bot program' });
-    const copy = button('Copy code', false, 'botCopy');
+    const code = el('textarea', { className: 'modal-input modal-input-code', id: 'botCommand', readOnly: true, rows: 5, value: caps.sharesiesBotCommand(pairing.code, wanted.name), ariaLabel: 'Command that starts the bot program' });
+    const copy = button('Copy command', false, 'botCopy');
     copy.addEventListener('click', () => navigator.clipboard.writeText(code.value).then(() => { copy.textContent = 'Copied'; }, (e) => fail('Could not copy', e)));
-    body.replaceChildren(hint('Give this code to a bot program you run yourself. The program Zellous means to offer, sharesies bot, is not released yet. Never run a bot, or paste a code, because someone asked you to.', 'botHow'), code, copy);
+    body.replaceChildren(hint('Run this on a computer you control that has Node.js. It starts sharesies bot, which asks you to type yes and then shows six words. The command holds a pairing code: never run a bot, or paste a command, because someone asked you to.', 'botHow'), code, copy);
     status.textContent = 'Waiting for the program. The code works for 5 minutes.';
     actions.replaceChildren(closer('Cancel'));
     const answers = new Map();
@@ -191,7 +191,8 @@ export function showBots(serverId) {
     const perMinute = el('input', { type: 'number', className: 'modal-input', id: 'botRate', min: '1', max: '60', value: '10' });
     const lasts = el('select', { className: 'modal-input', id: 'botLasts' }, ...LASTS.map(([days, words]) => el('option', { value: String(days), textContent: words, selected: days === 30 })));
     const bridge = check('botBridge', 'Also send its posts to Discord, where a channel is bridged');
-    const next = button('Get a pairing code', false, 'botPair');
+    const called = el('input', { type: 'text', className: 'modal-input', id: 'botWantedName', maxLength: 40, value: 'Build robot', autocomplete: 'off' });
+    const next = button('Get the command', false, 'botPair');
     next.addEventListener('click', () => {
       const chosen = channels.filter((c) => c.box.checked).map((c) => c.id);
       const rate = Number(perMinute.value);
@@ -200,12 +201,12 @@ export function showBots(serverId) {
       const days = Number(lasts.value);
       const summary = 'It may post in ' + chosen.map((c) => '#' + channelName(c)).join(', ') + ', at most ' + rate + ' a minute, for ' + days + ' days' + (bridge.box.checked ? ', and its posts go to Discord where the channel is bridged.' : '.');
       next.disabled = true;
-      pair({ channels: chosen, perMinute: rate, lasts: days * DAY - MARGIN_S, bridge: bridge.box.checked, summary }).catch((e) => fail('Could not start pairing', e));
+      pair({ name: called.value, channels: chosen, perMinute: rate, lasts: days * DAY - MARGIN_S, bridge: bridge.box.checked, summary }).catch((e) => fail('Could not start pairing', e));
     });
     body.replaceChildren(
       el('div', { className: 'modal-label', textContent: 'Add a bot' }),
       el('div', { className: 'modal-field', id: 'botChannels' }, el('div', { className: 'modal-label', textContent: 'Channels it may post in' }), ...channels.map((c) => c.node)),
-      field('Messages a minute, at most', perMinute), field('Lasts', lasts), bridge.node);
+      field('Name for the bot', called), field('Messages a minute, at most', perMinute), field('Lasts', lasts), bridge.node);
     actions.replaceChildren(closer(), next);
   };
 

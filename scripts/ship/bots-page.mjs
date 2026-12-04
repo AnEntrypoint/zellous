@@ -55,7 +55,8 @@ try {
   await owner.locator('#botRate').fill('2');
   await shot(owner, '1-add');
   await owner.locator('#botPair').click();
-  const code = await owner.locator('#botCode').inputValue({ timeout: 15000 });
+  const command = await owner.locator('#botCommand').inputValue({ timeout: 15000 });
+  const code = (command.match(/--pair (zpair1[0-9a-z]+)/) || [])[1];
   const read = parsePairCode(code);
   const answer = (extra = {}) => BP.botPairAnswer({ host: bot, name: 'Build robot', nonce: read.nonce, user: read.user, expiry: read.expiry, id: pairId(read.nonce), now: Date.now() }).then((t) => sign({ ...t, content: JSON.stringify({ ...JSON.parse(t.content), ...extra }) }));
   await publishAll(await answer({ token: secret }));

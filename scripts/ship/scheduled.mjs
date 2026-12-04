@@ -55,6 +55,7 @@ add('bot-vectors', 'bot-vectors');
 add('bot-vectors-red', 'bot-vectors', ['--red'], {}, 600);
 add('term-admin-end', 'term-admin-end');
 add('term-admin-end-red', 'term-admin-end', ['--red']);
+add('bot-real', 'bot-real', [], {}, 600);
 add('files-vectors', 'files-vectors', [], {}, 600);
 add('files-vectors-red', 'files-vectors', ['--red'], {}, 1500);
 add('files-page', 'files-page', [], {}, 400);
