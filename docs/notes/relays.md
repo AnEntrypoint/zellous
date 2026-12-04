@@ -33,6 +33,6 @@ The three finalists, second measured minute (every event accepted, no notice, 74
 
 x.kojira.io is the slower one but allows 100 subscriptions. The client holds about 30, and two listed relays already stop at 21 and 22; nostr.data.haus refused the extra subscriptions of the first run (24 of them) and then took 2.7 s to answer. Its first minute here was also clean (85 of 85). Records of every kind we publish read back except a gift wrap asked by id, which relay.nostr.net withholds the same way.
 
-Direct messages: x.kojira.io serves gift wraps (kind 1059) to their recipient only after NIP-42 authentication, which it completes. relay.nostr.net also asks for it and cannot complete it (`relay needs serviceUrl to be configured before AUTH can work`, measured the same day), so it serves no gift wraps; primal, snort, sathoarder and purplerelay serve them without.
+Direct messages: x.kojira.io serves gift wraps (kind 1059) to their recipient only after NIP-42 authentication, which it completes. The pool did not recognise strfry's form of that refusal (`ERROR: auth-required: ...`) and never asked again; fixed the same day (`scripts/ship/relay-auth.mjs`; read back from x.kojira.io itself afterwards). relay.nostr.net also asks for it and cannot complete it (`relay needs serviceUrl to be configured before AUTH can work`, measured the same day), so it serves no gift wraps; primal, snort, sathoarder and purplerelay serve them without.
 
 Not measured: a daily publish cap, behaviour from other addresses, and how it holds up over days. It is run by one person.

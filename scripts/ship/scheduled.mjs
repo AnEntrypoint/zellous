@@ -35,6 +35,8 @@ add('bridge-role', 'bridge-role');
 add('thread-perms', 'thread-perms');
 add('page-share', 'page-share');
 add('csp-cdn', 'csp-live', [], { CSP_CDN: '1' });
+add('relay-auth', 'relay-auth');
+add('relay-auth-red', 'relay-auth', ['--red']);
 add('sharesies-tag', 'sharesies-tag');
 add('sharesies-tag-red', 'sharesies-tag', ['--red']);
 add('term-pair', 'term-pair');
