@@ -224,6 +224,7 @@ const run = async (dir, only = null) => {
     check('pol-auto words and phrases match on their own, in any case, through invisible characters', hit('buy CHEAP pills now') === 'word' && hit('sc\u200bam!') === 'word' && hit('scampi tonight') === '' && hit('hello') === '');
     check('pol-auto links and bursts', hit('see https://x.example') === 'link' && hit('four', { recent: [T - 12, T - 14, T - 16] }) === 'burst' && hit('three', { recent: [T - 12, T - 14] }) === '' && hit('old gap', { recent: [T - 60, T - 70, T - 80] }) === '');
     check('pol-auto staff, role holders and what came before the rules are left alone', P.automodRule(s, { pubkey: pk('mod'), content: 'scam', at: T - 10 }) === '' && P.automodRule(s, { pubkey: pk('owner'), content: 'scam', at: T - 10 }) === '' && hit('scam', { at: T - 600 }) === '');
+    check('pol-auto a reader’s own words match the same way', P.holdsAnyWord('Buy Cheap Pills', ['cheap pills']) && !P.holdsAnyWord('scampi', ['scam']) && !P.holdsAnyWord('anything', ['', '  ']) && !P.holdsAnyWord('anything', []));
     check('pol-auto only the owner writes the rules', !state([...base(), sign('admin', dtag('rules', server), { automod: { words: ['scam'] } })]).rules.automod);
   }
   {
