@@ -31,6 +31,7 @@ run kinds "node scripts/ship/kinds.mjs"
 run csp "node scripts/ship/csp-live.mjs"
 run roundtrip "node scripts/ship/roundtrip.mjs"
 run isolation "node scripts/ship/isolation.mjs"
+run dialogs "node scripts/ship/dialogs.mjs"
 run redraw-ui "REDRAW_PART=ui node scripts/ship/redraw.mjs"
 run redraw-voice "REDRAW_PART=voice node scripts/ship/redraw.mjs"
 for vp in desktop mobile; do
@@ -43,4 +44,4 @@ wait
 TOTAL=$(ls "$OUT"/*.status | wc -l)
 BAD=$(grep -L '^ok$' "$OUT"/*.status | wc -l)
 echo "WITNESS legs=$TOTAL failed=$BAD elapsed=$(( $(date +%s) - T0 ))s"
-[ "$TOTAL" = 18 ] && [ "$BAD" = 0 ]
+[ "$TOTAL" = 19 ] && [ "$BAD" = 0 ]

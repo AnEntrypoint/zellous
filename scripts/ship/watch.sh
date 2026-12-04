@@ -79,4 +79,12 @@ if ! live_ok; then
   log "$LIVE"
 fi
 live_ok || finish FAIL
+dialogs() { DIALOGS=$(timeout 330 node "$HERE/dialogs.mjs" --deployed 2>&1); echo "$DIALOGS" | tail -1 | grep -q '^DIALOGS_OK'; }
+if ! dialogs; then
+  log "$(echo "$DIALOGS" | grep -E '^FAIL|DIALOGS' | head -8 | cut -c1-240)"
+  log "dialog check failed; retrying once in 60 s"
+  sleep 60
+  dialogs || { log "$(echo "$DIALOGS" | grep -E '^FAIL|DIALOGS' | head -8 | cut -c1-240)"; finish FAIL; }
+fi
+log "$(echo "$DIALOGS" | tail -1)"
 finish OK

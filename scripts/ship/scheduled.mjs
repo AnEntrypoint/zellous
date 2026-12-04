@@ -37,6 +37,7 @@ add('page-share', 'page-share');
 add('csp-cdn', 'csp-live', [], { CSP_CDN: '1' });
 add('private-channel', 'private-channel');
 add('private-channel-red', 'private-channel', ['--red']);
+add('dialogs-red', 'dialogs', ['--red'], {}, 900);
 add('voice-restart', 'voice-restart');
 add('voice-restart-red', 'voice-restart', ['--red']);
 add('private-page', 'private-page');
