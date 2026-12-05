@@ -1160,3 +1160,6 @@ Live read of 8 relays: 2755 zellous-rtc records under the bridge owner key, 2026
 
 ## 592 decision B: the program name stays in clear, and the share dialog says so
 term-pair OK with new check term-pair-public, red 3/3; forward-share OK. Screenshot of the dialog at 390 px read.
+
+## 593 relay-only calls: relay servers only, and no direct fallback without one
+voice-relay OK 6/6 on local relays and a relaying stand-in on 127.0.0.2: connected 6555 ms direct, 6387 ms relayed; round trip 2 and 3 ms. Who loses: anyone with Force TURN on and no relay server could call directly (address shown); now the call is not joined and the page says why. Reds and window follow.

@@ -111,6 +111,11 @@ The hub forwards by decoding and re-encoding each source into a sender that has 
 - An event waits until every relay in the set has had it (two minute limit), not only the ones open at the time; of a replaceable record only the newest version waits.
 - With the clock fixed, a crashed relay's new offer is accepted at once, so `hub-handover.mjs --red` now shows both restart safeguards in the lost-join case.
 
+## Relay-only calls
+A per-person switch (**Voice & Audio → Relay-only calls**, `forceTurnEnabled`), off unless turned on. With it, every voice peer connection is given the TURN servers of the person's list and nothing else, with `iceTransportPolicy: 'relay'`: public STUN servers are not asked anything, no signal carries a host or reflexive candidate, and presence carries no `reflexive`. Without a relay server the call is not joined and the page says why (until 2026-12-05 the same switch fell back to a direct connection). Others see the relay server's address; the relay server sees yours. It covers calls (voice, video, screen), not file transfers or shared terminals, and applies from the next join.
+
+Cost: sound goes by way of the relay, so the delay added is the detour (direct path against path to the relay and on to the peer), more the farther the relay is from both. Measured only with a relay on the same host, where it is nothing: connected after 6.6 s direct and 6.4 s relayed, round trip 2 and 3 ms. Witness: `voice-relay.mjs` (red `--red`), with `turn-responder.mjs` relaying on 127.0.0.2.
+
 ## Voice thread VAD harness
 
 The voice-thread clip filter lives in wireweave `src/vad/`: rnnoise voice score, 3-frame mean, hysteresis, hangover and pre-roll, a pitch tracker (`pitch.js`) and a clip filter (`clip-filter.js`), with every constant named in `src/vad/constants.js`. The wasm is vendored at `docs/vendor/rnnoise/` (see its README.txt).
