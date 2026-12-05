@@ -13,6 +13,9 @@ Presence content gains one field; everything else is unchanged:
 - `readPresenceClaim({ nostrTools, secretKey, from, claim, session })` returns the pass event or null. It refuses a box over 4096 characters, a pass that does not name `from` and this session, an expired or revoked one, and a bad signature.
 - 1,132 bytes of claim; presence content grows to 1,266 bytes, every 30 s.
 
+## Guests read the host only
+Terminal, forward and store guests now ask relays for the host's presence alone (`DataSession` option `presenceFrom`, an `authors` filter), so what strangers leave in the room is neither sent to them nor checked.
+
 ## Asked of the host
 - Read it only for a key that holds no place. Budget the openings (a false box costs one key agreement, 5 to 16 ms): 20 a second leaves room over the 10 a second of the flood check.
 - Mark the key only when the pass's signer may view (or deposit), asked of the same rules as at the data channel.

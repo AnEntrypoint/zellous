@@ -1171,3 +1171,6 @@ voice-relay with TERM_APP=deployed ?local=1: 6/6; connected 6894 ms direct, 6887
 
 ## 596 guests of paired, forwarding and store shares claim their pass in presence, sealed to the host
 Answer to sharesies: B without the extra signature (docs/notes/presence-claim.md). wireweave test presence-claim green, red 2/2 twice. Presence content 1266 bytes. The flood check waits for a host that holds places.
+
+## 597 guests ask relays for the host presence only
+Raised by the sharesies host side: a joining guest was sent every announcement in the room. wireweave presence-claim test, red 2/2. First window: term-view failed once (direct connection not opened in 30 s at load 13) and passed on repeat.
