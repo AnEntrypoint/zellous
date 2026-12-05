@@ -1118,3 +1118,4 @@ wireweave 0ae1c87: session-seal, DataSession seal option, both Zellous guests se
 ## 578 pair answer may be sealed to the user
 wireweave: pairOpensFor and readPairAnswer open; Zellous publishes the record before showing the command. tests 62/62. Waits for the program side.
 \n## 579 two notes for approval: server export and templates, moderation appeals\nNothing built.\n
+## 580 pin sealed signalling and sharesies v2.0.14: the page pushed at 628fcd7 called pairOpensFor before the pinned library exported it
