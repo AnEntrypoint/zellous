@@ -1097,3 +1097,5 @@ Relays that can compare are asked only for what the full ones did not send; othe
 
 ## 567 budget in the daily run; reactions no longer staged
 Staging reactions raised active upload 83->125 KB/min for no download saved; removed. budget.mjs holds sizes and traffic under budget.json, BUDGET_OK, red fails join/return ceilings.
+
+## 568 pin: reactions not staged
