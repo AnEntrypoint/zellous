@@ -1218,3 +1218,6 @@ voice-seal and red 3, voice-relay red, turn-settings, voice-rail, voice-perms, r
 Release sum read from the release; checked, npx and github forms run with --help in an empty home. Window tag3 follows (hosts from the v2.0.18 tree; handover and late join again).
 
 ## 613 pinned sharesies v2.0.18 printed. Window tag3: all sharesies witnesses OK against the tag tree; running flood 1035 ms, stored 761 ms. handover (lostjoin 3414, 3435 ms) and late join (5836 ms) over their limits at load 17.
+
+## 614 a first visit fetches its scripts at once
+Deploy (stamp.mjs) leaves a hint for 279 scripts in a template; boot.js asks for them after the first paint. Local dist, 150 ms and 1.6 Mbit/s, 3 runs: ready 13.96 to 11.41 s, first paint 1.6 s both; hints sent in the head had put first paint at 5.7 s. No address asked twice, 307 requests both. Deployed before: ready 10.86 and 11.19 s. Window ld and the deployed reading follow.

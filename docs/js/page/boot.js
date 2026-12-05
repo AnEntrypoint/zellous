@@ -22,6 +22,8 @@
   }
   window.addEventListener('error',function(e){if(!window.appReady)return;if(e&&e.message)reportRuntimeError(e.message);});
   window.addEventListener('unhandledrejection',function(e){if(!window.appReady)return;var m=e&&e.reason&&(e.reason.message||String(e.reason));if(m)reportRuntimeError(m);});
+  // The deploy leaves a hint for every script in a template: asked for once something is on the screen.
+  requestAnimationFrame(function(){setTimeout(function(){var h=document.getElementById('zbHints');if(h)document.head.appendChild(h.content);},0);});
   log('boot-html');
   setProgress(2,'starting');
 })();

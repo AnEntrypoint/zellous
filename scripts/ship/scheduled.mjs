@@ -91,6 +91,7 @@ add('term-sealed', 'term-sealed', [], {}, 160);
 add('term-sealed-red', 'term-sealed', ['--red'], {}, 450);
 add('term-flood', 'term-flood', [], {}, 250);
 add('term-flood-red', 'term-flood', ['--red'], {}, 300);
+add('preload-list', 'preload-list', ['--check'], {}, 200);
 add('scheduled-dies', 'scheduled-dies', [], {}, 300);
 add('scheduled-dies-red', 'scheduled-dies', ['--red'], {}, 300);
 add('voice-rail', 'voice-rail', [], {}, 200);
