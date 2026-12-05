@@ -1199,3 +1199,6 @@ Five dev servers and one sharesies host of my crashed runs were still running; s
 
 ## 606 scheduled runs read the printed sharesies release and stop what they start
 sharesies-extract: git archive of SHARESIES_TAG with npm ci (10 s, kept per tag; v2.0.17 pins wireweave 46b53fb, the sibling had another installed). scheduled.mjs marks what jobs start, stops leftovers after each job, on SIGTERM, and a killed run is cleared by the next; the dev server goes with its starter. Check scheduled-dies (3), red. Window sj follows.
+
+## 607 terminal hosts carry the scheduled run mark
+Window sj against the v2.0.17 tree: term-sealed, term-view, term-pair, term-contain, term-guard, term-admin-end with red, terminal-entry, forward-share, bots-page, store-live, store-vectors, pictures, presence-order, term-flood all OK. scheduled-dies failed: hosts are spawned with a built environment that lacked the mark, so the sweep missed them. Added; window sd follows.

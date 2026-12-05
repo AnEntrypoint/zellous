@@ -18,7 +18,7 @@ const home = join(tmpdir(), 'bot-real-' + process.pid);
 mkdirSync(home, { recursive: true });
 const programs = [];
 const run = (command) => {
-  const child = spawn('script', ['-qfec', command, '/dev/null'], { detached: true, cwd: home, env: { PATH: process.env.PATH, HOME: home, TERM: 'xterm', COLUMNS: '200', LINES: '40', npm_config_cache: join(home, 'npm') } });
+  const child = spawn('script', ['-qfec', command, '/dev/null'], { detached: true, cwd: home, env: { ZL_RUN: process.env.ZL_RUN || '', PATH: process.env.PATH, HOME: home, TERM: 'xterm', COLUMNS: '200', LINES: '40', npm_config_cache: join(home, 'npm') } });
   const program = { text: '', child, done: false, type: (t) => child.stdin.write(t), stop: () => { try { process.kill(-child.pid, 'SIGTERM'); } catch {} } };
   let asked = false;
   child.stdout.on('data', (d) => {

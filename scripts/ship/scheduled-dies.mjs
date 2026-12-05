@@ -43,12 +43,14 @@ const runnerEnded = async (signal) => {
   }
   const env = { ...process.env, SCHED_OUT: path.join(temp, 'out'), SCHED_SCRATCH: path.join(temp, 'scratch'), ALERT_FILE: path.join(temp, 'alert.md'), SCHED_NO_GATE: '1' };
   delete env.ZL_RUN;
-  const run = spawn(process.execPath, [runner, 'term-sealed'], { cwd: root, env, stdio: 'ignore' });
+  let said = '';
+  const run = spawn(process.execPath, [runner, 'term-sealed'], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] });
+  for (const stream of [run.stdout, run.stderr]) stream.on('data', (d) => { said = (said + d).slice(-600); });
   const mark = 'zl-' + run.pid;
   const mine = () => marked((m) => m === mark);
   try {
     const up = await until(() => ['dev-server.mjs', 'sharesies.mjs'].every((n) => mine().some((p) => p.command.includes(n))), 120000);
-    if (!up) throw new Error('the job never had a dev server and a host running: ' + mine().map((p) => p.command.slice(0, 40)).join(' | '));
+    if (!up) throw new Error('the job never had a dev server and a host running: ' + mine().map((p) => p.command.slice(0, 40)).join(' | ') + ' | runner ' + (run.exitCode === null ? 'running' : 'ended ' + run.exitCode) + ': ' + said.split('\n').join(' / '));
     const before = mine().length;
     run.kill(signal);
     if (signal === 'SIGKILL') {

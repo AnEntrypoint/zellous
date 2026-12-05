@@ -79,7 +79,7 @@ const strip = (text) => text.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '').replace(/
 const runHost = (code) => {
   const boot = testnet.bootstrap.map((n) => n.host + ':' + n.port);
   const words = ['node', join(sharesiesDir, 'sharesies.mjs'), '--pair', code, '--input', '--danger-shell', ...boot.flatMap((b) => ['--bootstrap', b]), 'bash'];
-  const child = spawn('script', ['-qfec', words.map((w) => "'" + w + "'").join(' '), '/dev/null'], { detached: true, cwd: home, env: { PATH: process.env.PATH, HOME: home, TERM: 'xterm', COLUMNS: '120', LINES: '40' } });
+  const child = spawn('script', ['-qfec', words.map((w) => "'" + w + "'").join(' '), '/dev/null'], { detached: true, cwd: home, env: { ZL_RUN: process.env.ZL_RUN || '', PATH: process.env.PATH, HOME: home, TERM: 'xterm', COLUMNS: '120', LINES: '40' } });
   const host = { child, text: '', exited: false };
   child.stdout.on('data', (d) => { host.text += strip(String(d)); });
   child.stderr.on('data', (d) => { host.text += strip(String(d)); });

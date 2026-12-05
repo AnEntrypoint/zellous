@@ -111,7 +111,7 @@ export async function createRig({ hostDir = sharesiesDir, relayCount = 3 } = {})
   const runHost = (code, { command = ['bash'], flags = ['--input', '--danger-shell'], dir = hostDir, standIns = true } = {}) => {
     const boot = testnet.bootstrap.map((n) => n.host + ':' + n.port);
     const words = ['node', join(dir, 'sharesies.mjs'), '--pair', code, ...flags, ...boot.flatMap((b) => ['--bootstrap', b]), ...command];
-    const child = spawn('script', ['-qfec', words.map((w) => "'" + w + "'").join(' '), '/dev/null'], { detached: true, cwd: home, env: { PATH: (standIns ? bin + ':' : '') + process.env.PATH, HOME: home, TERM: 'xterm', COLUMNS: '100', LINES: '30' } });
+    const child = spawn('script', ['-qfec', words.map((w) => "'" + w + "'").join(' '), '/dev/null'], { detached: true, cwd: home, env: { ZL_RUN: process.env.ZL_RUN || '', PATH: (standIns ? bin + ':' : '') + process.env.PATH, HOME: home, TERM: 'xterm', COLUMNS: '100', LINES: '30' } });
     const host = { child, text: '', exited: false };
     child.stdout.on('data', (d) => { host.text += strip(String(d)); });
     child.stderr.on('data', (d) => { host.text += strip(String(d)); });
