@@ -21,6 +21,20 @@ export function addReminder(minutes, item) {
   write(list);
 }
 
+const BEFORE_MIN = 15;
+
+// Offered when someone says they are interested. It lives on this device: nothing reminds while the app is closed.
+export function offerEventReminder(event, place) {
+  const away = (event.start - Date.now()) / 60000;
+  if (!(away > 1)) return;
+  const early = away > BEFORE_MIN + 1;
+  const keep = () => {
+    addReminder(Math.max(0, (event.start - Date.now()) / 60000 - (early ? BEFORE_MIN : 0)), { ...place, text: '"' + event.title + '" ' + (early ? 'starts in ' + BEFORE_MIN + ' minutes' : 'is starting') });
+    window.ui.showToast('Reminder kept on this device', 4000, 'info', 'Nothing reminds you while Zellous is closed.');
+  };
+  window.ui.showToast('Interested in "' + event.title + '"', 15000, 'info', 'A reminder on this device? Nothing reminds you while Zellous is closed.', { label: early ? 'Remind me ' + BEFORE_MIN + ' min before' : 'Remind me when it starts', onClick: keep });
+}
+
 const flash = (id, tries = 12) => {
   const el = document.getElementById('m-' + id);
   if (!el) { if (tries > 0) setTimeout(() => flash(id, tries - 1), 250); return; }

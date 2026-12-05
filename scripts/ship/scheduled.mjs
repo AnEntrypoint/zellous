@@ -81,6 +81,8 @@ add('events-vectors', 'events-vectors', [], {}, 200);
 add('events-vectors-red', 'events-vectors', ['--red'], {}, 900);
 add('events-page', 'events-page', [], {}, 300);
 add('events-page-red', 'events-page', ['--red'], {}, 700);
+add('polls-page', 'polls-page', [], {}, 300);
+add('polls-page-red', 'polls-page', ['--red'], {}, 900);
 add('presence-order', 'presence-order', [], {}, 200);
 add('presence-order-red', 'presence-order', ['--red'], {}, 600);
 add('forum-deleted', 'forum-deleted', [], {}, 300);

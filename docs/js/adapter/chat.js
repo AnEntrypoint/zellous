@@ -2,6 +2,7 @@ import { veil } from '../features/word-filter.js';
 import { trait } from '../modules/registry.js';
 import { composerLock, LOCK_DM, resolveAuthor } from './frame.js';
 import { pollsFor } from '../features/polls.js';
+import { pollCard, pollPlace } from '../features/poll-controls.js';
 import { runCommand } from '../features/commands.js';
 import { unfurlText } from '../features/unfurl.js';
 import { toggleSaved } from '../features/saved.js';
@@ -143,9 +144,9 @@ export function buildChat({ v, S, call }) {
           if (mv) return mv;
           const p = sealedHere() ? null : pollsFor([m])[0];
           if (!p || !window.nostrPolls) return base;
-          const t = window.nostrPolls.tally(p.id, p.options.length);
-          window.nostrPolls.subscribe(p.id);
-          return { ...base, poll: { id: p.id, question: p.question, options: p.options, counts: t.counts, total: t.total, mine: t.mine } };
+          const serverId = dm ? null : window.state.currentServerId;
+          window.nostrPolls.subscribe(p.id, pollPlace(m, serverId, window.state.currentChannelId, p.question));
+          return { ...base, poll: pollCard(p, window.nostrPolls.tally(p.id, p.options.length), serverId, nameOf) };
         }))),
         chatInputValue: (v('chatInputValue', ''), v('currentChannel', null), v('activeDmPeer', null), drafts.get(draftKey())),
         replyTarget: v('replyTarget', null),

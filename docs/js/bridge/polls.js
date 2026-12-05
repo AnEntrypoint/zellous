@@ -4,6 +4,6 @@ export function installPolls(ww) {
   window.nostrPolls = {
     tally: (id, n) => polls.tally(id, n),
     vote: (id, i, n) => polls.vote(id, i, n),
-    subscribe: (id) => polls.subscribe(id)
+    subscribe: (id, place) => polls.subscribe(id, place)
   };
 }

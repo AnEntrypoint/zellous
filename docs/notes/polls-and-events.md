@@ -75,6 +75,10 @@ Left over: backdating. A vote or RSVP dated before a ban is counted like a messa
 4. **Closing is manual**, by the author or a moderator. Alternative: also a closing time in the question, applied by whoever's app is open.
 5. **No events or polls in private channels in this step.** Alternative: carry them inside the encrypted messages, a separate step.
 
-## Needs no approval, being built
+## Built
 
-E1, E2 (moderators may cancel, recorded), E3, E4, E5, E6 and P1 (not P1a, which is decision 2): the rules messages already follow, applied to records that skip them.
+All five decisions were approved as recommended on 2026-12-04. E1 to E6, P1, P1a and P2 to P4 are checked by `events-vectors.mjs` (with `--red`); what a person sees and clicks by `events-page.mjs` and `polls-page.mjs`.
+
+- A close is a record of kind 30078, `d` `zellous-poll-close:<server>:<poll message id>`. It carries the signed votes it counts (voter, time, choice, signature), because a voter's later vote replaces the earlier one on a relay; readers check every signature and recount. A poll with more than 400 votes cannot be closed yet.
+- A role limit is `d` `zellous-poll-limit:<server>:<poll message id>`: only the author's counts, the earliest one, and the app offers it only before anyone has voted. A limit published by other means after votes exist would narrow the count; only the author can do that, and the card then shows the limit.
+- Reminders are offered when someone says they are interested, 15 minutes before the start, and stay on that device.

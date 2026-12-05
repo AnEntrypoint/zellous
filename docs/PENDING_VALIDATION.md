@@ -1084,3 +1084,6 @@ LOGIN_OK; all six login reds caught (five in the full red run, the remote signer
 
 ## 562 polls: who may vote, closing, role limit (library)
 Vote counts only from a key that could post in the poll channel; close record (30078 zellous-poll-close) carries the signed votes because a later vote replaces the old one on relays, earliest valid close wins; author role limit (zellous-poll-limit). events-vectors EVENTS_OK, red 11/11; wireweave 53/53.
+
+## 563 polls and event reminders on screen
+Close and role limit offered on the card, refusals and not-a-secret-ballot said there; reminder offered on interested. Defect found by click: a notice button was under an open panel scrim, notices now above it. polls-page POLLS_PAGE_OK.

@@ -1,6 +1,7 @@
 import { registerModule } from '../registry.js';
 import { effect } from '@preact/signals';
 import { subscribeChannelEvents, subscribeServerEvents } from '../../features/events-feed.js';
+import { offerEventReminder } from '../../features/reminders.js';
 
 const RECENT_WINDOW_MS = 3 * 3600e3;
 
@@ -61,7 +62,9 @@ registerModule({
         rsvpEvent: (id) => call(() => {
           const ev = findEvent(id);
           if (!ev || !ctx.events) return;
-          return ctx.events.rsvp(ev, !ev.going.includes(state.nostrPubkey)).catch(failed('RSVP'));
+          const going = !ev.going.includes(state.nostrPubkey);
+          const channel = ctx.currentChannel();
+          return ctx.events.rsvp(ev, going).then(() => { if (going) offerEventReminder(ev, { channelId: ev.channelId, channelName: channel?.name || '', serverId: v('currentServerId', null) }); }, failed('RSVP'));
         }),
         deleteEvent: (id) => call(() => {
           const ev = findEvent(id);
