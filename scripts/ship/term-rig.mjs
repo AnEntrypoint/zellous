@@ -56,7 +56,7 @@ export const sandboxStandIns = (dir) => {
 // An older release of the program, exported from the checkout (which is only read) beside the installed dependencies.
 export const sharesiesRelease = (tag) => {
   const out = mkdtempSync(join(tmpdir(), 'sharesies-' + tag + '-'));
-  execFileSync('tar', ['-x', '-C', out], { input: execFileSync('git', ['-C', sharesiesDir, 'archive', tag], { maxBuffer: 1 << 28 }) });
+  execFileSync('tar', ['-x', '-C', out], { input: execFileSync('git', ['-C', process.env.SHARESIES_GIT || sharesiesDir, 'archive', tag], { maxBuffer: 1 << 28 }) });
   symlinkSync(join(sharesiesDir, 'node_modules'), join(out, 'node_modules'));
   return out;
 };

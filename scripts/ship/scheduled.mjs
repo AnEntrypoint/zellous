@@ -1,11 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync, execFileSync } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
+import { stopMarked } from './own-processes.mjs';
+import { sharesiesAt } from './sharesies-extract.mjs';
 
 const root = new URL('../../', import.meta.url).pathname.replace(/\/$/, '');
 const hyperagent = process.env.HYPERAGENT_DIR || path.join(root, '..', 'hyperagent');
 const alert = process.env.ALERT_FILE || path.join(hyperagent, 'specs', 'zellous-RED-opt-in-witnesses.md');
-const out = path.join(root, '.ship', 'scheduled');
+const out = process.env.SCHED_OUT || path.join(root, '.ship', 'scheduled');
 const scratch = process.env.SCHED_SCRATCH || '/config/tmp/zl-scheduled';
 const chrome = process.env.CHROME_EXE || '/usr/bin/chromium';
 const node22 = process.env.NODE22_BIN || '/config/nvm/versions/node/v22.23.5/bin';
@@ -89,6 +91,8 @@ add('term-sealed', 'term-sealed', [], {}, 160);
 add('term-sealed-red', 'term-sealed', ['--red'], {}, 450);
 add('term-flood', 'term-flood', [], {}, 250);
 add('term-flood-red', 'term-flood', ['--red'], {}, 300);
+add('scheduled-dies', 'scheduled-dies', [], {}, 400);
+add('scheduled-dies-red', 'scheduled-dies', ['--red'], {}, 400);
 add('voice-rail', 'voice-rail', [], {}, 200);
 add('voice-rail-red', 'voice-rail', ['--red'], {}, 280);
 add('gaps-page', 'gaps-page', [], {}, 300);
@@ -157,13 +161,41 @@ const holder = Number(fs.existsSync(lock) ? fs.readFileSync(lock, 'utf8') : 0);
 if (holder && fs.existsSync('/proc/' + holder)) { console.log('SCHEDULED_SKIPPED: run ' + holder + ' is still going'); process.exit(0); }
 fs.writeFileSync(lock, String(process.pid));
 
+// Everything a job starts carries this run's mark. What is left is stopped after the job and when the run is told to
+// end; what a killed run left behind, by the next one.
+const mark = 'zl-' + process.pid;
+const sweep = (match) => stopMarked(match);
+sweep((m) => /^zl-\d+$/.test(m) && !fs.existsSync('/proc/' + m.slice(3)));
+for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(signal, () => { sweep((m) => m === mark); fs.rmSync(lock, { force: true }); process.exit(143); });
+
+const wireweave = process.env.WIREWEAVE_DIR || path.join(root, '..', 'wireweave');
+const checkout = process.env.SHARESIES_GIT || path.join(root, '..', 'sharesies');
+let sharesies = '';
+let missing = '';
+try {
+  const { SHARESIES_TAG } = await import(path.join(wireweave, 'src', 'sharesies-release.js'));
+  sharesies = sharesiesAt(SHARESIES_TAG, checkout);
+  console.log('sharesies ' + SHARESIES_TAG + ' from ' + sharesies);
+} catch (error) { missing = 'the sharesies release the page names could not be made ready: ' + String(error.message).split('\n')[0]; }
+
 const head = (dir) => { try { return execFileSync('git', ['-C', dir, 'rev-parse', '--short', 'HEAD']).toString().trim(); } catch { return '?'; } };
 const heads = 'zellous ' + head(root) + ', design ' + head(path.join(root, '..', 'design')) + ', wireweave ' + head(path.join(root, '..', 'wireweave'));
-const run = (job, index) => {
+const start = ([command, ...args], env) => new Promise((resolve) => {
+  const child = spawn(command, args, { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] });
+  const chunks = { out: [], err: [] };
+  child.stdout.on('data', (d) => chunks.out.push(d));
+  child.stderr.on('data', (d) => chunks.err.push(d));
+  child.on('close', (status) => resolve({ status, stdout: Buffer.concat(chunks.out).toString(), stderr: Buffer.concat(chunks.err).toString() }));
+});
+const run = async (job, index) => {
   const dir = path.join(scratch, job.name);
   fs.mkdirSync(dir, { recursive: true });
-  const env = { CHROME_EXE: chrome, TMPDIR: dir, OUT_DIR: dir, SHOT_DIR: path.join(dir, 'shots'), PORT: 5800 + index, RELAY_PORT: 8500 + index, BLOSSOM_PORT: 8700 + index, CDP_BASE: 12000 + index * 20, RELAY_BASE: 8900 + index * 20, ...job.env };
-  const result = spawnSync('node', [path.join(hyperagent, 'scripts', 'gate-ticket.cjs'), 'run', 'zellous-sched-' + job.name, '--', 'env', ...Object.entries(env).map(([k, v]) => k + '=' + v), 'timeout', '--foreground', String(job.seconds), 'node', 'scripts/ship/' + job.script + '.mjs', ...job.args], { cwd: root, env: { ...process.env, GATE_FORCE: '1', GATE_TREE: 'wip' }, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const env = { CHROME_EXE: chrome, TMPDIR: dir, OUT_DIR: dir, SHOT_DIR: path.join(dir, 'shots'), PORT: 5800 + index, RELAY_PORT: 8500 + index, BLOSSOM_PORT: 8700 + index, CDP_BASE: 12000 + index * 20, RELAY_BASE: 8900 + index * 20, SHARESIES_DIR: sharesies || '/nonexistent/sharesies', SHARESIES_GIT: checkout, ZL_RUN: mark, ...job.env };
+  // SCHED_NO_GATE: for a run that is itself inside a window and already holds the host.
+  const ticket = process.env.SCHED_NO_GATE ? [] : ['node', path.join(hyperagent, 'scripts', 'gate-ticket.cjs'), 'run', 'zellous-sched-' + job.name, '--'];
+  const result = await start([...ticket, 'env', ...Object.entries(env).map(([k, v]) => k + '=' + v), 'timeout', '--foreground', String(job.seconds), 'node', 'scripts/ship/' + job.script + '.mjs', ...job.args], { ...process.env, ZL_RUN: mark, GATE_FORCE: '1', GATE_TREE: 'wip' });
+  const left = sweep((m) => m === mark);
+  if (left.length) console.log('stopped ' + left.length + ' process' + (left.length === 1 ? '' : 'es') + ' ' + job.name + ' left running');
   const log = (result.stdout || '') + (result.stderr || '');
   fs.writeFileSync(path.join(out, job.name + '.log'), log);
   fs.rmSync(dir, { recursive: true, force: true });
@@ -173,15 +205,16 @@ const run = (job, index) => {
 };
 
 const lines = [];
-const failed = [];
+const failed = missing ? ['RED  sharesies-release (' + missing + ')'] : [];
+if (missing) { console.log(failed[0]); lines.push(failed[0]); }
 const started = new Date();
 for (const job of wanted) {
   const index = jobs.indexOf(job);
-  let result = run(job, index);
+  let result = await run(job, index);
   let note = 'ok   ' + job.name;
   if (!result.ok) {
     fs.writeFileSync(path.join(out, job.name + '.first.log'), result.log);
-    const again = run(job, index);
+    const again = await run(job, index);
     if (again.ok) note = 'FLAKY ' + job.name + ' (failed once: ' + result.why + ')';
     else { note = 'RED  ' + job.name + ' (exit ' + again.status + ': ' + again.why + ')'; failed.push(note); }
   }

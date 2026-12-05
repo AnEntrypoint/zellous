@@ -116,6 +116,10 @@ const server = http.createServer(async (req, res) => {
   send(res, 200, body, { 'Content-Type': type, 'Content-Length': body.length });
 });
 
+// Started by a witness: it goes when its starter does, however that one died.
+const starter = Number(process.env.DIES_WITH || 0);
+if (starter) setInterval(() => { try { process.kill(starter, 0); } catch { process.exit(0); } }, 1000).unref();
+
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`serving ${ROOT} at http://127.0.0.1:${PORT}/`);
   console.log(`nostr-chat: http://127.0.0.1:${PORT}/nostr-chat/`);

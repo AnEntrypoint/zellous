@@ -16,7 +16,7 @@ export const guardLive = (serverId, who, { external = false } = {}) => {
 export const launchOptions = { headless: true, args: ['--no-sandbox'], ...(process.env.CHROME_EXE ? { executablePath: process.env.CHROME_EXE } : {}) };
 
 export const startDevServer = (port, { detached = false, args = [], env = {} } = {}) =>
-  spawn('node', ['scripts/dev-server.mjs', ...args], { cwd: root, env: { ...process.env, ZELLOUS_LOCAL_DEPS: '1', PORT: String(port), ...env }, stdio: 'ignore', detached });
+  spawn('node', ['scripts/dev-server.mjs', ...args], { cwd: root, env: { ...process.env, ZELLOUS_LOCAL_DEPS: '1', PORT: String(port), DIES_WITH: String(process.pid), ...env }, stdio: 'ignore', detached });
 
 export const remapWebSockets = (port) => {
   const W = window.WebSocket;
