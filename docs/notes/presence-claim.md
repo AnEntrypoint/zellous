@@ -28,5 +28,5 @@ A flood of false claims uses the opening budget and delays claims. Someone with 
 ## Measured (this host, 1,800 announcements left by strangers, three relays)
 Before (wireweave 5bb1ca3): 5,400 of them sent to the joining guest, watching after 7,787 ms. After: none sent, watching after 870 ms. Check: `term-flood.mjs` (red `--red`).
 
-## With a flood running (host: sharesies main 0f59e4d, not yet released)
-10 fresh presences a second from 30 s before the click: a page guest with access watches after 1,405 and 1,528 ms; a guest sending no claim had not got in after 60 s. Check: `term-flood.mjs --running` (red `--running --red`). The released 2.0.17 holds places for web-link guests only.
+## With a flood running (hosts: sharesies main 0f59e4d, and the released 2.0.18)
+10 fresh presences a second from 30 s before the click: a page guest with access watches after 1,405 and 1,528 ms; a guest sending no claim had not got in after 60 s. Check: `term-flood.mjs --running` (red `--running --red`). 2.0.18, the release the page names, holds places for claims; 2.0.17 and older ignore them.
