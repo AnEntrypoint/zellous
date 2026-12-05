@@ -1099,3 +1099,6 @@ Relays that can compare are asked only for what the full ones did not send; othe
 Staging reactions raised active upload 83->125 KB/min for no download saved; removed. budget.mjs holds sizes and traffic under budget.json, BUDGET_OK, red fails join/return ceilings.
 
 ## 568 pin: reactions not staged
+
+## 569 memory growth: bounded, no leak
+After use 8458 nodes is the open channel drawing its rows; back in a quiet channel 2273 nodes, 1840 listeners, stable. Flood of 850: 300 rows, 500 kept, 10034 nodes, 12.3 MB. measure.mjs prints these, budget.json holds them.

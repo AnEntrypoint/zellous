@@ -9,7 +9,7 @@ const red = process.argv.includes('--red');
 const measure = (env) => {
   if (!red && process.env.BUDGET_FROM) return JSON.parse(readFileSync(process.env.BUDGET_FROM, 'utf8')).metrics;
   const out = root + '.ship/budget' + (red ? '-red' : '') + '.json';
-  const run = spawnSync(process.execPath, [new URL('./measure.mjs', import.meta.url).pathname], { env: { ...process.env, PARTS: 'size,local', MEASURE_OUT: out, ...env }, encoding: 'utf8', timeout: 480000 });
+  const run = spawnSync(process.execPath, [new URL('./measure.mjs', import.meta.url).pathname], { env: { ...process.env, PARTS: 'size,local', MEASURE_OUT: out, ...env }, encoding: 'utf8', timeout: 700000 });
   if (run.status !== 0) { console.log((run.stdout || '').split('\n').filter((l) => /FAIL/.test(l)).join('\n')); console.log('BUDGET_FAIL the measurement did not finish'); process.exit(1); }
   return JSON.parse(readFileSync(out, 'utf8')).metrics;
 };

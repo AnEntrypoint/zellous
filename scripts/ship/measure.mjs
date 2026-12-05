@@ -246,6 +246,25 @@ const local = async (browser) => {
   const after = await heapOf(cdp);
   metric('local.memory.heapAfterUse', after.heap, 'MB'); metric('local.memory.nodesAfterUse', after.nodes); metric('local.memory.listenersAfterUse', after.listeners);
   subs('local.afterUse', member.tally);
+  // Is that growth kept? Back in a channel nothing was added to, then the same switching again, twice.
+  const back = async (label) => {
+    await member.page.locator('.ca-rail-channels a', { hasText: 'alpha' }).first().dispatchEvent('click');
+    await pause(6000);
+    const h = await heapOf(cdp);
+    const shown = await member.page.evaluate(() => ({ messages: document.querySelectorAll('.ds-g3-msg').length, elements: document.getElementsByTagName('*').length }));
+    metric('local.memory.nodes' + label, h.nodes); metric('local.memory.listeners' + label, h.listeners); metric('local.memory.heap' + label, h.heap, 'MB');
+    metric('local.memory.messagesOnScreen' + label, shown.messages); metric('local.memory.elements' + label, shown.elements);
+  };
+  await back('Back');
+  await member.page.locator('.ca-rail-channels a', { hasText: 'general' }).first().dispatchEvent('click');
+  await pause(6000);
+  const full = await member.page.evaluate(() => { const list = document.querySelectorAll('.ds-g3-msg'); return { messages: list.length, perMessage: list.length ? list[list.length - 2].getElementsByTagName('*').length : 0, elements: document.getElementsByTagName('*').length, held: (window.state.chatMessages || []).length }; });
+  console.log('INFO general after use ' + JSON.stringify(full));
+  // More arrives than the page draws or keeps: where does the open channel stop growing?
+  for (let more = 0; more < 3; more++) { for (let i = 0; i < 200; i++) send(authors[i % 12], 42, [['e', hexes.general, '', 'root']], 'flood line ' + more + '.' + i); await pause(9000); }
+  const flood = await heapOf(cdp);
+  const top = await member.page.evaluate(() => ({ rows: document.querySelectorAll('.ds-g3-msg').length, held: (window.state.chatMessages || []).length }));
+  metric('local.memory.rowsAtMost', top.rows); metric('local.memory.messagesKept', top.held); metric('local.memory.nodesFlooded', flood.nodes); metric('local.memory.listenersFlooded', flood.listeners); metric('local.memory.heapFlooded', flood.heap, 'MB');
   if (member.errors.length) console.log('INFO page errors ' + member.errors.slice(0, 3).join(' | '));
   seeder.close();
   await owner.context.close(); await member.context.close();

@@ -21,5 +21,10 @@
   "local.memory.nodes": 3200,
   "local.memory.nodesAfterUse": 9500,
   "local.memory.listenersAfterUse": 8200,
-  "local.memory.heapAfterUse": 16
+  "local.memory.heapAfterUse": 16,
+  "local.memory.nodesBack": 2800,
+  "local.memory.listenersBack": 2200,
+  "local.memory.rowsAtMost": 320,
+  "local.memory.messagesKept": 500,
+  "local.memory.nodesFlooded": 12500
 }
