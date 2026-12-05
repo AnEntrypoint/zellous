@@ -1163,3 +1163,5 @@ term-pair OK with new check term-pair-public, red 3/3; forward-share OK. Screens
 
 ## 593 relay-only calls: relay servers only, and no direct fallback without one
 voice-relay OK 6/6 on local relays and a relaying stand-in on 127.0.0.2: connected 6555 ms direct, 6387 ms relayed; round trip 2 and 3 ms. Who loses: anyone with Force TURN on and no relay server could call directly (address shown); now the call is not joined and the page says why. Reds and window follow.
+
+## 594 pinned wireweave 5bb1ca3 design ee6b4b0: relay-only calls. Window vr: voice-relay OK, red 3/3, turn-settings OK and red, voice-rail, room3, witness 19/19. My failover step was run without its arguments (0 scenarios, always fails); failover:close:3 and crash:3 then passed, 5215 and 4800 ms.
