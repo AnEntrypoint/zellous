@@ -26,7 +26,7 @@ if (process.argv.includes('--red')) {
     ['with the extension key kept on this page', ['/bridge/auth.js', 'const pk = await a.loginWithExtension();', 'const sk0 = localStorage.getItem("zn_sk"); const pk = await a.loginWithExtension(); localStorage.setItem("zn_sk", sk0);'], 'login-nip07'],
     ['with the chosen extension not asked again', ['/page/start.js', 'if (chosen) await auth.resumeSigner(chosen);', ''], 'login-nip07-reload'],
     ['with a new key made in place of a signer that refused', ['/page/start.js', 'const newKey = !signedIn && !chosen;', 'const newKey = !signedIn && !auth.init();'], 'login-nip07-refused'],
-    ['with the remote signer session not restored', ['/wireweave-bridge.js', 'if (ww.remote) await ww.remote.restore()', 'if (!ww) await ww.remote.restore()'], 'login-nip46'],
+    ['with the remote signer session not restored', ['/remote-signer.js', 'if (!saved || this.auth.pubkey ||', 'if (true ||'], 'login-nip46'],
   ].map(([name, change, expect]) => redRun(process.argv[1], { name, env: { LOGIN_MUTATIONS: JSON.stringify([change]) }, expect }));
   console.log(results.every(Boolean) ? 'LOGIN_RED_OK ' + results.length : 'LOGIN_RED_FAIL');
   process.exit(results.every(Boolean) ? 0 : 1);
@@ -206,7 +206,9 @@ try {
   const connected = b.waitForEvent('load', { timeout: 40000 }).then(() => true, () => false);
   await twice(b, /^Connect$/);
   const came = await connected;
-  await ready(b);
+  await b.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
+  await eventually(async () => (await pubkey(b)) === userPk, 15000);
+  await b.locator('#frSkip').click({ timeout: 2500 }).catch(() => {});
   const asBunker = await stored(b);
   check('login-nip46 a bunker address signs in with the signer\u2019s key and keeps no secret key of it on this page', came && (await pubkey(b)) === userPk && !asBunker.zn_sk && !!asBunker.zn_bunker && !asBunker.zn_bunker.includes(hex(userSecretKey)));
   await reload(b);
