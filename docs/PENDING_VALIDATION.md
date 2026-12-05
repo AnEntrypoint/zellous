@@ -1211,3 +1211,5 @@ As approved (voice-signal-sealing.md). voice-seal: OK, red 3 cases (the downgrad
 
 ## 610 voice sealing window results
 voice-seal and red 3, voice-relay red, turn-settings, voice-rail, voice-perms, room3, video3, failover close and crash, rejoin, browser witness 19/19. voice-relay failed because it read signals from relays: now reads what the page hands to be sealed (OK). voice-restart crashed on the old library too (harness lacked presence order): fixed, OK, red 5. hub-handover and latejoin over their limits under load, A/B in voice-signal-sealing.md; to repeat on a quiet host. Join time unchanged, 785 to 1137-1248 bytes a signal.
+
+## 611 pinned wireweave with sealed voice signals
