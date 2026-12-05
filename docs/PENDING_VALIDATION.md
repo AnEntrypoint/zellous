@@ -1143,3 +1143,6 @@ Delegation name held for a decision. Notes only.
 ## 585 pin policy request split; window pol: audit automod bots-page bridge-role invite-reload invites role-editor screening slowmode voice-rail OK, witness 19 legs failed=0; account-relays aborted under node 24 (my wrong invocation), OK run as scheduled.mjs runs it
 
 ## 586 pin files listedCopy, ahead of the page that uses it
+
+## 587 a file a store lost is sent again by clicks; the offer to upload to a public server no longer shows for a store-only file
+store-live OK with store-resend, store-resend-add (printed command run as printed against v2.0.15), store-resend-forgotten, store-resend-private. Released sharesies keeps an index entry whose blob is gone and drops a new deposit: noted in file-store.md.

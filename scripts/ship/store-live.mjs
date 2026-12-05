@@ -1,16 +1,18 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
-import { check, createRig, eventually, failed, redRun, wait, wireweaveDir } from './term-rig.mjs';
+import { check as record, createRig, eventually, failed, redRun, wait, wireweaveDir } from './term-rig.mjs';
 
 // A file store by clicks against the real released store: the line the dialog prints for checking the release file first
 // is run as printed (it fetches the file from GitHub, compares its sum and runs that copy), with only --name already in it.
 // Pair, deposit what only the store holds, fetch it as a second member, a copy beside a public one, and removal.
 const WARNING = 'A store is run by an admin on their own computer. They keep what you deposit, can see that you did, and see your network address.';
 const extra = JSON.parse(process.env.STORE_MUTATIONS || '[]');
+// A red run stops at the check it is about.
+const check = (name, ok, detail) => { record(name, ok, detail); if (name.split(' ')[0] === process.env.STORE_STOP) throw 'done'; };
 // --held: the store is started with --quarantine on, and only what a held deposit looks like is run.
 const heldRun = process.argv.includes('--held');
 
@@ -18,8 +20,9 @@ if (process.argv.includes('--red')) {
   const cases = [
     ['without the warning before the first use of a store', ['/features/file-stores.js', "const mark = 'zellous-store-warned:' + store;", "return true; const mark = 'zellous-store-warned:' + store;"], 'store-warned'],
     ['without the bytes being sent to the store', ['/features/files-panel.js', 'try { await deposit(store.key, listed,', 'try { if (0) await deposit(store.key, listed,'], 'store-only'],
+    ['without asking for the owner\u2019s copy when nothing holds the file', ['/features/files-panel.js', 'return askForCopy(store, file, row, send, refused);', 'return refused(e);'], 'store-resend'],
   ];
-  const ok = cases.map(([name, change, expect]) => redRun(process.argv[1], { name, env: { STORE_MUTATIONS: JSON.stringify([change]) }, expect })).every(Boolean);
+  const ok = cases.map(([name, change, expect]) => redRun(process.argv[1], { name, env: { STORE_MUTATIONS: JSON.stringify([change]), STORE_STOP: expect }, expect })).every(Boolean);
   console.log(ok ? 'STORE_LIVE_RED_OK ' + cases.length : 'STORE_LIVE_RED_FAIL');
   process.exit(ok ? 0 : 1);
 }
@@ -166,6 +169,51 @@ try {
   const note = seen ? flat(await row(member, 'secret.txt').locator('.files-kept').innerText()) : '';
   const fetched = seen ? await save(member, 'secret.txt', 'Use it') : { asked: '', body: null };
   check('store-fetch another member sees which store keeps it, is warned, and saves the same bytes from the store', note === 'Kept by Shelf. Not on any public file server.' && fetched.asked.includes(WARNING) && fetched.body === 'only the shelf has this', note + ' | saved ' + (fetched.body === null ? 'nothing: ' + await status(member) : fetched.body.length + ' bytes'));
+
+  at = 'resend';
+  const lostBody = 'only the shelf has this';
+  const folder = join(home, '.sharesies', 'store-files');
+  rmSync(join(folder, 'blobs', sha(lostBody)));
+  await act(member, 'Save', 'secret.txt');
+  const said404 = await says(member, /did not give it/);
+  const reason = await status(member);
+  await act(owner, 'Send again to Shelf', 'secret.txt');
+  const mine = row(owner, 'secret.txt').getByLabel('Your copy of secret.txt for Shelf');
+  const asks = await mine.waitFor({ timeout: 30000 }).then(() => true, () => false);
+  let wrong = false;
+  const offer = async (body) => mine.setInputFiles({ name: 'secret.txt', mimeType: 'text/plain', buffer: Buffer.from(body) });
+  if (asks) {
+    await offer('some other text');
+    wrong = await says(owner, /not the same file/, 15000);
+    await offer(lostBody);
+  }
+  // The released store still has the file in its index: it takes the bytes and writes nothing.
+  const told = asks && await says(owner, /says it has it but does not give it back/);
+  const printedAdd = (await status(owner)).split('in place of FILE: ')[1] || '';
+  check('store-resend after the store lost a file, its owner is asked for their copy, another file is refused, and a store that cannot give it back is not said to keep it', said404 && asks && wrong && told && printedAdd === SHARESIES_RUN_COMMAND + ' store add FILE', 'member told: ' + reason + ' | asked ' + asks + ', wrong refused ' + wrong + ', told ' + told + ' | ' + await status(owner));
+  const own = join(home, 'secret.txt');
+  writeFileSync(own, lostBody);
+  const adding = spawn('script', ['-qfec', printedAdd.replace(/FILE$/, "'" + own + "'"), '/dev/null'], { cwd: home, env: { PATH: process.env.PATH, HOME: home, TERM: 'xterm', COLUMNS: '200', LINES: '40', npm_config_cache: join(home, 'npm') } });
+  let added = '';
+  adding.stdout.on('data', (d) => { added += d; });
+  await new Promise((done) => { const timer = setTimeout(() => { adding.kill('SIGKILL'); done(); }, 120000); adding.on('exit', () => { clearTimeout(timer); done(); }); });
+  const healed = told ? await save(member, 'secret.txt') : { body: null };
+  check('store-resend-add the printed command, run at that computer as printed, puts it back and a member saves it', /kept /.test(added) && healed.body === lostBody, flat(added).slice(-120) + ' | saved ' + (healed.body === lostBody));
+
+  // A store that has forgotten the file altogether takes it from its owner by clicks alone.
+  const indexFile = join(folder, 'index.json');
+  const index = JSON.parse(readFileSync(indexFile, 'utf8'));
+  delete index.files[sha(lostBody)];
+  writeFileSync(indexFile, JSON.stringify(index));
+  rmSync(join(folder, 'blobs', sha(lostBody)));
+  await act(owner, 'Send again to Shelf', 'secret.txt');
+  const again = await mine.waitFor({ timeout: 30000 }).then(() => true, () => false);
+  if (again) await offer(lostBody);
+  const taken = again && await eventually(async () => (await mine.count()) === 0 && /The store Shelf keeps a copy/.test(await status(owner)), 90000);
+  const back = taken ? await save(member, 'secret.txt') : { body: null };
+  check('store-resend-forgotten a store that forgot the file keeps it again from the owner\u2019s copy and a member saves it', taken && kept(sha(lostBody)) && back.body === lostBody, 'asked ' + again + ', taken ' + taken + ', saved ' + (back.body === lostBody) + ' | ' + await status(owner));
+  const offered = await owner.locator('.files-restore').count() + await member.locator('.files-restore').count();
+  check('store-resend-private a file listed only on a store was never offered to or sent to a public file server', !blobs.has(sha(lostBody)) && offered === 0, 'on a public server ' + blobs.has(sha(lostBody)) + ', public offers ' + offered);
 
   at = 'copy';
   await choose(owner, 'later.txt', 'public first, kept later', '');

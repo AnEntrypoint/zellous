@@ -117,15 +117,45 @@ export function showFiles(serverId, channel) {
     if (done.held) heldBack.add(key + ' ' + file.sha256);
     else heldBack.delete(key + ' ' + file.sha256);
     say(done.held ? 'The store ' + name + ' has it, waiting for its admin before anyone can fetch it.' : 'The store ' + name + ' keeps a copy.');
+    return done;
+  };
+
+  // A store that still has a file in its index takes the bytes again and does not write them, also when its copy is gone.
+  const givenBack = async (key, file) => {
+    const name = storeName(serverId, key);
+    say('Checking that the store ' + name + ' gives it back\u2026');
+    try { await withStore(key, (guest) => guest.fetch({ channel: channel.id, sha256: file.sha256, size: file.size })); } catch (e) {
+      if (!/not available/.test(e.message)) throw new Error('The store ' + name + ' took it but could not be asked for it again: ' + e.message);
+      const caps = window.__zellous.capabilities;
+      throw new Error('The store ' + name + ' says it has it but does not give it back: its copy there is damaged or gone. Its admin can put it back at that computer, with the path of the file in place of FILE: ' + caps.SHARESIES_RUN_COMMAND + ' store add FILE');
+    }
   };
 
   const keepIn = async (store, file, row) => {
+    row.querySelector('.files-resend')?.parentElement.remove();
     if (!await warnedOf(store.key, store.name)) return say('Nothing was sent.');
-    try {
-      const bytes = new Uint8Array(await bytesOf(file));
-      await deposit(store.key, file, bytes);
-      if (!file.stores.includes(store.key)) await files.keep(serverId, channel.id, file, store.key);
-    } catch (e) { failed('The store did not take ' + file.name, e); row.querySelectorAll('button').forEach((b) => { b.disabled = false; }); }
+    const send = async (bytes) => {
+      const listed = file.stores.includes(store.key);
+      const done = await deposit(store.key, file, bytes);
+      if (!listed) await files.keep(serverId, channel.id, file, store.key);
+      else if (!done.held) { await givenBack(store.key, file); say('The store ' + store.name + ' keeps a copy.'); }
+    };
+    const refused = (e) => { failed('The store did not take ' + file.name, e); row.querySelectorAll('button').forEach((b) => { b.disabled = false; }); };
+    let bytes;
+    try { bytes = new Uint8Array(await bytesOf(file)); } catch (e) { say(e.message); return askForCopy(store, file, row, send, refused); }
+    try { await send(bytes); } catch (e) { refused(e); }
+  };
+
+  // Nothing still holds it: the person who added it may have it. It goes to the store they asked for and nowhere else.
+  const askForCopy = (store, file, row, send, refused) => {
+    const copy = el('input', { type: 'file', className: 'modal-input files-resend' });
+    copy.setAttribute('aria-label', 'Your copy of ' + file.name + ' for ' + store.name);
+    const asking = el('div', { className: 'modal-field' }, hint('If you still have this file, choose it to send it to ' + store.name + '.'), copy);
+    copy.addEventListener('change', async () => {
+      if (!copy.files[0]) return;
+      try { await send(new Uint8Array(await (await files.listedCopy(file, copy.files[0])).arrayBuffer())); asking.remove(); } catch (e) { refused(e); copy.value = ''; }
+    });
+    row.append(asking);
   };
 
   const fetched = async (file, row) => {
@@ -136,7 +166,7 @@ export function showFiles(serverId, channel) {
       return bytes;
     } catch (e) {
       say(e.message);
-      if (e.code === 'gone' && !row.querySelector('.files-restore')) {
+      if (e.code === 'gone' && file.urls.length && !row.querySelector('.files-restore')) {
         const copy = el('input', { type: 'file', className: 'modal-input files-restore' });
         copy.setAttribute('aria-label', 'Your copy of ' + file.name);
         copy.addEventListener('change', async () => {
