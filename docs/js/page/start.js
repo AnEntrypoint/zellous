@@ -20,7 +20,10 @@ async function initNostr() {
   auth.bindUI();
 
   serverManager.init();
-  if (roomParam) {
+  // A member who opens or reloads an invite link is taken to the server, not asked to join it again.
+  if (roomParam && (state.servers || []).some((s) => s.id === roomParam)) {
+    serverManager.switchTo(roomParam);
+  } else if (roomParam) {
     serverManager.showJoinPreview(roomParam, () => serverManager.join(roomParam), newKey ? () => window.ui?.showFirstRun?.(true) : null, window.__zellous.helpers.invites.param(location.href));
   }
   if (new URLSearchParams(location.search).get('create') === 'server' && window.serverManager?.showCreateModal) {
