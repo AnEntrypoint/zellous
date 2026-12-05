@@ -1112,3 +1112,4 @@ Roles dialog, Overview tab: what each role really may do (asked of the resolver)
 Cause: voice-rooms and edges-voice-rooms ranked with browsing subscriptions, so a relay at its subscription limit never held them (at 12 per relay: held 0 on all six, rail empty). Now ranked with voice presence. voice-rail OK twice, red 1/1; wireweave test sub-order; subs-cap OK both modes. On a capped relay two browsing subscriptions wait instead.
 
 ## ## 575 pin the voice rail ranking (wireweave 6aa5ffa)
+\n## 576 budget verified end to end, maturity table brought up to date\nbudget BUDGET_OK in 423 s (limit 700), budget --red in 271 s.\n
