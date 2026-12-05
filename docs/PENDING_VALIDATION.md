@@ -1131,3 +1131,5 @@ Nothing built.
 
 ## 581 live pairing was broken 03:44Z to 04:22Z by my push; lint now checks page against pinned exports
 term-view against the deployed page (TERM_APP) TERM_VIEW_OK after the pin. pin-exports OK 49 uses; with PIN=6aa5ffa it names capabilities.pairOpensFor.
+
+## 582 printed sharesies tag v2.0.15 (file sum checked on this host; sharesies-tag, bot-real, store-live OK against the release; sharesies-tag red before the move)
