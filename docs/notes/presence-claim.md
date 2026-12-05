@@ -25,5 +25,8 @@ Terminal, forward and store guests now ask relays for the host's presence alone 
 ## What it does not stop
 A flood of false claims uses the opening budget and delays claims. Someone with access can hold their 2 places. A kept announcement sent again takes only that guest's own place. Relays learn that a key claims a pass, not whose.
 
+## Measured (this host, 1,800 announcements left by strangers, three relays)
+Before (wireweave 5bb1ca3): 5,400 of them sent to the joining guest, watching after 7,787 ms. After: none sent, watching after 870 ms. Check: `term-flood.mjs` (red `--red`).
+
 ## Check still owed
 With 10 fresh presences a second, a Zellous page guest with access joins within 3 s: run once a host holds places for claims.

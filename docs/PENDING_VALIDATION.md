@@ -1176,3 +1176,6 @@ Answer to sharesies: B without the extra signature (docs/notes/presence-claim.md
 Raised by the sharesies host side: a joining guest was sent every announcement in the room. wireweave presence-claim test, red 2/2. First window: term-view failed once (direct connection not opened in 30 s at load 13) and passed on repeat.
 
 ## 598 pinned wireweave 0d1ad80: presence claim and host-only presence. Window pc2 PART_DONE 0: term-view twice, term-pair, term-sealed, store-live, forward-share.
+
+## 599 guest flood check: strangers left in a room no longer slow a join
+term-flood, 1800 stored strangers on 3 relays: wireweave 5bb1ca3 sent 5400 to the guest, watching after 7787 and 7231 ms; 0d1ad80 sent none, 870 and 812 ms. Red 2/2. A running flood against host places for claims waits for sharesies 2.0.18.

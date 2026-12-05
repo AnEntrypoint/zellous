@@ -87,6 +87,8 @@ add('seal-page', 'seal-page', [], {}, 200);
 add('seal-page-red', 'seal-page', ['--red'], {}, 560);
 add('term-sealed', 'term-sealed', [], {}, 160);
 add('term-sealed-red', 'term-sealed', ['--red'], {}, 450);
+add('term-flood', 'term-flood', [], {}, 250);
+add('term-flood-red', 'term-flood', ['--red'], {}, 300);
 add('voice-rail', 'voice-rail', [], {}, 200);
 add('voice-rail-red', 'voice-rail', ['--red'], {}, 280);
 add('gaps-page', 'gaps-page', [], {}, 300);
