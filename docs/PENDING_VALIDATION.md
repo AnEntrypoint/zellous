@@ -1141,3 +1141,5 @@ wireweave policy/store.js: owner request stable, staff request separate. Live se
 Delegation name held for a decision. Notes only.
 
 ## 585 pin policy request split; window pol: audit automod bots-page bridge-role invite-reload invites role-editor screening slowmode voice-rail OK, witness 19 legs failed=0; account-relays aborted under node 24 (my wrong invocation), OK run as scheduled.mjs runs it
+
+## 586 pin files listedCopy, ahead of the page that uses it
