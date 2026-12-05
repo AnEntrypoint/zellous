@@ -1,6 +1,6 @@
 # Encrypted signalling for shares: a design note
 
-Status: proposed 2026-12-05, nothing built. It changes what wireweave publishes, so it waits for the dispatcher. Host side: sharesies `docs/notes/encrypted-signalling-host.md` (a36d29e).
+Status: approved 2026-12-05 with two changes (no cutoff date; the name sealed to everyone entitled to the card). Signals and the pair answer are built and live (zellous 5c49fb9, wireweave 0ac6e06); the delegation's program name is held, see N. Host side: sharesies `docs/notes/encrypted-signalling-host.md`; released hosts up to 2.0.15 do not seal yet.
 
 ## What relays hold today
 
@@ -26,16 +26,23 @@ The delegation carries no containment report (measured field list); the sharesie
 - `DataSession` takes an optional `seal` (`admits(peer)`, `seal(peer, text)`, `open(peer, text)`). Without it nothing changes. Opening happens only for a peer that is admitted (a guest admits the delegation's host only; a host what it admits today), before any peer object exists. A box that does not open creates nothing. Signals of one peer are opened in arrival order.
 - Presence gains `"seals":1`. Older readers ignore the field and a content without `type`.
 
-### Migration and downgrade (decision 2: the window)
-- Seal to a peer whose presence says `seals` or that has sent a box; otherwise send plain, as today. Plain signals are accepted from peers that have shown neither.
-- Once a peer has shown either, nothing plain is sent to it or taken from it for the life of that session. Presence is signed: a relay can withhold it, which delays the connection, and never produces a plain signal to a peer already seen sealing.
-- Proposed window: plain accepted until 2027-03-31, then refused by a release that says so. Who loses then: a sharesies without sealing (2.0.14 and earlier) and a Zellous page cached from before the build cannot connect to a new peer.
+### Migration and downgrade (approved)
+- No cutoff date: plain signals stay accepted, so sharesies 2.0.15 and older and cached pages keep working.
+- Seal to a peer whose presence says `seals` or that has sent a box that opens; otherwise send plain.
+- Per-peer downgrade guard: once a peer has shown either, nothing plain is sent to it, and a plain signal under its key is refused, for the life of that session. Presence is signed: a relay can withhold it, which delays the connection, and never produces a plain signal to a peer already seen sealing.
 
-### N. Program name and containment (decision 3)
-- Pair answer, one reader: the host seals `label` and `sandbox` to the user in the code. It cannot learn from a code that the page can open them (released hosts refuse a changed code), so, as sharesies proposes, the page publishes a record signed by the user under the pair id saying it opens sealed answers. Withheld, the answer is as today. The pairing MAC and the six words stay over the clear values, computed after opening, so they do not change.
-- Delegation: `label` empty, and `sealed: {<pubkey>: box}` carrying it for the sharer and up to 8 listed admins, boxed from the sharer to each (the sharer's own signer: `nip44.encrypt`, one prompt per reader on a remote signer, once per share).
-- Who loses something: every other member sees "a terminal" on the channel's card before joining, and the name only after joining (the host adds `label` to the `WATCHERS` frame: sharesies' side). An older Zellous page shows "a program". Because that is a loss, the confirm dialog gets one switch, off: "Show the program's name on the channel card (anyone reading the relays sees it too)".
-- Recommended alternative if the switch is unwanted: keep the delegation as it is and seal only the pair answer. The name then stays public.
+### The format, as built
+- Presence content gains `"seals":1`.
+- A sealed signal keeps kind 30078 and the tags `p` and `r`. Content `{"v":1,"enc":"nip44","box":…}`; the box is NIP-44 v2, under the conversation key of the two signalling keys, of the JSON `{type,data,since,peerSince}`.
+- The `d` tag is `wireweave-data-rtc:<room>:<from>:<to>:<slot>`, slot being the first 16 hex digits of SHA-256(hex(conversation key) + ':' + name), name being `offer:sdp`, `answer:sdp` or `ice:<milliseconds>`.
+- Only a peer the session admits is opened. API: `sessionSeal({nostrTools, secretKey, admits})`, the `seal` option of `DataSession` and of `SharesiesSession`.
+- Pair: the user publishes kind 30078, `d` = `zellous-pair-opens:<pair id>`, with an expiration, content `{"v":1,"opens":"nip44"}`. A host that sees it may answer without `label` and `sandbox` in clear and with `sealed`, NIP-44 from its session key to the user, of `{label, sandbox}`. The pairing MAC and the six words stay over the clear values. An extension or remote signer is asked twice more: to sign the record and to decrypt.
+
+### N. Program name and containment
+- Pair answer: built, as above. It waits for a host that seals.
+- Delegation: **held for a decision.** The note's premise was wrong and so was the approval's "other members see 'a terminal' as today": today every member of the channel reads the program name on the share card, also one with no access (`term-view`: "sharing a terminal: bash … You have no access yet"). The delegation carries no containment report.
+  - A, as approved: seal the name to the sharer, the listed admins and each grantee. A member without access loses the name until granted. A grant to a role or to the server is a group, so those need one box per member or a shared key.
+  - B: leave the delegation's name clear. Nobody loses anything; the name stays public on relays. This is what is live.
 
 ### Left in clear (state it in the privacy text)
 Two keys exchange signals, when, how many, their size; the relay sees each connection's address; the delegation's server, channel, owner, admins and offered scopes (so an offer of typing is visible, though not whether the program is contained); grants name who may watch or type; the room name can be computed from the host key. Hiding grants is a change to the permission records, not part of this.
@@ -46,7 +53,7 @@ Voice signals carry the same addresses, in clear. They are signed by the person'
 ## Cost
 - Measured on this host in headless Chromium: key agreement 4.5 ms (once per new peer and side), seal plus open of 1200 bytes 0.6 ms. About 8 ms a side per connection against 450 to 600 ms to join.
 - Content grows 1.7 times: the 15 signals of the three joins go from 5456 to 9420 bytes, about 1.3 KB per join per relay.
-- Time to connect after the build: to be measured against the numbers above.
+- Measured after the build, two browsers over real WebRTC, 6 joins: median 62 ms plain and 88 ms sealed (library sessions, not a full share); 4 signals, 4397 against 5496 bytes.
 
 ## Threat model
 - A relay or anyone reading it: loses addresses, connection passwords, fingerprints and (with N) program name and containment. Keeps the metadata listed above.
@@ -56,15 +63,16 @@ Voice signals carry the same addresses, in clear. They are signed by the person'
 - Not covered: the peer itself learns addresses (that is the direct connection; a relay-only mode is a different step).
 
 ## Red checks
-| Id | Check |
-| --- | --- |
-| ES1 | A recording relay holds no address of either end in any record of a share with a guest |
-| ES2 | With the switch off it holds no program name and no containment report |
-| ES3 | A guest on wireweave 61fda06 connects and types to a sealing host; a sealing guest does the same with sharesies 2.0.14 |
-| ES4 | A stranger's sealed, broken and plain signals create no peer; 1000 of them do not delay an admitted guest beyond a stated bound |
-| ES5 | After a peer showed sealing, a plain signal under its key is ignored and nothing plain goes to it, also with its presence withheld |
-| ES6 | A box made for another key opens nowhere and creates nothing |
-| ES7 | Sharer and listed admin see the program name on the card; another member sees it after joining; an older page shows "a program" |
+| Id | Check | State |
+| --- | --- | --- |
+| ES1 | A recording relay holds no address of either end between sealing sessions | `seal-page` seal-clear, red twice |
+| ES2 | It holds no program name in a sealed pair answer | wireweave `pair-sealed`; against a real host when one seals |
+| ES3 | A released library (wireweave 6aa5ffa) connects to a sealing session both ways; guests that seal work with sharesies as released | `seal-page` seal-old; `term-pair`, `term-view`, `term-contain`, `term-guard`, `term-admin-end`, `store-live`, `forward-share` |
+| ES4 | A stranger's sealed, broken and plain signals create no peer | wireweave `data-seal` seal-stranger; the bound for 1000 of them waits for the host |
+| ES5 | After a peer showed sealing, a plain signal under its key is refused and nothing plain goes to it | `data-seal` and `seal-page` seal-downgrade, red twice |
+| ES6 | A box made for another key opens nowhere | `data-seal` seal-stranger |
+| ES7 | Who reads the program name on the card | held with N |
 
-## Order of work
-wireweave `seal` option and vectors (ES4 to ES6); the two Zellous guests; sharesies host; pair answer; delegation and switch; ES1 to ES3 against the released host; privacy text.
+## A mistake on the way
+From 03:44Z to 04:22Z on 2026-12-05 the live page's **Share a terminal** failed for anyone whose signer can encrypt (a local key, or an extension with NIP-44): the page was pushed calling `pairOpensFor` before the pinned library had it. A hosted run that saw the pairing dialog not appear at 04:17Z falls in that window. After the pin, `term-view` passed against the deployed page. `lint` now fails when the page takes a name the pinned library does not export (`pin-exports.mjs`).
+

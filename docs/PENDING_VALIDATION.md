@@ -1136,3 +1136,6 @@ term-view against the deployed page (TERM_APP) TERM_VIEW_OK after the pin. pin-e
 
 ## 583 policy request: what is asked about the owner is not asked again when staff become known
 wireweave policy/store.js: owner request stable, staff request separate. Live server join, policy request events: 1546 and 1569 KB before, 773 and 810 KB after; paging unchanged 2873 KB. tests 65/65; red old 3/3, without the owner-wide question 3/3. Window pol.
+
+## 584 encrypted signalling note brought to the approved version; F60; ranking answer
+Delegation name held for a decision. Notes only.
