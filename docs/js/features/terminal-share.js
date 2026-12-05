@@ -129,9 +129,19 @@ export function showShareTerminal(serverId, channelId, channelName) {
     actions.replaceChildren(closer(), share);
   };
 
+  // The program may seal its name and sandbox report to us once we have said, under this pairing, that we can open them.
+  const opener = () => {
+    const nip44 = window.NostrTools.nip44;
+    if (ww.auth.privkey) return async (from, box) => nip44.v2.decrypt(box, nip44.v2.utils.getConversationKey(ww.auth.privkey, from));
+    const ext = ww.auth.getExtension && ww.auth.getExtension();
+    return typeof ext?.nip44?.decrypt === 'function' ? (from, box) => ext.nip44.decrypt(from, box) : null;
+  };
+
   const begin = async () => {
     const { wordlist } = await import(WORDS_URL);
     const pairing = await caps.createPairing({ user: ww.auth.pubkey, relays: ww.pool.urls, now: Date.now(), encodeBytes: window.NostrTools.nip19.encodeBytes });
+    const open = opener();
+    if (open) await publish(caps.pairOpensFor({ pairing, now: Date.now() })).catch((e) => reportFailure('Could not say that the program may seal its answer', e));
     if (!modal.isConnected) return;
     const command = el('input', { className: 'modal-input modal-input-code', id: 'pairCommand', readOnly: true, ariaLabel: 'Command to run on the machine you share', value: caps.SHARESIES_RUN_COMMAND + ' --pair ' + pairing.code + ' bash' });
     const copy = button('Copy command', false, 'pairCopy');
@@ -146,7 +156,7 @@ export function showShareTerminal(serverId, channelId, channelName) {
     listening = 'zpair-' + pairing.id.slice(0, 24);
     ww.pool.subscribe(listening, caps.pairFilters(pairing), async (event) => {
       try {
-        const { answer } = await caps.readPairAnswer(event, pairing, { now: Date.now(), verify: window.NostrTools.verifyEvent, words: wordlist });
+        const { answer } = await caps.readPairAnswer(event, pairing, { now: Date.now(), verify: window.NostrTools.verifyEvent, words: wordlist, open });
         if (!answer || !listening) return;
         answers.set(answer.offer.host, answer);
         if (answers.size > 1) { burn('Someone else has your pairing code: two different programs answered. Close this and start again.'); return; }

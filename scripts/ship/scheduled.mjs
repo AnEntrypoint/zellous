@@ -83,6 +83,8 @@ add('events-page', 'events-page', [], {}, 300);
 add('events-page-red', 'events-page', ['--red'], {}, 700);
 add('budget', 'budget', [], {}, 720);
 add('budget-red', 'budget', ['--red'], {}, 720);
+add('seal-page', 'seal-page', [], {}, 200);
+add('seal-page-red', 'seal-page', ['--red'], {}, 560);
 add('voice-rail', 'voice-rail', [], {}, 200);
 add('voice-rail-red', 'voice-rail', ['--red'], {}, 280);
 add('gaps-page', 'gaps-page', [], {}, 300);
