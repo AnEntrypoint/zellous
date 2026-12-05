@@ -39,6 +39,16 @@ const giveServer = async (page) => {
   await page.locator('#vx-turn-save').click();
   await eventually(async () => /Saved/.test(await page.locator('#vx-turn-report').textContent().catch(() => '') || ''), 15000);
 };
+// Signals are sealed on the relays: what a page puts in them is taken where it hands them to be sealed.
+const listen = (page) => page.evaluate(() => {
+  const session = window.nostrVoice.session();
+  window.__said = [];
+  if (session.__listening) return;
+  session.__listening = true;
+  const publish = session._publishSignal.bind(session);
+  session._publishSignal = (to, type, data) => { window.__said.push(JSON.stringify({ type, data, reflexive: session._reflexiveAddrs() })); return publish(to, type, data); };
+});
+const said = async (pages) => (await Promise.all(pages.map((p) => p.evaluate(() => window.__said)))).flat();
 const join = async (page) => {
   await page.locator('.ca-rail-channels a:visible', { hasText: /^General$/ }).first().click({ timeout: 10000 });
   await page.getByRole('button', { name: /^join/i }).first().click({ timeout: 3000 }).catch(() => {});
@@ -53,6 +63,8 @@ const link = (page) => page.evaluate(async () => {
   return pair ? { local: stats.get(pair.localCandidateId).candidateType, remote: stats.get(pair.remoteCandidateId).candidateType, rtt: pair.currentRoundTripTime, packets: all.filter((s) => s.type === 'inbound-rtp').reduce((n, s) => n + s.packetsReceived, 0) } : null;
 });
 const call = async (a, b) => {
+  await listen(a);
+  await listen(b);
   const started = Date.now();
   await join(a);
   await join(b);
@@ -78,7 +90,8 @@ try {
   const t0 = seconds();
   const direct = await call(owner, member);
   const open = await voiceRecords(t0);
-  check('control: a call as it was connects, and its signals name this device\u2019s address', direct.up && JSON.stringify(open.signals).includes(OWN), 'up ' + direct.up + ', ' + open.signals.length + ' signals');
+  const direct0 = await said([owner, member]);
+  check('control: a call as it was connects, and what its signals carry names this device\u2019s address, which relays cannot read', direct.up && direct0.join('\n').includes(OWN) && open.signals.length > 0 && !JSON.stringify(open.signals).includes(OWN), 'up ' + direct.up + ', ' + open.signals.length + ' signals');
   await leave(owner); await leave(member);
 
   at = 'no server';
@@ -115,9 +128,10 @@ try {
   const configs = (await Promise.all([owner, member].map((p) => p.evaluate(() => window.__made.map((m) => ({ policy: m.config.iceTransportPolicy, urls: m.config.iceServers.flatMap((s) => [].concat(s.urls)) })))))).flat();
   check('relay-stun every connection is given the relay server only and may use nothing else', configs.length >= 2 && configs.every((c) => c.policy === 'relay' && c.urls.length && c.urls.every((u) => u.startsWith('turn:'))), JSON.stringify(configs.slice(0, 2)));
   const quiet = await voiceRecords(t2);
-  const text = JSON.stringify(quiet);
-  const candidates = quiet.signals.flatMap((e) => e.content.match(/typ [a-z]+/g) || []);
-  check('relay-clear no signal or presence record names this device\u2019s address or any direct candidate', quiet.signals.length > 0 && !text.includes(OWN) && candidates.length > 0 && candidates.every((c) => c === 'typ relay') && quiet.presence.every((e) => !(JSON.parse(e.content || '{}').reflexive || []).length), quiet.signals.length + ' signals, candidates ' + [...new Set(candidates)].join(','));
+  const carried = await said([owner, member]);
+  const text = JSON.stringify(quiet) + carried.join('\n');
+  const candidates = carried.join('\n').match(/typ [a-z]+/g) || [];
+  check('relay-clear nothing a signal carries and no presence record names this device\u2019s address or any direct candidate', quiet.signals.length > 0 && carried.length > 0 && !text.includes(OWN) && candidates.length > 0 && candidates.every((c) => c === 'typ relay') && quiet.presence.every((e) => !(JSON.parse(e.content || '{}').reflexive || []).length), quiet.signals.length + ' signals, ' + carried.length + ' handed to be sealed, candidates ' + [...new Set(candidates)].join(','));
   console.log('measured on this host: connected after ' + direct.ms + ' ms direct and ' + hidden.ms + ' ms relay-only; round trip ' + direct.a?.rtt + ' s direct and ' + hidden.a?.rtt + ' s through a relay server on the same host');
   check('relay-errors no page errors', rig.errors.length === 0, rig.errors.slice(0, 3).join(' | '));
 } catch (e) {

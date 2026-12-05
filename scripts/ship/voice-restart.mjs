@@ -61,7 +61,7 @@ const rebirth = async (signalSince) => {
   const before = Date.now() - 60000;
   const after = Date.now();
   const held = { pc: { signalingState: 'stable', addIceCandidate: async () => {} }, fsm: {}, bufferedCandidates: [], remoteDescSet: false };
-  const s = session({ peers: new Map([[other, held]]), participants: new Map([['nostr-' + other.slice(0, 12), {}]]), sfu: { seen: new Map([[other, { ts: before, since: before }]]), suspect: new Map(), pubkeyByShortId: new Map(), hub: null }, _closePeer: (pk) => closed.push(pk), _dropRelayed() {}, _sfuElect() {}, _sfuMaybeElect() {} });
+  const s = session({ _presenceOrder: new Map(), peers: new Map([[other, held]]), participants: new Map([['nostr-' + other.slice(0, 12), {}]]), sfu: { seen: new Map([[other, { ts: before, since: before }]]), suspect: new Map(), pubkeyByShortId: new Map(), hub: null }, _closePeer: (pk) => closed.push(pk), _dropRelayed() {}, _sfuElect() {}, _sfuMaybeElect() {} });
   s._handleSignal({ pubkey: other, created_at: seconds(), content: JSON.stringify({ type: 'ice', data: [], ...(signalSince ? { since: signalSince === 'new' ? after : before } : {}) }) });
   s._onPresence({ pubkey: other, content: JSON.stringify({ action: 'join', ts: after, since: after }) });
   return closed.length;

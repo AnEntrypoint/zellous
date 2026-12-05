@@ -1208,3 +1208,6 @@ The browser job in the window could not launch under the long temporary director
 
 ## 609 voice signals are sealed between keys that live for one stay
 As approved (voice-signal-sealing.md). voice-seal: OK, red 3 cases (the downgrade case first passed with the guard removed: it compared presence of a peer entry, now the same connection object). wireweave 76/76. Delete pattern re-read from relays: 2755 of 2755 match. Window vs follows.
+
+## 610 voice sealing window results
+voice-seal and red 3, voice-relay red, turn-settings, voice-rail, voice-perms, room3, video3, failover close and crash, rejoin, browser witness 19/19. voice-relay failed because it read signals from relays: now reads what the page hands to be sealed (OK). voice-restart crashed on the old library too (harness lacked presence order): fixed, OK, red 5. hub-handover and latejoin over their limits under load, A/B in voice-signal-sealing.md; to repeat on a quiet host. Join time unchanged, 785 to 1137-1248 bytes a signal.
