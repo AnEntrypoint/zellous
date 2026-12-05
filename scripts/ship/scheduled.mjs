@@ -91,8 +91,8 @@ add('term-sealed', 'term-sealed', [], {}, 160);
 add('term-sealed-red', 'term-sealed', ['--red'], {}, 450);
 add('term-flood', 'term-flood', [], {}, 250);
 add('term-flood-red', 'term-flood', ['--red'], {}, 300);
-add('scheduled-dies', 'scheduled-dies', [], {}, 400);
-add('scheduled-dies-red', 'scheduled-dies', ['--red'], {}, 400);
+add('scheduled-dies', 'scheduled-dies', [], {}, 300);
+add('scheduled-dies-red', 'scheduled-dies', ['--red'], {}, 300);
 add('voice-rail', 'voice-rail', [], {}, 200);
 add('voice-rail-red', 'voice-rail', ['--red'], {}, 280);
 add('gaps-page', 'gaps-page', [], {}, 300);
@@ -151,6 +151,8 @@ add('restricted', 'restricted');
 add('restricted-red', 'restricted', ['--red']);
 add('csp-red', 'csp-live', ['--red']);
 add('page-share-red', 'page-share', ['--red']);
+// Only for scheduled-dies, which names it.
+if (process.env.SCHED_PROBE) add('probe', process.env.SCHED_PROBE, [], {}, 120);
 for (const mode of ['room3', 'video3', 'failover:close:3', 'failover:crash:3', 'failover:offline:3', 'failover:close:4', 'latejoin:close:3', 'latejoin:crash:3', 'rejoin:close:3', 'rejoin:crash:3', 'scale', 'clip', 'sbui', 'sbplus', 'sbsilence', 'sbblob', 'sbauth', 'sbmobile', 'radioui']) add('voice-' + mode.replace(/:/g, '-'), 'voice-room', [mode]);
 
 const only = process.argv.slice(2);

@@ -1202,3 +1202,6 @@ sharesies-extract: git archive of SHARESIES_TAG with npm ci (10 s, kept per tag;
 
 ## 607 terminal hosts carry the scheduled run mark
 Window sj against the v2.0.17 tree: term-sealed, term-view, term-pair, term-contain, term-guard, term-admin-end with red, terminal-entry, forward-share, bots-page, store-live, store-vectors, pictures, presence-order, term-flood all OK. scheduled-dies failed: hosts are spawned with a built environment that lacked the mark, so the sweep missed them. Added; window sd follows.
+
+## 608 dead-run check with a job that leaves something only the sweep stops
+The browser job in the window could not launch under the long temporary directory, and in a direct run it passed with the sweep removed (the job died of its closed pipe). Now a probe job leaves a detached, silent process: 4 cases green, 4 red.
