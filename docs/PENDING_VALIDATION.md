@@ -1205,3 +1205,6 @@ Window sj against the v2.0.17 tree: term-sealed, term-view, term-pair, term-cont
 
 ## 608 dead-run check with a job that leaves something only the sweep stops
 The browser job in the window could not launch under the long temporary directory, and in a direct run it passed with the sweep removed (the job died of its closed pipe). Now a probe job leaves a detached, silent process: 4 cases green, 4 red.
+
+## 609 voice signals are sealed between keys that live for one stay
+As approved (voice-signal-sealing.md). voice-seal: OK, red 3 cases (the downgrade case first passed with the guard removed: it compared presence of a peer entry, now the same connection object). wireweave 76/76. Delete pattern re-read from relays: 2755 of 2755 match. Window vs follows.

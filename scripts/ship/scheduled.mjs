@@ -131,6 +131,8 @@ add('report-queue', 'report-queue');
 add('report-queue-red', 'report-queue', ['--red'], {}, 1200);
 add('turn-settings', 'turn-settings');
 add('turn-settings-red', 'turn-settings', ['--red'], {}, 900);
+add('voice-seal', 'voice-seal', [], {}, 300);
+add('voice-seal-red', 'voice-seal', ['--red'], {}, 800);
 add('voice-relay', 'voice-relay', [], {}, 300);
 add('voice-relay-red', 'voice-relay', ['--red'], {}, 900);
 add('member-filters', 'member-filters');

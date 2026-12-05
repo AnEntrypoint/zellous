@@ -47,7 +47,7 @@ The delegation carries no containment report (measured field list); the sharesie
 ### Left in clear (state it in the privacy text)
 The program's name in the delegation (for a web app also its port), so anyone reading the relays learns what is shared. Two keys exchange signals, when, how many, their size; the relay sees each connection's address; the delegation's server, channel, owner, admins and offered scopes (so an offer of typing is visible, though not whether the program is contained); grants name who may watch or type; the room name can be computed from the host key. Hiding grants is a change to the permission records, not part of this.
 
-### V. Voice (decision 4: not in this step)
+### V. Voice (decision 4: not in this step; built later, see `voice-signal-sealing.md`)
 Voice signals carry the same addresses, in clear. They are signed by the person's own key: sealing them means one signer call per signal each way, a prompt or a round trip with NIP-07 or NIP-46, and the Discord bridge (pinned to an older wireweave) has to learn it too. Recommend a separate note after shares are done, measured with a remote signer. File stores and the web forward use `DataSession` between session keys and get S with the same code once named.
 
 ## Cost
