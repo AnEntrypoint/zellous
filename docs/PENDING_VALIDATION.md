@@ -1139,3 +1139,5 @@ wireweave policy/store.js: owner request stable, staff request separate. Live se
 
 ## 584 encrypted signalling note brought to the approved version; F60; ranking answer
 Delegation name held for a decision. Notes only.
+
+## 585 pin policy request split; window pol: audit automod bots-page bridge-role invite-reload invites role-editor screening slowmode voice-rail OK, witness 19 legs failed=0; account-relays aborted under node 24 (my wrong invocation), OK run as scheduled.mjs runs it
