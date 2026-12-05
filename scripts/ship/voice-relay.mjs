@@ -84,7 +84,16 @@ try {
   at = 'no server';
   await wait(1100);
   const t1 = seconds();
-  await settings(owner, () => relayOnly(owner));
+  await settings(owner, async () => {
+    await relayOnly(owner);
+    if (!process.env.SHOTS) return;
+    await owner.setViewportSize({ width: 390, height: 780 });
+    await wait(800);
+    await owner.getByLabel('Relay-only calls', { exact: true }).first().scrollIntoViewIfNeeded();
+    await owner.screenshot({ path: process.env.SHOTS + '/relay-only-phone.png' });
+    await owner.setViewportSize({ width: 1440, height: 900 });
+    await wait(800);
+  });
   await owner.evaluate(() => { window.__made = []; });
   await join(owner);
   const told = await eventually(() => owner.evaluate(() => document.body.innerText.includes('Relay-only calls need a relay server')), 10000);
