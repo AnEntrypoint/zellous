@@ -1174,3 +1174,5 @@ Answer to sharesies: B without the extra signature (docs/notes/presence-claim.md
 
 ## 597 guests ask relays for the host presence only
 Raised by the sharesies host side: a joining guest was sent every announcement in the room. wireweave presence-claim test, red 2/2. First window: term-view failed once (direct connection not opened in 30 s at load 13) and passed on repeat.
+
+## 598 pinned wireweave 0d1ad80: presence claim and host-only presence. Window pc2 PART_DONE 0: term-view twice, term-pair, term-sealed, store-live, forward-share.
