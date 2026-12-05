@@ -62,6 +62,7 @@ Tooling, not tests: `sh scripts/ship/ship.sh "<message>"` is the only way to pus
 - `live-traffic.mjs` (daily, with `--red`): with messages arriving from known authors, no profile is requested again and each sends only a small reaction filter; reactions and renames still arrive.
 - `inventory.mjs` (daily, with `--red`): the feature inventory in `docs/notes/maturity-2026-12-04.md` never loses an id and every witness it names exists.
 - `measure.mjs`: the maturity numbers (load, relay traffic idle, hidden and active, memory, sizes, destinations); about 5 minutes, run by hand before and after a change.
+- `budget.mjs` (daily, with `--red`): the same run as `measure.mjs` with each size, joining, reload, idle, hidden, active and memory number held under its ceiling in `budget.json`; a ceiling is raised only in a commit that says why. The red run reads history without comparing and must fail the joining ceiling.
 - `login-witness.mjs` (daily, with `--red`): every way into the app over a relay on this host: first local key and reload, the secret key shown for backup, deleting local data, recovery by importing the backup (identity and synced settings), hex import and a refused one, sign out, NIP-07 (no secret key on the page; the sign-in is not remembered across a reload), NIP-46 bunker (connect, restore on reload, sign out), and `key-protect.mjs` for the passphrase. It records present behaviour: a change to any of it is a failure. A chosen signer survives a reload: only the kind chosen is kept (`zn_signer`), the extension is asked again and signs; one that refuses or is gone leads to the sign-in screen, which says so, and no key is made.
 - `events-vectors.mjs` and `events-page.mjs` (daily, each with `--red`): events and poll votes under the server's rules with real clients over a relay on this host (who is listed, who may cancel, whose answers and votes count, answers among hundreds of others, nothing from a private channel), and the Events panel by clicks in two browsers (needs the `sharesies` checkout for the shared rig).
 - `polls-page.mjs` (daily, with `--red`): polls and event reminders by clicks from the first screen, two browsers: voting, closing, limiting to a role, and the reminder offered on "interested", including that its button can be pressed while the Events panel is open.
@@ -100,6 +101,7 @@ Tooling, not tests: `sh scripts/ship/ship.sh "<message>"` is the only way to pus
   - A rejected push stops the ship with git's own message and the pushed SHA must equal `origin/main`.
   - Order: pin-check, lint, `witness.sh` (all browser witnesses on this host, through the gate ticket), vendor manifest, push design, wait for jsdelivr, `pin.mjs`, push zellous, then `watch.sh` verifies the CI build and deploy, the deployed pins, `live.mjs` and `dialogs.mjs --deployed` in the background. CI runs no checks (ledger 370).
 - Red check, witnessed in entry 215: a module containing `notDefinedAnywhere` makes `lint.sh` exit 1 naming the file and line; removing it returns `LINT_OK`.
+
 
 
 

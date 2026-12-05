@@ -81,6 +81,8 @@ add('events-vectors', 'events-vectors', [], {}, 200);
 add('events-vectors-red', 'events-vectors', ['--red'], {}, 900);
 add('events-page', 'events-page', [], {}, 300);
 add('events-page-red', 'events-page', ['--red'], {}, 700);
+add('budget', 'budget', [], {}, 500);
+add('budget-red', 'budget', ['--red'], {}, 500);
 add('invite-reload', 'invite-reload', [], {}, 250);
 add('invite-reload-red', 'invite-reload', ['--red'], {}, 300);
 add('compare-vectors', 'compare-vectors', [], {}, 200);

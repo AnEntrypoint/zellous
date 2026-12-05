@@ -1094,3 +1094,6 @@ Close and role limit offered on the card, refusals and not-a-secret-ballot said 
 Relays that can compare are asked only for what the full ones did not send; others read in full; authority/deletions untouched. compare-vectors COMPARE_OK, red 7/7; wireweave 53/53. Real relays: nostr.net, purplerelay, kojira compare.
 
 ## 566 pin: staged reading (join 2263->1246 KB, reload 2082->1146 KB, copies 86->74 %), invite reload fixed, typing warning wording, notice rule narrowed after sweep-mobile red (create-server close covered). witness legs 18/19 before the fix, shard 1 re-run OK; data-saver, events, term-contain, invite-reload OK
+
+## 567 budget in the daily run; reactions no longer staged
+Staging reactions raised active upload 83->125 KB/min for no download saved; removed. budget.mjs holds sizes and traffic under budget.json, BUDGET_OK, red fails join/return ceilings.
