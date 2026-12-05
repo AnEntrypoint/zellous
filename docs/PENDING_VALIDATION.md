@@ -1108,3 +1108,5 @@ Roles dialog, Overview tab: what each role really may do (asked of the resolver)
 
 ## 571 pin: role overview
 \n## 572 the four inventory gaps have witnesses\nF50-F53 by clicks, GAPS_PAGE_OK, red 5/5; both first failures were check mistakes (self roles colour names, mention needs @name in the text). Inventory 58, no gaps.\n\n## 573 encrypted signalling: note only\nMeasured one terminal share on a local relay; four decisions for the dispatcher in docs/notes/encrypted-signalling.md. Nothing built.\n
+## 574 empty voice rail: cause and fix
+Cause: voice-rooms and edges-voice-rooms ranked with browsing subscriptions, so a relay at its subscription limit never held them (at 12 per relay: held 0 on all six, rail empty). Now ranked with voice presence. voice-rail OK twice, red 1/1; wireweave test sub-order; subs-cap OK both modes. On a capped relay two browsing subscriptions wait instead.
