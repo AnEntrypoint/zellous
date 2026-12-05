@@ -83,6 +83,8 @@ add('events-page', 'events-page', [], {}, 300);
 add('events-page-red', 'events-page', ['--red'], {}, 700);
 add('budget', 'budget', [], {}, 720);
 add('budget-red', 'budget', ['--red'], {}, 720);
+add('gaps-page', 'gaps-page', [], {}, 300);
+add('gaps-page-red', 'gaps-page', ['--red'], {}, 900);
 add('permission-page', 'permission-page', [], {}, 250);
 add('permission-page-red', 'permission-page', ['--red'], {}, 300);
 add('invite-reload', 'invite-reload', [], {}, 250);

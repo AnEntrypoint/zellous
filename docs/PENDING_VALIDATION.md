@@ -1107,3 +1107,4 @@ After use 8458 nodes is the open channel drawing its rows; back in a quiet chann
 Roles dialog, Overview tab: what each role really may do (asked of the resolver), channel differences, warnings for power held by everyone or a role that edits roles. permission-page PERMISSION_PAGE_OK, red 1/1; wireweave 55/55.
 
 ## 571 pin: role overview
+\n## 572 the four inventory gaps have witnesses\nF50-F53 by clicks, GAPS_PAGE_OK, red 5/5; both first failures were check mistakes (self roles colour names, mention needs @name in the text). Inventory 58, no gaps.\n

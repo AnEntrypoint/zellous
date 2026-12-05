@@ -119,7 +119,7 @@ export async function createRig({ hostDir = sharesiesDir, relayCount = 3 } = {})
     return host;
   };
 
-  const open = async (query = '') => {
+  const open = async (query = '', { setup = false } = {}) => {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
     page.on('pageerror', (e) => errors.push(e.message));
@@ -139,7 +139,7 @@ export async function createRig({ hostDir = sharesiesDir, relayCount = 3 } = {})
     await page.addInitScript((list) => { if (!localStorage.getItem('zn_relays')) localStorage.setItem('zn_relays', JSON.stringify(list)); }, urls);
     await page.goto(APP + query);
     await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
-    await page.locator('#frSkip').click({ timeout: 8000 }).catch(() => {});
+    if (!setup) await page.locator('#frSkip').click({ timeout: 8000 }).catch(() => {});
     return page;
   };
 
