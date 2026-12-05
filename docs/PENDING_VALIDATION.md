@@ -1168,3 +1168,6 @@ voice-relay OK 6/6 on local relays and a relaying stand-in on 127.0.0.2: connect
 
 ## 595 relay-only calls checked against the deployed page
 voice-relay with TERM_APP=deployed ?local=1: 6/6; connected 6894 ms direct, 6887 ms relayed; round trip 1 and 10 ms through a relay server on this host. Settings row read at 390 px.
+
+## 596 guests of paired, forwarding and store shares claim their pass in presence, sealed to the host
+Answer to sharesies: B without the extra signature (docs/notes/presence-claim.md). wireweave test presence-claim green, red 2/2 twice. Presence content 1266 bytes. The flood check waits for a host that holds places.
