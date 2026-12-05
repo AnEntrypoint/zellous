@@ -1087,3 +1087,5 @@ Vote counts only from a key that could post in the poll channel; close record (3
 
 ## 563 polls and event reminders on screen
 Close and role limit offered on the card, refusals and not-a-secret-ballot said there; reminder offered on interested. Defect found by click: a notice button was under an open panel scrim, notices now above it. polls-page POLLS_PAGE_OK.
+
+## 564 pin: polls (wireweave closing and limits, design card and notices); events-page and polls-page OK, red 4/4
