@@ -1089,3 +1089,6 @@ Vote counts only from a key that could post in the poll channel; close record (3
 Close and role limit offered on the card, refusals and not-a-secret-ballot said there; reminder offered on interested. Defect found by click: a notice button was under an open panel scrim, notices now above it. polls-page POLLS_PAGE_OK.
 
 ## 564 pin: polls (wireweave closing and limits, design card and notices); events-page and polls-page OK, red 4/4
+
+## 565 staged reading of history (NIP-77)
+Relays that can compare are asked only for what the full ones did not send; others read in full; authority/deletions untouched. compare-vectors COMPARE_OK, red 7/7; wireweave 53/53. Real relays: nostr.net, purplerelay, kojira compare.

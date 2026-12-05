@@ -36,7 +36,9 @@ const weigh = (name, list) => {
   metric('size.' + name + '.gzip', kb(gz), 'KB');
 };
 
-const relay = new EphemeralRelay({ WebSocketServer, port: RPORT });
+const relay = new EphemeralRelay({ WebSocketServer, port: RPORT, negentropy: NT.nip77 });
+// Of the default relays these three answered NIP-77 on 2026-12-05; the others are answered here as not knowing it.
+const COMPARING = /\/\/(relay\.nostr\.net|purplerelay\.com|x\.kojira\.io)/;
 const relayUrl = 'ws://127.0.0.1:' + RPORT;
 
 // Every relay address the page dials is answered by the relay here; each connection is counted.
@@ -70,6 +72,7 @@ const countedRelays = async (context, tally) => {
       tally.sent[type] = (tally.sent[type] || 0) + 1;
       if (type === 'REQ') { const sub = JSON.parse(text)[1]; link.open.add(sub); const family = sub.replace(/[0-9a-f]{8,}.*$/, '*').replace(/-\d+$/, ''); tally.subIds.add(family); const by = tally.reqs[family] || (tally.reqs[family] = { n: 0, bytes: 0 }); by.n++; by.bytes += Buffer.byteLength(text); }
       if (type === 'CLOSE') link.open.delete(JSON.parse(text)[1]);
+      if (type.startsWith('NEG-') && (process.env.MEASURE_NO_COMPARE || !COMPARING.test(url))) return socket.send(JSON.stringify(['NOTICE', 'unknown message type: ' + type]));
       if (behind.readyState === 1) behind.send(text); else waiting.push(text);
     });
     socket.onClose(() => { link.open.clear(); behind.close(); });
