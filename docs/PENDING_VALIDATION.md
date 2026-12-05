@@ -1152,3 +1152,6 @@ sharesies a3a82f2: TERM_SEALED_OK, 5 signals 0 in clear, pair answer without lab
 
 ## 589 paging reads each relay by itself, and a server read through once is not read through again (checkpoint)
 The pager returned 101 of 451 records in a two-relay case. Live bridged server, read only: first join main 792 KB paging 3572 KB (all 2755 old signal records read), later joins 259 and 226 KB; before 773 and 2873 KB on every join. tests 71/71; red 2/2 each. Window ck.
+
+## 590 note for approval: voice signals; what the bridge can ask relays to delete
+Live read of 8 relays: 2755 zellous-rtc records under the bridge owner key, 2026-11-25 to 2026-12-03. Nothing built.
