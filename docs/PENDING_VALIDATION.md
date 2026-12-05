@@ -1149,3 +1149,6 @@ store-live OK with store-resend, store-resend-add (printed command run as printe
 
 ## 588 a whole share with a host that seals, read back from its relays (term-sealed)
 sharesies a3a82f2: TERM_SEALED_OK, 5 signals 0 in clear, pair answer without label and sandbox.
+
+## 589 paging reads each relay by itself, and a server read through once is not read through again (checkpoint)
+The pager returned 101 of 451 records in a two-relay case. Live bridged server, read only: first join main 792 KB paging 3572 KB (all 2755 old signal records read), later joins 259 and 226 KB; before 773 and 2873 KB on every join. tests 71/71; red 2/2 each. Window ck.

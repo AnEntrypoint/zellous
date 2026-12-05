@@ -10,7 +10,7 @@ if (process.argv.includes('--red')) {
     ['with links previewed anyway', ['/adapter/chat.js', '|| window.state.pref_datasaver === true ', ''], 'saver-links'],
   ];
   const library = [
-    ['with authority read from fewer relays too', ['src/relay-pool.js', 'return !this.readLimit || !TRIMMABLE.test(subId) || this._isReader(url); }', 'return !this.readLimit || this._isReader(url); }'], 'saver-authority'],
+    ['with authority read from fewer relays too', ['src/relay-pool.js', 'return !this.readLimit || !TRIMMABLE.test(subId) || this._isReader(url);', 'return !this.readLimit || this._isReader(url);'], 'saver-authority'],
   ];
   let ok = true;
   for (const [name, change, expect] of page) ok = redRun(process.argv[1], { name, env: { TERM_PAGE_MUTATIONS: JSON.stringify([change]) }, expect }) && ok;
