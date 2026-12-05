@@ -61,8 +61,8 @@ export const sharesiesRelease = (tag) => {
   return out;
 };
 
-export const redRun = (script, { name, env, expect }) => {
-  const run = spawnSync(process.execPath, [script], { env: { ...process.env, ...env }, encoding: 'utf8', timeout: 260000 });
+export const redRun = (script, { name, env, expect, args = [] }) => {
+  const run = spawnSync(process.execPath, [script, ...args], { env: { ...process.env, ...env }, encoding: 'utf8', timeout: 260000 });
   const lines = String(run.stdout).split('\n');
   const caught = lines.find((l) => l.startsWith('FAIL  ' + expect));
   const seen = !!caught && run.status === 1;
