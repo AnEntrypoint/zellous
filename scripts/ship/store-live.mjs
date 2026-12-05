@@ -21,6 +21,7 @@ if (process.argv.includes('--red')) {
     ['without the warning before the first use of a store', ['/features/file-stores.js', "const mark = 'zellous-store-warned:' + store;", "return true; const mark = 'zellous-store-warned:' + store;"], 'store-warned'],
     ['without the bytes being sent to the store', ['/features/files-panel.js', 'try { await deposit(store.key, listed,', 'try { if (0) await deposit(store.key, listed,'], 'store-only'],
     ['without asking for the owner\u2019s copy when nothing holds the file', ['/features/files-panel.js', 'return askForCopy(store, file, row, send, refused);', 'return refused(e);'], 'store-resend'],
+    ['without asking the store for the file after sending it again', ['/features/files-panel.js', 'await givenBack(store.key, file); say(', 'say('], 'store-resend-add'],
   ];
   const ok = cases.map(([name, change, expect]) => redRun(process.argv[1], { name, env: { STORE_MUTATIONS: JSON.stringify([change]), STORE_STOP: expect }, expect })).every(Boolean);
   console.log(ok ? 'STORE_LIVE_RED_OK ' + cases.length : 'STORE_LIVE_RED_FAIL');
@@ -28,7 +29,9 @@ if (process.argv.includes('--red')) {
 }
 
 const { SHARESIES_TAG, SHARESIES_RUN_COMMAND, SHARESIES_SHA256 } = await import(pathToFileURL(join(wireweaveDir, 'src/sharesies-release.js')).href);
-process.env.TERM_PAGE_MUTATIONS = JSON.stringify(extra);
+// Told by the witness to, the page finds that the store does not give the file back, whatever the store does.
+const LOSES = ['/features/files-panel.js', 'try { await withStore(key, (guest) => guest.fetch({', "try { if (window.__storeLoses) throw new Error('not available'); await withStore(key, (guest) => guest.fetch({"];
+process.env.TERM_PAGE_MUTATIONS = JSON.stringify([...extra, LOSES]);
 
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const blobs = new Map();
@@ -187,18 +190,27 @@ try {
     wrong = await says(owner, /not the same file/, 15000);
     await offer(lostBody);
   }
-  // The released store still has the file in its index: it takes the bytes and writes nothing.
-  const told = asks && await says(owner, /says it has it but does not give it back/);
+  const resent = asks && await eventually(async () => (await mine.count()) === 0 && /The store Shelf keeps a copy/.test(await status(owner)), 90000);
+  const mended = resent ? await save(member, 'secret.txt') : { body: null };
+  check('store-resend after the store lost a file, its owner is asked for their copy, another file is refused, and the store keeps it again', said404 && asks && wrong && resent && mended.body === lostBody, 'member told: ' + reason + ' | asked ' + asks + ', wrong refused ' + wrong + ', taken ' + resent + ', saved ' + (mended.body === lostBody));
+
+  // A store that takes the bytes and still gives nothing back, as releases up to 2.0.15 did once their index held the file.
+  rmSync(join(folder, 'blobs', sha(lostBody)));
+  await owner.evaluate(() => { window.__storeLoses = true; });
+  await act(owner, 'Send again to Shelf', 'secret.txt');
+  if (await mine.waitFor({ timeout: 30000 }).then(() => true, () => false)) await offer(lostBody);
+  const told = await says(owner, /says it has it but does not give it back/);
   const printedAdd = (await status(owner)).split('in place of FILE: ')[1] || '';
-  check('store-resend after the store lost a file, its owner is asked for their copy, another file is refused, and a store that cannot give it back is not said to keep it', said404 && asks && wrong && told && printedAdd === SHARESIES_RUN_COMMAND + ' store add FILE', 'member told: ' + reason + ' | asked ' + asks + ', wrong refused ' + wrong + ', told ' + told + ' | ' + await status(owner));
+  rmSync(join(folder, 'blobs', sha(lostBody)), { force: true });
   const own = join(home, 'secret.txt');
   writeFileSync(own, lostBody);
   const adding = spawn('script', ['-qfec', printedAdd.replace(/FILE$/, "'" + own + "'"), '/dev/null'], { cwd: home, env: { PATH: process.env.PATH, HOME: home, TERM: 'xterm', COLUMNS: '200', LINES: '40', npm_config_cache: join(home, 'npm') } });
   let added = '';
   adding.stdout.on('data', (d) => { added += d; });
   await new Promise((done) => { const timer = setTimeout(() => { adding.kill('SIGKILL'); done(); }, 120000); adding.on('exit', () => { clearTimeout(timer); done(); }); });
+  await owner.evaluate(() => { window.__storeLoses = false; });
   const healed = told ? await save(member, 'secret.txt') : { body: null };
-  check('store-resend-add the printed command, run at that computer as printed, puts it back and a member saves it', /kept /.test(added) && healed.body === lostBody, flat(added).slice(-120) + ' | saved ' + (healed.body === lostBody));
+  check('store-resend-add a store that cannot give it back is not said to keep it, and the printed command, run at that computer as printed, puts it back and a member saves it', told && printedAdd === SHARESIES_RUN_COMMAND + ' store add FILE' && /kept /.test(added) && healed.body === lostBody, 'told ' + told + ' | ' + flat(added).slice(-120) + ' | saved ' + (healed.body === lostBody));
 
   // A store that has forgotten the file altogether takes it from its owner by clicks alone.
   const indexFile = join(folder, 'index.json');

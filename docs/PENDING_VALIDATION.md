@@ -1182,3 +1182,6 @@ term-flood, 1800 stored strangers on 3 relays: wireweave 5bb1ca3 sent 5400 to th
 
 ## 600 the printed sharesies tag moves to v2.0.16
 Release sum read from the release (sha256 e9f18798...), checked form, npx URL and github form each run with --help in an empty home. Window tag follows.
+
+## 601 store resend checks follow the released store that mends a lost file
+Against an extract of tag v2.0.16 (the sharesies tree was being edited by its own red windows): STORE_LIVE_OK. A store that takes bytes and gives nothing back is now made by the witness. Window sl runs it with the red cases.
