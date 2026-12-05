@@ -1107,15 +1107,27 @@ After use 8458 nodes is the open channel drawing its rows; back in a quiet chann
 Roles dialog, Overview tab: what each role really may do (asked of the resolver), channel differences, warnings for power held by everyone or a role that edits roles. permission-page PERMISSION_PAGE_OK, red 1/1; wireweave 55/55.
 
 ## 571 pin: role overview
-\n## 572 the four inventory gaps have witnesses\nF50-F53 by clicks, GAPS_PAGE_OK, red 5/5; both first failures were check mistakes (self roles colour names, mention needs @name in the text). Inventory 58, no gaps.\n\n## 573 encrypted signalling: note only\nMeasured one terminal share on a local relay; four decisions for the dispatcher in docs/notes/encrypted-signalling.md. Nothing built.\n
+## 572 the four inventory gaps have witnesses
+F50-F53 by clicks, GAPS_PAGE_OK, red 5/5; both first failures were check mistakes (self roles colour names, mention needs @name in the text). Inventory 58, no gaps.
+
+## 573 encrypted signalling: note only
+Measured one terminal share on a local relay; four decisions for the dispatcher in docs/notes/encrypted-signalling.md. Nothing built.
+
 ## 574 empty voice rail: cause and fix
 Cause: voice-rooms and edges-voice-rooms ranked with browsing subscriptions, so a relay at its subscription limit never held them (at 12 per relay: held 0 on all six, rail empty). Now ranked with voice presence. voice-rail OK twice, red 1/1; wireweave test sub-order; subs-cap OK both modes. On a capped relay two browsing subscriptions wait instead.
 
 ## ## 575 pin the voice rail ranking (wireweave 6aa5ffa)
-\n## 576 budget verified end to end, maturity table brought up to date\nbudget BUDGET_OK in 423 s (limit 700), budget --red in 271 s.\n
+## 576 budget verified end to end, maturity table brought up to date
+budget BUDGET_OK in 423 s (limit 700), budget --red in 271 s.
+
 ## 577 sealed signalling: library and guests (approved with the downgrade guard, no cutoff)
 wireweave 0ae1c87: session-seal, DataSession seal option, both Zellous guests seal; tests 60/60, red 3 of 3 runs each. seal-page OK: relay holds no address between sealing sessions, released library connects both ways, planted plain refused; 6 joins median 62 ms plain, 88 ms sealed, 4397 to 5496 bytes.
 ## 578 pair answer may be sealed to the user
 wireweave: pairOpensFor and readPairAnswer open; Zellous publishes the record before showing the command. tests 62/62. Waits for the program side.
-\n## 579 two notes for approval: server export and templates, moderation appeals\nNothing built.\n
+## 579 two notes for approval: server export and templates, moderation appeals
+Nothing built.
+
 ## 580 pin sealed signalling and sharesies v2.0.14: the page pushed at 628fcd7 called pairOpensFor before the pinned library exported it
+
+## 581 live pairing was broken 03:44Z to 04:22Z by my push; lint now checks page against pinned exports
+term-view against the deployed page (TERM_APP) TERM_VIEW_OK after the pin. pin-exports OK 49 uses; with PIN=6aa5ffa it names capabilities.pairOpensFor.

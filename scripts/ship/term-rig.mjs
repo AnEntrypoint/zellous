@@ -4,7 +4,7 @@ import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, r
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import net from 'node:net';
-import { launchOptions, mapWebSocketHosts, startDevServer } from './rig.mjs';
+import { answerRelays, launchOptions, mapWebSocketHosts, startDevServer } from './rig.mjs';
 import { waitFor } from './wait-for.mjs';
 
 const require = createRequire(new URL('../../package.json', import.meta.url));
@@ -78,7 +78,8 @@ export async function createRig({ hostDir = sharesiesDir, relayCount = 3 } = {})
   const relays = relayPorts.map((port) => new EphemeralRelay({ WebSocketServer, port }));
   const urls = relayPorts.map((port) => 'ws://127.0.0.1:' + port);
   const dev = startDevServer(devPort, { env: { WIREWEAVE_DIR: wireweaveDir } });
-  const APP = 'http://127.0.0.1:' + devPort + '/nostr-chat/?local=1';
+  // TERM_APP: the deployed page instead of the dev server; its sockets still all go to the local relays.
+  const APP = process.env.TERM_APP || 'http://127.0.0.1:' + devPort + '/nostr-chat/?local=1';
   const home = join(tmpdir(), 'term-home-' + process.pid);
   mkdirSync(home, { recursive: true });
   const bin = sandboxStandIns(join(home, 'stand-ins'));
@@ -135,7 +136,8 @@ export async function createRig({ hostDir = sharesiesDir, relayCount = 3 } = {})
         await route.fulfill({ response, body });
       });
     }
-    await page.addInitScript(mapWebSocketHosts, { hosts: {}, rest: relayPorts[0] });
+    if (process.env.TERM_APP) await answerRelays(context, relayPorts[0], WebSocket, { dev: false });
+    else await page.addInitScript(mapWebSocketHosts, { hosts: {}, rest: relayPorts[0] });
     await page.addInitScript((list) => { if (!localStorage.getItem('zn_relays')) localStorage.setItem('zn_relays', JSON.stringify(list)); }, urls);
     await page.goto(APP + query);
     await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
