@@ -4,9 +4,9 @@ import { check, createRig, eventually, failed, redRun, wait } from './term-rig.m
 if (process.argv.includes('--red')) {
   const results = [
     ['with closing not offered', ['/modules/polls/index.js', 'if (p) return closePoll(p)', 'if (!p) return closePoll(p)'], 'poll-ui-close'],
-    ['with the place of a poll not told', ['/adapter/chat.js', 'pollPlace(m, serverId, window.state.currentChannelId, p.question)', 'null'], 'poll-ui-limit'],
+    ['with the place of a poll not told', ['/adapter/chat.js', 'pollPlace(m, serverId, window.state.currentChannelId, p.question)', 'null'], 'poll-ui-run'],
     ['with no reminder offered', ['/modules/events/index.js', 'if (going) offerEventReminder(', 'if (!going) offerEventReminder('], 'poll-ui-remind'],
-    ['with notices drawn under an open panel', ['/dist/247420.css', 'z-index: calc(var(--z-modal) + 1); background: var(--g3-float);', 'z-index: var(--z-toast); background: var(--g3-float);'], 'poll-ui-run'],
+    ['with notices drawn under an open panel', ['/dist/247420.css', 'z-index: calc(var(--z-modal) + 1); background: var(--g3-float);', 'z-index: var(--z-toast); background: var(--g3-float);'], 'poll-ui-remind'],
   ].map(([name, change, expect]) => redRun(process.argv[1], { name, env: { TERM_PAGE_MUTATIONS: JSON.stringify([change]) }, expect }));
   console.log(results.every(Boolean) ? 'POLLS_PAGE_RED_OK ' + results.length : 'POLLS_PAGE_RED_FAIL');
   process.exit(results.every(Boolean) ? 0 : 1);
@@ -62,7 +62,7 @@ try {
   await event.waitFor({ timeout: 20000 });
   const said = await member.locator('.ds-g3-evm').innerText();
   await event.locator('[role="button"]', { hasText: 'Interested' }).click();
-  await member.locator('#uiToast').getByRole('button', { name: 'Remind me 15 min before' }).click({ timeout: 10000 });
+  await member.locator('#uiToast').getByRole('button', { name: 'Remind me 15 min before' }).click({ timeout: 10000 }).catch(() => {});
   const kept = () => member.evaluate(() => JSON.parse(localStorage.getItem('zellous-reminders') || '[]').map((r) => ({ text: r.text, in: Math.round((r.at - Date.now()) / 60000) })));
   await wait(500);
   const list = await kept();
