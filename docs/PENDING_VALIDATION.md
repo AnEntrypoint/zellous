@@ -1105,3 +1105,5 @@ After use 8458 nodes is the open channel drawing its rows; back in a quiet chann
 
 ## 570 role overview with warnings
 Roles dialog, Overview tab: what each role really may do (asked of the resolver), channel differences, warnings for power held by everyone or a role that edits roles. permission-page PERMISSION_PAGE_OK, red 1/1; wireweave 55/55.
+
+## 571 pin: role overview
