@@ -1,5 +1,6 @@
 import { reportFailure } from '../failure.js';
 import { keeping } from './keep-actions.js';
+import { permissionMatrix } from './permission-matrix.js';
 
 // Only permissions something in the app or wireweave actually asks about are offered.
 const BITS = [
@@ -174,7 +175,9 @@ export function showRoles(serverId) {
     })));
   };
 
-  const TABS = [['roles', 'Roles', rolesTab], ['people', 'People', peopleTab], ['channels', 'Channels', channelTab]];
+  const matrixTab = () => body.replaceChildren(...permissionMatrix(state(), channels().filter((c) => !c.parentChannelId), [['view', 'See the channel'], ...BITS, ['mention-everyone', 'Mention everyone']]));
+
+  const TABS = [['roles', 'Roles', rolesTab], ['people', 'People', peopleTab], ['channels', 'Channels', channelTab], ['matrix', 'Overview', matrixTab]];
   function showTab(id) {
     for (const node of tabs.children) node.setAttribute('aria-pressed', String(node.dataset.tab === id));
     TABS.find((t) => t[0] === id)[2]();

@@ -1102,3 +1102,6 @@ Staging reactions raised active upload 83->125 KB/min for no download saved; rem
 
 ## 569 memory growth: bounded, no leak
 After use 8458 nodes is the open channel drawing its rows; back in a quiet channel 2273 nodes, 1840 listeners, stable. Flood of 850: 300 rows, 500 kept, 10034 nodes, 12.3 MB. measure.mjs prints these, budget.json holds them.
+
+## 570 role overview with warnings
+Roles dialog, Overview tab: what each role really may do (asked of the resolver), channel differences, warnings for power held by everyone or a role that edits roles. permission-page PERMISSION_PAGE_OK, red 1/1; wireweave 55/55.

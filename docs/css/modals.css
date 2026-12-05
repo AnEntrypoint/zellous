@@ -115,3 +115,9 @@ html.ds-247420 #authModal :is(#nostrConnectView, #nostrLoggedInView):not([hidden
 .files-actions, .files-rename { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .files-preview { max-width: 100%; max-height: 240px; object-fit: contain; align-self: flex-start; }
 .files-folder { overflow-wrap: anywhere; }
+.perm-scroll { overflow: auto; max-height: 40vh; flex-shrink: 0; }
+html.ds-247420 .perm-table { border-collapse: collapse; width: auto; margin: 0; font-size: var(--fs-tiny); color: var(--g3-text); }
+html.ds-247420 .perm-table th, html.ds-247420 .perm-table td { border-bottom: 1px solid var(--g3-line); padding: var(--space-1) var(--space-2); text-align: center; font-size: var(--fs-tiny); font-weight: 400; text-transform: none; letter-spacing: normal; line-height: 1.3; background: transparent; }
+html.ds-247420 .perm-table th[scope="row"] { text-align: start; color: var(--g3-text); min-width: 150px; }
+html.ds-247420 .perm-table thead th { color: var(--g3-strong); }
+.perm-warning { color: var(--g3-strong); border-inline-start: 3px solid var(--g3-warning, #f0b232); padding-inline-start: var(--space-2); }

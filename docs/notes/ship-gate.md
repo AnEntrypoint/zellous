@@ -68,6 +68,7 @@ Tooling, not tests: `sh scripts/ship/ship.sh "<message>"` is the only way to pus
 - `polls-page.mjs` (daily, with `--red`): polls and event reminders by clicks from the first screen, two browsers: voting, closing, limiting to a role, and the reminder offered on "interested", including that its button can be pressed while the Events panel is open.
 - `compare-vectors.mjs` (daily, with `--red`): staged reading of history over relays on this host: a comparing relay sends only what the others did not, and an event held by only one relay, only a slow one, a refusing or silent one, arriving late with an old date, or asked for twice is not lost; authority is not staged.
 - `invite-reload.mjs` (daily, with `--red`): a member who reloads an invite link is taken to the server, not asked to join it again.
+- `permission-page.mjs` (daily, with `--red`): the role overview by clicks from the server menu: quiet on a new server, warning when everyone is given power in a channel and when a role may edit roles.
 - `relay-auth.mjs`: opt-in, no browser: the real pool against a local relay that refuses with strfry's `ERROR: auth-required`, for a read and a publish. `--red` leaves the prefix in.
 - `relay-budget.mjs`: not a check, a measurement to run by hand when choosing a default relay: `node scripts/ship/relay-budget.mjs wss://relay ...`, one minute from this address as a page and a shared-terminal host (answer times, events accepted and passed on, kinds, records read back, notices). It writes ephemeral and expiring events under throwaway keys and stops writing at a rate-limit answer.
 - `term-pair.mjs`: opt-in, needs the sibling `sharesies` checkout (it prints the commit it ran): from the first screen, the channel menu "Share a terminal", then the real `sharesies --pair` in a real PTY (`script`) against three local relays and a local DHT testnet. Forged answers (no MAC, wrong MAC, copied pair id) are not shown (`term-pair-stranger`), the terminal asks before answering, both sides show the same six words, the unsandboxed shell warning shows, the signed delegation reads as a share, the terminal runs it and stops on "End share", and two valid answers burn a code. `--red` runs it with the MAC check removed and must fail `term-pair-stranger`.
@@ -101,6 +102,7 @@ Tooling, not tests: `sh scripts/ship/ship.sh "<message>"` is the only way to pus
   - A rejected push stops the ship with git's own message and the pushed SHA must equal `origin/main`.
   - Order: pin-check, lint, `witness.sh` (all browser witnesses on this host, through the gate ticket), vendor manifest, push design, wait for jsdelivr, `pin.mjs`, push zellous, then `watch.sh` verifies the CI build and deploy, the deployed pins, `live.mjs` and `dialogs.mjs --deployed` in the background. CI runs no checks (ledger 370).
 - Red check, witnessed in entry 215: a module containing `notDefinedAnywhere` makes `lint.sh` exit 1 naming the file and line; removing it returns `LINT_OK`.
+
 
 
 
