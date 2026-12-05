@@ -16,7 +16,7 @@ One terminal share, one guest given viewing access, three joins, read back from 
 | answer | 3 | 1697 | the same |
 | candidate (`ice`) | 9 | 2031 | every address of both ends, local ones included |
 
-The delegation carries no containment report (measured field list); the sharesies table says it does. Joining took 447, 605 and 491 ms from the click to a live screen.
+The delegation carries no containment report (measured field list); the sharesies table says it does. sharesies main now sends `dht` empty in a paired terminal share: wireweave only needs it to be a string and Zellous reads it nowhere. Joining took 447, 605 and 491 ms from the click to a live screen.
 
 ## Proposal
 
