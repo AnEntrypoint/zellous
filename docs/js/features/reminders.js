@@ -32,7 +32,7 @@ export function offerEventReminder(event, place) {
     addReminder(Math.max(0, (event.start - Date.now()) / 60000 - (early ? BEFORE_MIN : 0)), { ...place, text: '"' + event.title + '" ' + (early ? 'starts in ' + BEFORE_MIN + ' minutes' : 'is starting') });
     window.ui.showToast('Reminder kept on this device', 4000, 'info', 'Nothing reminds you while Zellous is closed.');
   };
-  window.ui.showToast('Interested in "' + event.title + '"', 15000, 'info', 'A reminder on this device? Nothing reminds you while Zellous is closed.', { label: early ? 'Remind me ' + BEFORE_MIN + ' min before' : 'Remind me when it starts', onClick: keep });
+  window.ui.showToast('Interested in "' + event.title + '"', 15000, 'info', 'A reminder on this device? Nothing reminds you while Zellous is closed.', { label: early ? 'Remind me ' + BEFORE_MIN + ' min before' : 'Remind me when it starts', onClick: keep, overPanel: true });
 }
 
 const flash = (id, tries = 12) => {

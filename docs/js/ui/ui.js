@@ -109,7 +109,7 @@ ui.showToast = function(msg, duration, tone, sub, action) {
   document.getElementById('uiToast')?.remove();
   const el = document.createElement('div');
   el.id = 'uiToast';
-  el.className = 'ds-g3-toast' + (tone === 'error' ? ' error' : '');
+  el.className = 'ds-g3-toast' + (tone === 'error' ? ' error' : '') + (action && action.overPanel ? ' ds-g3-toast-over' : '');
   el.setAttribute('role', tone === 'error' ? 'alert' : 'status');
   const title = document.createElement('b');
   title.textContent = String(msg);

@@ -6,7 +6,7 @@ if (process.argv.includes('--red')) {
     ['with closing not offered', ['/modules/polls/index.js', 'if (p) return closePoll(p)', 'if (!p) return closePoll(p)'], 'poll-ui-close'],
     ['with the place of a poll not told', ['/adapter/chat.js', 'pollPlace(m, serverId, window.state.currentChannelId, p.question)', 'null'], 'poll-ui-run'],
     ['with no reminder offered', ['/modules/events/index.js', 'if (going) offerEventReminder(', 'if (!going) offerEventReminder('], 'poll-ui-remind'],
-    ['with notices drawn under an open panel', ['/dist/247420.css', 'z-index: calc(var(--z-modal) + 1); background: var(--g3-float);', 'z-index: var(--z-toast); background: var(--g3-float);'], 'poll-ui-remind'],
+    ['with notices drawn under an open panel', ['/features/reminders.js', 'onClick: keep, overPanel: true', 'onClick: keep'], 'poll-ui-remind'],
   ].map(([name, change, expect]) => redRun(process.argv[1], { name, env: { TERM_PAGE_MUTATIONS: JSON.stringify([change]) }, expect }));
   console.log(results.every(Boolean) ? 'POLLS_PAGE_RED_OK ' + results.length : 'POLLS_PAGE_RED_FAIL');
   process.exit(results.every(Boolean) ? 0 : 1);
@@ -67,6 +67,16 @@ try {
   await wait(500);
   const list = await kept();
   check('poll-ui-remind saying you are interested offers a reminder kept on this device, and the panel says nothing reminds while the app is closed', /nothing reminds you while Zellous is closed/.test(said) && list.length === 1 && /heron supper/.test(list[0].text) && list[0].in >= 40 && list[0].in <= 46, JSON.stringify(list));
+  at = 'phone';
+  await member.setViewportSize({ width: 390, height: 780 });
+  await event.locator('[role="button"]', { hasText: 'Interested' }).click();
+  await wait(2500);
+  await event.locator('[role="button"]', { hasText: 'Interested' }).click();
+  const offer = member.locator('#uiToast');
+  await offer.waitFor({ timeout: 10000 });
+  await wait(600);
+  const clear = await member.evaluate(() => { const at = (el) => { const r = el.getBoundingClientRect(); const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!hit && (hit === el || el.contains(hit)); }; return { offer: at(document.querySelector('#uiToast button')), close: at(document.querySelector('.ds-g3-evx')) }; });
+  check('poll-ui-phone on a phone the offer can be pressed and the panel can still be closed while it shows', clear.offer && clear.close, JSON.stringify(clear));
   check('poll-ui-errors no page error', !rig.errors.length, rig.errors.slice(0, 3).join(' | '));
 } catch (e) {
   check('poll-ui-run reached the end', false, 'at ' + at + ': ' + String(e && e.message || e).split('\n')[0].slice(0, 500));
