@@ -1081,3 +1081,6 @@ PART_DONE 1
 
 ## 561 sign-in red checks and account witnesses
 LOGIN_OK; all six login reds caught (five in the full red run, the remote signer one rerun after its mutation was moved to the restore itself, since the page now has two ways back). ACCOUNT_BUNKER_OK, ACCOUNT_RELAYS_OK under node 22 (first run was mine under node 24: native abort).
+
+## 562 polls: who may vote, closing, role limit (library)
+Vote counts only from a key that could post in the poll channel; close record (30078 zellous-poll-close) carries the signed votes because a later vote replaces the old one on relays, earliest valid close wins; author role limit (zellous-poll-limit). events-vectors EVENTS_OK, red 11/11; wireweave 53/53.
