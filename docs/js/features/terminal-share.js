@@ -111,7 +111,7 @@ export function showShareTerminal(serverId, channelId, channelName) {
       forward && !rule.offered ? null : el('label', { className: 'modal-hint' }, typing, forward ? ' Allow full use (each person also needs your yes at the computer)' : ' Allow typing (each person also needs your yes at the terminal)'),
       el('div', { className: 'modal-field' }, el('label', { className: 'modal-label', textContent: 'Lasts at most' }), hours),
       hint(admins.length ? 'Server admins who may give people viewing access: ' + admins.map(nameOf).join(', ') : 'Only you can give people access: the server has no other admin.', 'pairAdmins'),
-      hint('Anyone reading the relays can see that this share exists and who was given access. ' + (forward ? 'They cannot reach the app. The page that lets someone you allow open it is not available yet.' : 'They cannot see the screen. Someone who joins sees what is already on it.'))].filter(Boolean));
+      hint('Anyone reading the relays can see that this share exists, ' + (forward ? 'the app’s name and port' : 'the program’s name') + ' and who was given access. ' + (forward ? 'They cannot reach the app. The page that lets someone you allow open it is not available yet.' : 'They cannot see the screen. Someone who joins sees what is already on it.'), 'pairPublic')].filter(Boolean));
     status.textContent = 'Check the words, then share.';
     const share = button('The words match: share', false, 'pairConfirm');
     share.addEventListener('click', async () => {

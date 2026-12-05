@@ -1157,3 +1157,6 @@ The pager returned 101 of 451 records in a two-relay case. Live bridged server, 
 Live read of 8 relays: 2755 zellous-rtc records under the bridge owner key, 2026-11-25 to 2026-12-03. Nothing built.
 
 ## 591 pinned wireweave 65a0a87: paging per relay with checkpoint. Window ck PART_DONE 0, witness legs 19/19. Reds paging-slow, paging-relays, three checkpoint cases fail 2/2. Live join: the 6 records a later join no longer reads are soundboard, voice, pageshare and channel records, none a policy record.
+
+## 592 decision B: the program name stays in clear, and the share dialog says so
+term-pair OK with new check term-pair-public, red 3/3; forward-share OK. Screenshot of the dialog at 390 px read.

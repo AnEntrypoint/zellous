@@ -10,7 +10,7 @@ Status: **approved in the review of 2026-12-03. Built on the Zellous side: flow 
 
 ## Flows (every step a click from the first screen)
 
-1. **Share:** channel menu "Share a terminal". Zellous creates a one-time pairing code and shows `sharesies --pair <code> <app>` with a copy button. The user runs it on their own machine; the CLI names the identity in the code and asks for a local confirmation, then answers. Zellous accepts only an answer bound to its own code, shows app label, scopes, expiry, the server admins who may grant view, who will be able to see that the share exists, and the six word fingerprint that the terminal also shows. Confirm and sign. Protocol: "Pairing" in the capabilities note.
+1. **Share:** channel menu "Share a terminal". Zellous creates a one-time pairing code and shows `sharesies --pair <code> <app>` with a copy button. The user runs it on their own machine; the CLI names the identity in the code and asks for a local confirmation, then answers. Zellous accepts only an answer bound to its own code, shows app label, scopes, expiry, the server admins who may grant view, who will be able to see that the share exists and the program's name (public on relays), and the six word fingerprint that the terminal also shows. Confirm and sign. Protocol: "Pairing" in the capabilities note.
 2. **Grant view:** pick the server, a role or people; expiry.
 3. **Join:** a share card in the channel, shown only for a valid delegation; it names the sharer from the signature. One signer prompt per session.
 4. **Ask to type:** the viewer presses "Ask to type". The sharer gets a request in Zellous, then confirms at the host terminal for that person. Both are needed.

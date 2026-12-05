@@ -30,8 +30,9 @@ if (process.argv.includes('--red')) {
   const untagged = mutated(wireweaveDir, [['src/sharesies-release.js', "releases/download/' + SHARESIES_TAG + '/'", "releases/latest/download/'"]]);
   const named = redRun(process.argv[1], { name: 'with the tag left out of the command', env: { WIREWEAVE_DIR: untagged }, expect: 'term-pair-tag' });
   rmSync(untagged, { recursive: true, force: true });
-  console.log(caught && run.status === 1 && named ? 'TERM_PAIR_RED_OK' : 'TERM_PAIR_RED_FAIL');
-  process.exit(caught && run.status === 1 && named ? 0 : 1);
+  const silent = redRun(process.argv[1], { name: 'with the dialog silent about the name', env: { TERM_PAGE_MUTATIONS: JSON.stringify([['/features/terminal-share.js', "'the program’s name') + ' and who", "'nothing') + ' and who"]]) }, expect: 'term-pair-public' });
+  console.log(caught && run.status === 1 && named && silent ? 'TERM_PAIR_RED_OK' : 'TERM_PAIR_RED_FAIL');
+  process.exit(caught && run.status === 1 && named && silent ? 0 : 1);
 }
 const NT = createRequire(toolDir + '/package.json')('nostr-tools');
 const { WebSocketServer, WebSocket } = await import(toolDir + '/node_modules/ws/wrapper.mjs');
@@ -102,6 +103,14 @@ try {
   console.log('sharesies at ' + execFileSync('git', ['-C', sharesiesDir, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim());
   browser = await chromium.launch(launchOptions);
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  for (const [suffix, from, to] of JSON.parse(process.env.TERM_PAGE_MUTATIONS || '[]')) {
+    await context.route((url) => url.pathname.endsWith(suffix), async (route) => {
+      const response = await route.fetch();
+      const body = await response.text();
+      if (!body.includes(from)) { console.log('MUTATION_MISSING ' + suffix + ': ' + from); return route.abort(); }
+      await route.fulfill({ response, body: body.replace(from, () => to) });
+    });
+  }
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -151,6 +160,8 @@ try {
   check('the browser and the terminal show the same six words', await eventually(() => host.text.includes('Fingerprint: ' + words)) && words.split(' ').length === 6, words);
   const rule = await page.locator('#pairSandbox').innerText();
   check('an unsandboxed shell is called dangerous before typing can be offered', /Danger: this program is not sandboxed/.test(rule) && await page.locator('#pairTyping').isEnabled() && !(await page.locator('#pairTyping').isChecked()), rule);
+  const said = (await page.locator('#pairPublic').innerText({ timeout: 5000 }).catch(() => '')).trim();
+  const named = (await page.locator('#pairProgram').innerText()).replace(/^Program: /, '').trim();
   if (process.env.SHOTS) {
     await page.screenshot({ path: join(process.env.SHOTS, 'share-confirm-desktop.png') });
     await page.setViewportSize({ width: 390, height: 780 });
@@ -166,6 +177,8 @@ try {
   const found = await stored(urls[1], { kinds: [30078], authors: [me.pubkey], '#s': [me.server] });
   const delegations = found.filter((e) => e.tags.some((t) => t[0] === 'd' && t[1].startsWith('zellous-delegation:')));
   const read = delegations.length ? readDelegation(delegations[0], { now: Date.now(), verify: NT.verifyEvent }) : { delegation: null, reason: 'none on the relay' };
+  const clear = delegations.length ? JSON.parse(delegations[0].content).label : null;
+  check('term-pair-public the dialog says the program’s name is public, as the record on the relays holds it', /Anyone reading the relays can see that this share exists, the program’s name and who was given access/.test(said) && !!clear && named.includes(clear), said.slice(0, 120) + ' | shown ' + named + ', in clear ' + clear);
   const listed = shares({ events: found, server: me.server, channel: me.channel, now: Date.now(), verify: NT.verifyEvent });
   check('a delegation for view only is on the relays and reads as a share of this channel', read.delegation?.owner === me.pubkey && read.delegation.scopes.join() === 'view' && read.delegation.relays.length === 3 && listed.length === 1, read.reason + ' shares=' + listed.length);
   const running = () => !host.exited && !/pairing refused|no signed delegation|sharesies: error/i.test(host.text);

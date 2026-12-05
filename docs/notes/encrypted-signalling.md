@@ -1,6 +1,6 @@
 # Encrypted signalling for shares: a design note
 
-Status: approved 2026-12-05 with two changes (no cutoff date; the name sealed to everyone entitled to the card). Signals and the pair answer are built and live (zellous 5c49fb9, wireweave 0ac6e06); the delegation's program name is held, see N. Host side: sharesies `docs/notes/encrypted-signalling-host.md`; released hosts up to 2.0.15 do not seal yet; sharesies main (c9c36da) does, and `term-sealed` reads a whole share with it back from the relays.
+Status: approved 2026-12-05 with two changes (no cutoff date; the name sealed to everyone entitled to the card). Signals and the pair answer are built and live (zellous 5c49fb9, wireweave 0ac6e06); the delegation's program name stays in clear (decided 2026-12-05, B in N). Host side: sharesies `docs/notes/encrypted-signalling-host.md`; released hosts up to 2.0.15 do not seal yet; sharesies main (c9c36da) does, and `term-sealed` reads a whole share with it back from the relays.
 
 ## What relays hold today
 
@@ -40,12 +40,12 @@ The delegation carries no containment report (measured field list); the sharesie
 
 ### N. Program name and containment
 - Pair answer: built, as above. It waits for a host that seals.
-- Delegation: **held for a decision.** The note's premise was wrong and so was the approval's "other members see 'a terminal' as today": today every member of the channel reads the program name on the share card, also one with no access (`term-view`: "sharing a terminal: bash … You have no access yet"). The delegation carries no containment report.
+- Delegation: **B, decided 2026-12-05: the program name stays in clear.** The share dialog says so. The note's premise was wrong and so was the approval's "other members see 'a terminal' as today": today every member of the channel reads the program name on the share card, also one with no access (`term-view`: "sharing a terminal: bash … You have no access yet"). The delegation carries no containment report.
   - A, as approved: seal the name to the sharer, the listed admins and each grantee. A member without access loses the name until granted. A grant to a role or to the server is a group, so those need one box per member or a shared key.
-  - B: leave the delegation's name clear. Nobody loses anything; the name stays public on relays. This is what is live.
+  - B: leave the delegation's name clear. Nobody loses anything; the name stays public on relays. Chosen; it is a program name.
 
 ### Left in clear (state it in the privacy text)
-Two keys exchange signals, when, how many, their size; the relay sees each connection's address; the delegation's server, channel, owner, admins and offered scopes (so an offer of typing is visible, though not whether the program is contained); grants name who may watch or type; the room name can be computed from the host key. Hiding grants is a change to the permission records, not part of this.
+The program's name in the delegation (for a web app also its port), so anyone reading the relays learns what is shared. Two keys exchange signals, when, how many, their size; the relay sees each connection's address; the delegation's server, channel, owner, admins and offered scopes (so an offer of typing is visible, though not whether the program is contained); grants name who may watch or type; the room name can be computed from the host key. Hiding grants is a change to the permission records, not part of this.
 
 ### V. Voice (decision 4: not in this step)
 Voice signals carry the same addresses, in clear. They are signed by the person's own key: sealing them means one signer call per signal each way, a prompt or a round trip with NIP-07 or NIP-46, and the Discord bridge (pinned to an older wireweave) has to learn it too. Recommend a separate note after shares are done, measured with a remote signer. File stores and the web forward use `DataSession` between session keys and get S with the same code once named.
@@ -56,7 +56,7 @@ Voice signals carry the same addresses, in clear. They are signed by the person'
 - Measured after the build, two browsers over real WebRTC, 6 joins: median 62 ms plain and 88 ms sealed (library sessions, not a full share); 4 signals, 4397 against 5496 bytes.
 
 ## Threat model
-- A relay or anyone reading it: loses addresses, connection passwords, fingerprints and (with N) program name and containment. Keeps the metadata listed above.
+- A relay or anyone reading it: loses addresses, connection passwords, fingerprints and the pair answer's program name and containment. Keeps the delegation's program name and the metadata listed above.
 - A relay that withholds or reorders: can delay or deny a connection, as today; cannot force plain once sealing was seen. In the first moments of a session with a peer it has never seen, withholding presence only withholds the connection.
 - A stranger writing to the room: costs at most nothing to a guest (only the host's key is opened) and 5 ms per admitted-looking new sender to a host, bounded by its admission rule.
 - A stolen session key opens that session's signals: it already is that end.
@@ -71,7 +71,7 @@ Voice signals carry the same addresses, in clear. They are signed by the person'
 | ES4 | A stranger's sealed, broken and plain signals create no peer | wireweave `data-seal` seal-stranger; the host's bound (40 not-yet-met senders at once, 10 a second) is witnessed in sharesies (`sig-strangers`) |
 | ES5 | After a peer showed sealing, a plain signal under its key is refused and nothing plain goes to it | `data-seal` and `seal-page` seal-downgrade, red twice |
 | ES6 | A box made for another key opens nowhere | `data-seal` seal-stranger |
-| ES7 | Who reads the program name on the card | held with N |
+| ES7 | The share dialog says the program's name is public, and the record holds it | `term-pair` term-pair-public, red twice |
 
 ## A mistake on the way
 From 03:44Z to 04:22Z on 2026-12-05 the live page's **Share a terminal** failed for anyone whose signer can encrypt (a local key, or an extension with NIP-44): the page was pushed calling `pairOpensFor` before the pinned library had it. A hosted run that saw the pairing dialog not appear at 04:17Z falls in that window. After the pin, `term-view` passed against the deployed page. `lint` now fails when the page takes a name the pinned library does not export (`pin-exports.mjs`).
