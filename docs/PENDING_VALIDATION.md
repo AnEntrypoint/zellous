@@ -1146,3 +1146,6 @@ Delegation name held for a decision. Notes only.
 
 ## 587 a file a store lost is sent again by clicks; the offer to upload to a public server no longer shows for a store-only file
 store-live OK with store-resend, store-resend-add (printed command run as printed against v2.0.15), store-resend-forgotten, store-resend-private. Released sharesies keeps an index entry whose blob is gone and drops a new deposit: noted in file-store.md.
+
+## 588 a whole share with a host that seals, read back from its relays (term-sealed)
+sharesies a3a82f2: TERM_SEALED_OK, 5 signals 0 in clear, pair answer without label and sandbox.

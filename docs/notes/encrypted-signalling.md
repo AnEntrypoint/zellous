@@ -1,6 +1,6 @@
 # Encrypted signalling for shares: a design note
 
-Status: approved 2026-12-05 with two changes (no cutoff date; the name sealed to everyone entitled to the card). Signals and the pair answer are built and live (zellous 5c49fb9, wireweave 0ac6e06); the delegation's program name is held, see N. Host side: sharesies `docs/notes/encrypted-signalling-host.md`; released hosts up to 2.0.15 do not seal yet.
+Status: approved 2026-12-05 with two changes (no cutoff date; the name sealed to everyone entitled to the card). Signals and the pair answer are built and live (zellous 5c49fb9, wireweave 0ac6e06); the delegation's program name is held, see N. Host side: sharesies `docs/notes/encrypted-signalling-host.md`; released hosts up to 2.0.15 do not seal yet; sharesies main (c9c36da) does, and `term-sealed` reads a whole share with it back from the relays.
 
 ## What relays hold today
 
@@ -65,10 +65,10 @@ Voice signals carry the same addresses, in clear. They are signed by the person'
 ## Red checks
 | Id | Check | State |
 | --- | --- | --- |
-| ES1 | A recording relay holds no address of either end between sealing sessions | `seal-page` seal-clear, red twice |
-| ES2 | It holds no program name in a sealed pair answer | wireweave `pair-sealed`; against a real host when one seals |
+| ES1 | A recording relay holds no address of either end between sealing sessions | `seal-page` seal-clear, red twice; `term-sealed` term-sealed-signals against sharesies main |
+| ES2 | It holds no program name in a sealed pair answer | wireweave `pair-sealed`; `term-sealed` term-sealed-answer against sharesies main |
 | ES3 | A released library (wireweave 6aa5ffa) connects to a sealing session both ways; guests that seal work with sharesies as released | `seal-page` seal-old; `term-pair`, `term-view`, `term-contain`, `term-guard`, `term-admin-end`, `store-live`, `forward-share` |
-| ES4 | A stranger's sealed, broken and plain signals create no peer | wireweave `data-seal` seal-stranger; the bound for 1000 of them waits for the host |
+| ES4 | A stranger's sealed, broken and plain signals create no peer | wireweave `data-seal` seal-stranger; the host's bound (40 not-yet-met senders at once, 10 a second) is witnessed in sharesies (`sig-strangers`) |
 | ES5 | After a peer showed sealing, a plain signal under its key is refused and nothing plain goes to it | `data-seal` and `seal-page` seal-downgrade, red twice |
 | ES6 | A box made for another key opens nowhere | `data-seal` seal-stranger |
 | ES7 | Who reads the program name on the card | held with N |
