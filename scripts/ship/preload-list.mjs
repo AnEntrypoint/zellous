@@ -50,12 +50,14 @@ try {
 for (const name of Object.keys(found)) found[name].sort();
 const total = Object.values(found).reduce((n, l) => n + l.length, 0);
 if (total < 100) { console.log('PRELOAD_FAIL the page asked for only ' + total + ' scripts'); process.exit(1); }
-if (!process.argv.includes('--check')) {
+const red = process.argv.includes('--red');
+if (!red && !process.argv.includes('--check')) {
   writeFileSync(LIST, JSON.stringify(found, null, 1) + '\n');
   console.log('PRELOAD_WRITTEN ' + total + ' (' + Object.entries(found).map(([k, v]) => k + ' ' + v.length).join(', ') + ')');
   process.exit(0);
 }
 const held = JSON.parse(readFileSync(LIST, 'utf8'));
+if (red) { held.wireweave = held.wireweave.slice(1); held.module = [...held.module, 'js/gone.js']; }
 let wrong = 0;
 for (const name of Object.keys(found)) {
   const missing = found[name].filter((p) => !(held[name] || []).includes(p));
@@ -64,5 +66,6 @@ for (const name of Object.keys(found)) {
   if (missing.length) console.log('FAIL  preload-missing ' + name + ': ' + missing.join(' '));
   if (unused.length) console.log('FAIL  preload-unused ' + name + ': ' + unused.join(' '));
 }
+if (red) { console.log(wrong === 2 ? 'PRELOAD_RED_OK 2' : 'PRELOAD_RED_FAIL ' + wrong); process.exit(wrong === 2 ? 0 : 1); }
 console.log(wrong ? 'PRELOAD_FAIL ' + wrong + ' (run node scripts/ship/preload-list.mjs)' : 'PRELOAD_OK ' + total);
 process.exit(wrong ? 1 : 0);

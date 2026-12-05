@@ -1221,3 +1221,6 @@ Release sum read from the release; checked, npx and github forms run with --help
 
 ## 614 a first visit fetches its scripts at once
 Deploy (stamp.mjs) leaves a hint for 279 scripts in a template; boot.js asks for them after the first paint. Local dist, 150 ms and 1.6 Mbit/s, 3 runs: ready 13.96 to 11.41 s, first paint 1.6 s both; hints sent in the head had put first paint at 5.7 s. No address asked twice, 307 requests both. Deployed before: ready 10.86 and 11.19 s. Window ld and the deployed reading follow.
+
+## 615 deployed first visit with script hints
+Deployed 9f1bafb, 150 ms and 1.6 Mbit/s, 3 runs: ready 8.56 to 9.36 s (median 8.65) against 10.86 and 11.19 s before; first paint 1.54 s both; 307 requests both; no page errors.
