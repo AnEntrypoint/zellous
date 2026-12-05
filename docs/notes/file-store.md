@@ -65,7 +65,7 @@ Kind 4400 under the store key, tag `s`, `{zellous: "audit", v: 1, to: {reader: N
 
 ## A copy the store lost
 - "Send again to <store>" on your own file asks for your copy when neither a public address nor a store gives the bytes. Another file is refused. The copy goes to that store only; the offer to put a copy back on a public file server is shown only for a file that was on one.
-- **For sharesies (released defect, 2.0.15 and main c9c36da, `src/store/disk.js` `finish`):** when the index still has a hash and its blob is gone or damaged, a deposit is accepted and answered `done`, and the new bytes are dropped (the entry is returned before the rename). The file can then never be healed by a member. Writing the blob when it is missing or of another size would fix it. Until then Zellous asks the store for the file after sending it again, and when it is not given back says so with the admin's command, `sharesies store add <file>`.
+- sharesies up to 2.0.15 dropped the new bytes when its index still had the file and the blob was gone (reported; fixed in 2.0.16, the release the page names). Zellous still asks the store for the file after sending it again, and when it is not given back says so with the admin's command, `sharesies store add <file>`.
 
 ## Checks
 

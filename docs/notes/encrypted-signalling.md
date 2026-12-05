@@ -1,6 +1,6 @@
 # Encrypted signalling for shares: a design note
 
-Status: approved 2026-12-05 with two changes (no cutoff date; the name sealed to everyone entitled to the card). Signals and the pair answer are built and live (zellous 5c49fb9, wireweave 0ac6e06); the delegation's program name stays in clear (decided 2026-12-05, B in N). Host side: sharesies `docs/notes/encrypted-signalling-host.md`; released hosts up to 2.0.15 do not seal yet; sharesies main (c9c36da) does, and `term-sealed` reads a whole share with it back from the relays.
+Status: approved 2026-12-05 with two changes (no cutoff date; the name sealed to everyone entitled to the card). Signals and the pair answer are built and live (zellous 5c49fb9, wireweave 0ac6e06); the delegation's program name stays in clear (decided 2026-12-05, B in N). Host side: sharesies `docs/notes/encrypted-signalling-host.md`; hosts seal from sharesies 2.0.16, the release the page names (2.0.15 and older do not), and `term-sealed` reads a whole share with a sealing host back from the relays.
 
 ## What relays hold today
 

@@ -1179,3 +1179,6 @@ Raised by the sharesies host side: a joining guest was sent every announcement i
 
 ## 599 guest flood check: strangers left in a room no longer slow a join
 term-flood, 1800 stored strangers on 3 relays: wireweave 5bb1ca3 sent 5400 to the guest, watching after 7787 and 7231 ms; 0d1ad80 sent none, 870 and 812 ms. Red 2/2. A running flood against host places for claims waits for sharesies 2.0.18.
+
+## 600 the printed sharesies tag moves to v2.0.16
+Release sum read from the release (sha256 e9f18798...), checked form, npx URL and github form each run with --help in an empty home. Window tag follows.
