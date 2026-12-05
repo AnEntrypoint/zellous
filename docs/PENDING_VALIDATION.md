@@ -1092,3 +1092,5 @@ Close and role limit offered on the card, refusals and not-a-secret-ballot said 
 
 ## 565 staged reading of history (NIP-77)
 Relays that can compare are asked only for what the full ones did not send; others read in full; authority/deletions untouched. compare-vectors COMPARE_OK, red 7/7; wireweave 53/53. Real relays: nostr.net, purplerelay, kojira compare.
+
+## 566 pin: staged reading (join 2263->1246 KB, reload 2082->1146 KB, copies 86->74 %), invite reload fixed, typing warning wording, notice rule narrowed after sweep-mobile red (create-server close covered). witness legs 18/19 before the fix, shard 1 re-run OK; data-saver, events, term-contain, invite-reload OK
