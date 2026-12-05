@@ -60,7 +60,10 @@ const countedRelays = async (context, tally) => {
         const kind = (text.match(/"kind":(\d+)/) || [])[1];
         tally.events++;
         tally.kinds[kind] = (tally.kinds[kind] || 0) + Buffer.byteLength(text);
-        if (tally.ids.has(id)) { tally.dup++; tally.dupBytes += Buffer.byteLength(text); } else tally.ids.add(id);
+        const family = text.slice(10, text.indexOf('"', 10)).replace(/[0-9a-f]{8,}.*$/, '*').replace(/(\.q)?\d+$/, '');
+        const from = (tally.families ||= {})[family] ||= { all: 0, copies: 0, from: {} };
+        from.all++; from.from[new URL(url).host.slice(0, 10)] = (from.from[new URL(url).host.slice(0, 10)] || 0) + 1;
+        if (tally.ids.has(id)) { from.copies++; tally.dup++; tally.dupBytes += Buffer.byteLength(text); } else tally.ids.add(id);
       }
       socket.send(text);
     });
@@ -193,6 +196,8 @@ const local = async (browser) => {
   metric('local.join.duplicateShare', Math.round(100 * member.tally.dup / Math.max(1, member.tally.events)), '% of events');
   subs('local.join', member.tally);
   console.log('INFO join requests ' + JSON.stringify(Object.entries(member.tally.reqs).sort((a, b) => b[1].bytes - a[1].bytes).slice(0, 20).map(([k, v]) => [k, v.n, kb(v.bytes)])));
+  console.log('INFO join events ' + JSON.stringify(Object.entries(member.tally.families || {}).sort((a, b) => b[1].all - a[1].all).slice(0, 14)));
+  console.log('INFO join sent ' + JSON.stringify(member.tally.sent));
   console.log('INFO join subscriptions ' + [...member.tally.subIds].sort().join(' '));
 
   // The page as it is reloaded by someone who has been here.
