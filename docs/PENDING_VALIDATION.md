@@ -1216,3 +1216,5 @@ voice-seal and red 3, voice-relay red, turn-settings, voice-rail, voice-perms, r
 
 ## 612 the printed sharesies tag moves to v2.0.18
 Release sum read from the release; checked, npx and github forms run with --help in an empty home. Window tag3 follows (hosts from the v2.0.18 tree; handover and late join again).
+
+## 613 pinned sharesies v2.0.18 printed. Window tag3: all sharesies witnesses OK against the tag tree; running flood 1035 ms, stored 761 ms. handover (lostjoin 3414, 3435 ms) and late join (5836 ms) over their limits at load 17.
