@@ -74,7 +74,8 @@ try {
       ws.once('open', () => left.forEach((e) => ws.send(JSON.stringify(['EVENT', e]))));
       ws.on('message', (raw) => { if (JSON.parse(String(raw))[0] === 'OK' && ++taken === left.length) { clearTimeout(timer); ws.close(); resolve(); } });
     });
-    await wait(8000);
+    // The host got all of them at once, and a released one needs a while to check them; the guest is what is measured here.
+  await wait(Number(process.env.SETTLE || 30000));
     const held = (await rig.stored(rig.urls[0], { kinds: [30078], '#d': [address] })).length;
     check('flood-left the relays hold what strangers left', held >= LEFT, held + ' held for the room');
     let taken = 0;

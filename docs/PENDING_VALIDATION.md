@@ -1188,3 +1188,6 @@ Against an extract of tag v2.0.16 (the sharesies tree was being edited by its ow
 
 ## 602 the printed sharesies tag moves to v2.0.17; a running flood no longer keeps a page guest out
 Release sum from the release; checked, npx and github forms each run with --help in an empty home. term-flood --running against sharesies 0f59e4d: watching after 1405 and 1528 ms at 9.7 to 9.8 strangers a second; without the claim not in 60 s (red). Window tag2 follows.
+
+## 603 pin wireweave c41aae4 (tag v2.0.17); stored-flood check waits for the host first
+Window tag2: all passed except flood-stored 5774 ms with the guest still sent nothing: with 8 s after leaving 1800 at once the 2.0.17 host was still checking them (4811 ms; 30 s: 1330 ms; main 0f59e4d: 1172 and 1385 ms). Red with the new wait follows in this entry window.
