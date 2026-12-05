@@ -42,7 +42,7 @@ const inputRule = (offer, sandbox) => {
   const caps = window.__zellous.capabilities;
   if (!offer.scopes.includes('input')) return { offered: false, note: 'The program offered viewing only.' };
   if (caps.isContained(sandbox)) return { offered: true, note: 'The program runs in a sandbox (' + sandbox.kind + ').' };
-  if (caps.isDangerConfirmed(sandbox)) return { offered: true, danger: true, note: 'Danger: this program is not sandboxed. Anyone you let type acts as you on that computer. You confirmed this at the terminal.' };
+  if (caps.isDangerConfirmed(sandbox)) return { offered: true, danger: true, note: 'Danger: this program is not sandboxed. Whoever you let type acts as you: that computer runs what they type. You confirmed this at the terminal.' };
   return { offered: false, danger: true, note: uncontained(sandbox) + ' People can only watch. ' + TYPE_HOW };
 };
 

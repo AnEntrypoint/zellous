@@ -16,7 +16,7 @@ const clean = (text) => String(text || '').replace(/[\u0000-\u001f\u007f-\u009f\
 const typingWarning = (sandbox, mine) => {
   const caps = window.__zellous.capabilities;
   if (caps.isContained(sandbox)) return '';
-  if (caps.isDangerConfirmed(sandbox)) return mine ? 'Warning: your computer runs what typists type, without a sandbox, as your user.' : 'Warning: this person\u2019s computer runs what you type without a sandbox, as their user.';
+  if (caps.isDangerConfirmed(sandbox)) return mine ? 'Warning: whoever types acts as you. Your computer runs what they type, without a sandbox, as your user.' : 'Warning: whoever types acts as the person sharing. Their computer runs what you type without a sandbox, as their user.';
   return 'Typing is off. ' + uncontained(sandbox) + ' ' + (mine ? 'End this share now. ' : 'Ask the sharer to end it. ') + TYPE_HOW;
 };
 
