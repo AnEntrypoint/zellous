@@ -1117,3 +1117,4 @@ Cause: voice-rooms and edges-voice-rooms ranked with browsing subscriptions, so 
 wireweave 0ae1c87: session-seal, DataSession seal option, both Zellous guests seal; tests 60/60, red 3 of 3 runs each. seal-page OK: relay holds no address between sealing sessions, released library connects both ways, planted plain refused; 6 joins median 62 ms plain, 88 ms sealed, 4397 to 5496 bytes.
 ## 578 pair answer may be sealed to the user
 wireweave: pairOpensFor and readPairAnswer open; Zellous publishes the record before showing the command. tests 62/62. Waits for the program side.
+\n## 579 two notes for approval: server export and templates, moderation appeals\nNothing built.\n
