@@ -1133,3 +1133,6 @@ Nothing built.
 term-view against the deployed page (TERM_APP) TERM_VIEW_OK after the pin. pin-exports OK 49 uses; with PIN=6aa5ffa it names capabilities.pairOpensFor.
 
 ## 582 printed sharesies tag v2.0.15 (file sum checked on this host; sharesies-tag, bot-real, store-live OK against the release; sharesies-tag red before the move)
+
+## 583 policy request: what is asked about the owner is not asked again when staff become known
+wireweave policy/store.js: owner request stable, staff request separate. Live server join, policy request events: 1546 and 1569 KB before, 773 and 810 KB after; paging unchanged 2873 KB. tests 65/65; red old 3/3, without the owner-wide question 3/3. Window pol.
