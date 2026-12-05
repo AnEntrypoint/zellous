@@ -88,6 +88,8 @@ export async function createRig({ hostDir = sharesiesDir, relayCount = 3 } = {})
   console.log('sharesies at ' + execFileSync('git', ['-C', sharesiesDir, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim());
   const browser = await chromium.launch({ ...launchOptions, args: [...launchOptions.args, '--disable-features=WebRtcHideLocalIpsWithMdns'] });
   const hosts = [];
+  // A run that dies without closing the rig still takes its server and its hosts with it.
+  process.on('exit', () => { try { dev.kill('SIGKILL'); } catch {} for (const host of hosts) host.stop(); });
   const errors = [];
 
   const publish = (url, event) => new Promise((resolve, reject) => {

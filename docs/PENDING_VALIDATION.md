@@ -1193,3 +1193,6 @@ Release sum from the release; checked, npx and github forms each run with --help
 Window tag2: all passed except flood-stored 5774 ms with the guest still sent nothing: with 8 s after leaving 1800 at once the 2.0.17 host was still checking them (4811 ms; 30 s: 1330 ms; main 0f59e4d: 1172 and 1385 ms). Red with the new wait follows in this entry window.
 
 ## 604 pinned wireweave c41aae4: sharesies v2.0.17 printed. Red of the stored-flood check with the new wait: 9796 ms.
+
+## 605 a share witness that dies takes its server and hosts with it
+Five dev servers and one sharesies host of my crashed runs were still running; stopped by PID. term-rig now stops them on process exit: a script thrown on purpose left none; term-sealed OK.
