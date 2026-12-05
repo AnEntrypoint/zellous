@@ -1224,3 +1224,9 @@ Deploy (stamp.mjs) leaves a hint for 279 scripts in a template; boot.js asks for
 
 ## 615 deployed first visit with script hints
 Deployed 9f1bafb, 150 ms and 1.6 Mbit/s, 3 runs: ready 8.56 to 9.36 s (median 8.65) against 10.86 and 11.19 s before; first paint 1.54 s both; 307 requests both; no page errors.
+
+## 616 first visit hints: window ld
+Window ld at 556c7e8: preload list check OK 278 and its red 2, atomic, login, voice-relay red 3, browser witness 19/19 OK.
+
+## 617 DataSession tables are bounded
+Queue 2 of 16:05Z. presenceSeen, sealers and participants are forgotten after five minutes unheard and held to 1000 keys; unconnected peers go with them; a connected peer is kept; inbox entries go when read. 19,000 stranger keys after the first 1000: heap grew 0.09 MB against 7.38 MB before (node, forced collection). test/data-presence-bound.test.js: 3 pass, 3 fail on d4405dc.
