@@ -1078,3 +1078,6 @@ watch.sh checks the deployed page.
 
 ## 560 sign-in witnesses
 PART_DONE 1 
+
+## 561 sign-in red checks and account witnesses
+LOGIN_OK; all six login reds caught (five in the full red run, the remote signer one rerun after its mutation was moved to the restore itself, since the page now has two ways back). ACCOUNT_BUNKER_OK, ACCOUNT_RELAYS_OK under node 22 (first run was mine under node 24: native abort).
