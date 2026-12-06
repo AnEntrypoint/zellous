@@ -1230,3 +1230,6 @@ Window ld at 556c7e8: preload list check OK 278 and its red 2, atomic, login, vo
 
 ## 617 DataSession tables are bounded
 Queue 2 of 16:05Z. presenceSeen, sealers and participants are forgotten after five minutes unheard and held to 1000 keys; unconnected peers go with them; a connected peer is kept; inbox entries go when read. 19,000 stranger keys after the first 1000: heap grew 0.09 MB against 7.38 MB before (node, forced collection). test/data-presence-bound.test.js: 3 pass, 3 fail on d4405dc.
+
+## 618 a bridged message is listed once (queue 0 of 2026-12-06)
+Live read, five public relays, kind 42 tagged zdb-bridge, 256 distinct ids, 26 authors, 2026-11-25 to 12-03: one pair of events with one author, one channel, one name and one text 11 s apart (a bridge attribution test text, each on one relay only, so two ids): the bridge sent it twice; the page cannot tell it from two messages. No id was returned twice for different content, no re-signed copy by another key. scripts/ship/no-double.mjs (daily, with --red): 9 messages from three relays, a live one replayed on every relay, an edit and a reload: 0 repeated ids, 0 texts drawn twice; red with the pool's guard removed: 2 repeated ids; red with the list's own guard removed (and the pool's): 2 repeated ids. Gate window zellous-nodouble.
