@@ -59,7 +59,7 @@ try {
   texts.push(live.content);
   await verdict('after a live message and a replay of two events on every relay');
   at = 'edit';
-  const edit = NT.finalizeEvent({ kind: 42, created_at: now + 2, tags: [['e', hex, '', 'root'], ['t', 'zdb-bridge'], ['zdb-name', 'Dana'], ['edit', live.id, String(live.created_at)]], content: 'live from discord, edited' }, bridge);
+  const edit = NT.finalizeEvent({ kind: 42, created_at: live.created_at + 2, tags: [['e', hex, '', 'root'], ['t', 'zdb-bridge'], ['zdb-name', 'Dana'], ['edit', live.id, String(live.created_at)]], content: 'live from discord, edited' }, bridge);
   await toRelays(rig.urls, edit);
   await has('live from discord, edited');
   await wait(1000);
