@@ -1239,3 +1239,6 @@ Bridge log: one person's connection rebuilt every 8 to 9 s, 134 refused candidat
 
 ## 620 data sessions: the same negotiation rules, and no crash without restartIce (asked by sharesies)
 wireweave 00f13e1, npm test 88/88. Window zellous-datanego on sharesies v2.0.18: term-pair, term-sealed OK, voice-slow OK (one connection each); term-view failed once (term-revoke-guest closed after 12 s, limit 5), then window zellous-termrevoke: 4 of 4 runs OK, old and new library twice each, 207 to 225 ms.
+
+## 621 the printed sharesies tag moves to v2.0.20 (wireweave ec8f678, zellous 158d08a)
+Release file sum checked; checked, npx and github forms each run with --help in an empty home. npm test 88/88; deploy RESULT OK. Window zellous-tag4 against the tag tree: preload list OK 280 (the hand edit of 619 holds), tag, pair, sealed, view, guard, admin-end, flood (watching after 334 ms, 0 stranger events), flood running (353 ms at 9.9 strangers a second), store OK. contain failed for want of SHARESIES_GIT in my window body; window zellous-tag5 with it: OK.
