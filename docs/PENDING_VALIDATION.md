@@ -1251,3 +1251,6 @@ By candidate kind, no addresses: VoiceSession.linkOutcomes(), DataSession.linkOu
 
 ## 624 voice can be carried by a third participant, behind a switch (wireweave dbb2d71)
 docs/notes/voice.md "Carrying voice". npm test 95/95. voice-carry.mjs OK, red 2. The first version passed a weaker simulation (candidates removed) and failed once they pointed nowhere: the retry's silent track replaced the carried one; fixed. Window zellous-carry3: voice-carry and red, slow, restart, room3, video3, failover close/crash/offline, latejoin and rejoin close/crash OK. Not checked: a real network pair, the bridge as hub, a carrier on a phone, delay added by carrying.
+
+## 625 kind 4401 and 4400 rechecked
+2026-12-08, the nips README and registry-of-kinds schema.yaml read from master: neither names 4400 or 4401 (the nearest listed are 4454 and 4455).
