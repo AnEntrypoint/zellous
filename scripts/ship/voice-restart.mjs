@@ -27,6 +27,7 @@ if (process.argv.includes('--red')) {
 const load = (file) => import(pathToFileURL(dir + '/' + file).href);
 const { VoiceSession } = await load('src/voice.js');
 const { RelayPool } = await load('src/relay-pool.js');
+const { heldFor, offerOrder } = await load('src/voice-negotiation.js');
 const failed = [];
 const check = (name, ok, detail = '') => { console.log((ok ? 'ok    ' : 'FAIL  ') + name + (detail ? '  ' + detail : '')); if (!ok) failed.push(name); };
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -37,7 +38,7 @@ const other = 'b'.repeat(64);
 const sent = [];
 const session = (extra = {}) => Object.assign(Object.create(VoiceSession.prototype), {
   auth: { pubkey: me, isLoggedIn: () => true, sign: async (t) => t }, pool: { publish: (e) => sent.push({ ...e, lead: e.created_at - seconds() }) },
-  roomId: 'room', channelName: 'one', serverId: 's', displayName: 'me', _joinTs: Date.now(), userMuted: false,
+  _early: heldFor(), _orphans: heldFor(), _offers: offerOrder(), roomId: 'room', channelName: 'one', serverId: 's', displayName: 'me', _joinTs: Date.now(), userMuted: false,
   _capScores: () => ({}), _reflexiveAddrs: () => [], _estimateUplinkKbps: () => 0, _sfuUplinkClass: () => 0, _sfuOwnClaim: () => null, _isHub: () => false, _dbg() {}, _emit() {}, _noteRoomQuality() {},
   ...extra,
 });

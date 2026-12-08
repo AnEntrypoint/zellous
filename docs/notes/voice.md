@@ -111,6 +111,17 @@ The hub forwards by decoding and re-encoding each source into a sender that has 
 - An event waits until every relay in the set has had it (two minute limit), not only the ones open at the time; of a replaceable record only the newest version waits.
 - With the clock fixed, a crashed relay's new offer is accepted at once, so `hub-handover.mjs --red` now shows both restart safeguards in the lost-join case.
 
+## Signals and negotiations (2026-12-08)
+
+No relay server is hosted, so every call is direct and signalling has to survive slow, reordering and rate limiting relays. wireweave `src/voice-negotiation.js`:
+- A candidate is applied only to the description whose `a=ice-ufrag` it names; one that arrives first is held (64 per person, 30 s) and applied with its offer.
+- An offer carries `n` (its time of publication); one lower than the last taken from the same stay (`since`) is dropped. An answer carries `re` (the offer's ufrag); one that does not match the local offer is dropped. Both fields are inside the sealed box, or beside `type` in a plain signal, and optional.
+- A signal ahead of its sender's presence is held and read when the presence arrives.
+- Candidates gathered within 150 ms are one signal: relays cap events per key (60 a minute seen on relay.nostr.net).
+- The offerer restarts ICE 8 s after an answer that did not lead to a connection, and waits 30 s for an answer. The answering side closes only after 30 s: it cannot restart, and closing sends `bye`, which made the other side start over every few seconds.
+
+Witness: `node scripts/ship/voice-slow.mjs` (signals delayed 5 to 6.5 s; on wireweave 0d1d97c the two sides built 6 and 9 connections in 60 s and were not connected, on 32e48e8 one each, connected).
+
 ## Relay-only calls
 A per-person switch (**Voice & Audio → Relay-only calls**, `forceTurnEnabled`), off unless turned on. With it, every voice peer connection is given the TURN servers of the person's list and nothing else, with `iceTransportPolicy: 'relay'`: public STUN servers are not asked anything, no signal carries a host or reflexive candidate, and presence carries no `reflexive`. Without a relay server the call is not joined and the page says why (until 2026-12-05 the same switch fell back to a direct connection). Others see the relay server's address; the relay server sees yours. It covers calls (voice, video, screen), not file transfers or shared terminals, and applies from the next join.
 

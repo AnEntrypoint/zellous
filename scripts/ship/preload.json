@@ -272,6 +272,7 @@
   "voice-bridge-limits-schema.js",
   "voice-clips.js",
   "voice-guests-schema.js",
+  "voice-negotiation.js",
   "voice-quality.js",
   "voice-room-id.js",
   "voice-seal.js",
