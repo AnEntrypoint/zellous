@@ -1242,3 +1242,6 @@ wireweave 00f13e1, npm test 88/88. Window zellous-datanego on sharesies v2.0.18:
 
 ## 621 the printed sharesies tag moves to v2.0.20 (wireweave ec8f678, zellous 158d08a)
 Release file sum checked; checked, npx and github forms each run with --help in an empty home. npm test 88/88; deploy RESULT OK. Window zellous-tag4 against the tag tree: preload list OK 280 (the hand edit of 619 holds), tag, pair, sealed, view, guard, admin-end, flood (watching after 334 ms, 0 stranger events), flood running (353 ms at 9.9 strangers a second), store OK. contain failed for want of SHARESIES_GIT in my window body; window zellous-tag5 with it: OK.
+
+## 622 moderation appeals (wireweave de263a5, design a35fab4, zellous a099a69)
+Built as moderation-appeals.md. wireweave npm test 91/91 (3 new). appeals.mjs OK (A1 to A7 and a timeout running out), red 6. A banned or timed out person's composer is now disabled and says which; before it accepted typing and the send was refused. Window zellous-appeals: report-queue, automod, audit, context-menus, page-share, term-guard, browser witness 19/19 OK; demoted and keep-actions failed typing into the now disabled box, changed to give up on a locked one, OK in zellous-appeals2. Deploy RESULT OK. Not checked: a remote or extension signer sending an appeal.

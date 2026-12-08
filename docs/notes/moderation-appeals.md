@@ -1,6 +1,6 @@
 # Moderation appeals: a design note
 
-Status: proposed 2026-12-05, nothing built. Two new records on relays (kind 30078); older clients and the Discord bridge ignore them.
+Status: approved, built 2026-12-08 (wireweave `src/appeals.js`, zellous `features/appeals.js` and `modules/appeals`, witness `appeals.mjs`). Two new records on relays (kind 30078); older clients and the Discord bridge ignore them.
 
 ## What a person gets
 - Whoever is banned or timed out sees, where the composer says so, **Appeal**. One dialog: up to 600 characters of text, and who will be able to read it. After sending: "Sent. You can appeal this once."; later the answer and the staff note.
