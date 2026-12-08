@@ -223,3 +223,17 @@ Code: wireweave `src/voice-thread-audio.js` (`CATCHUP`, `PcmRing`, `PcmBudget`, 
 - Witnesses (opt-in, local EphemeralRelay plus `blossom-local.mjs` as the storage server): `node scripts/ship/voice-room.mjs clip` (protocol, gate, refusals, limits) and `sbui` (manager UI). `WITNESS_BASE=<page url>` runs the same scenario against a deployed page with real relays and real Blossom servers on a throwaway server.
 
 - Additions (ledger 308): per-sender cooldown and per-room cap, clip volume, moderator mute list, export and import, history and keyboard keys; `node scripts/ship/voice-room.mjs sbplus` witnesses them. Removing a clip does not delete its Blossom blob.
+
+## Carrying voice for a pair with no direct path (2026-12-08)
+
+wireweave `src/voice-carry.js`, off unless switched on: `VoiceSession.setCarry(true)`; on the page `localStorage['zellous-voice-carry'] = '1'`. All three parties need it on. The two ends need WebCodecs and media stream track processors (Chromium); the carrier only forwards bytes.
+
+- Presence says `"carry": true` while the switch is on.
+- Someone who has never reached the hub, at the moment they would give it up, keeps it and sends a sealed signal `carry-ask {hub}` to one participant that says it carries, and connects to it.
+- That carrier, once connected to both, sends `carry-open {peer}` to each (again every 10 s while asked). It carries at most 2 askers and 200 kB/s each.
+- Channel: negotiated data channel `zellous-carry`, id 9, unordered, no retransmits, on the connections each end holds with the carrier.
+- Frame: `c4 01`, from key (32), to key (32), IV (12), AES-256-GCM box with the 66 byte head as additional data. Box: source key (32), sequence (u32), timestamp in microseconds (f64), one Opus packet, mono, 48 kHz decode.
+- Key: HKDF-SHA-256 of the NIP-44 conversation key between the two voice stay keys, salt the room id, info `zellous-carry`.
+- The hub sends the carried person its own voice and everyone it forwards, each as its own source, and forwards the carried voice to the others. Only the hub may name a source other than itself.
+- Ends when the direct connection comes up, either end leaves, the carrier's connection closes or the hub changes. Not carried: video, screen share, voice thread clips. A carrier that fails after being asked is replaced after 20 s; with none left the room elects as before.
+- Not covered: a pair with no path where neither is the hub (they already speak through the hub), and two people alone in a room (no third).

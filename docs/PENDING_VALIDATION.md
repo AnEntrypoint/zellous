@@ -1245,3 +1245,9 @@ Release file sum checked; checked, npx and github forms each run with --help in 
 
 ## 622 moderation appeals (wireweave de263a5, design a35fab4, zellous a099a69)
 Built as moderation-appeals.md. wireweave npm test 91/91 (3 new). appeals.mjs OK (A1 to A7 and a timeout running out), red 6. A banned or timed out person's composer is now disabled and says which; before it accepted typing and the send was refused. Window zellous-appeals: report-queue, automod, audit, context-menus, page-share, term-guard, browser witness 19/19 OK; demoted and keep-actions failed typing into the now disabled box, changed to give up on a locked one, OK in zellous-appeals2. Deploy RESULT OK. Not checked: a remote or extension signer sending an appeal.
+
+## 623 how connection attempts end is counted (wireweave 548a18c)
+By candidate kind, no addresses: VoiceSession.linkOutcomes(), DataSession.linkOutcomes(), wireweave.linkOutcomes(); the developer panel shows pairs with and without a direct path. npm test 93/93; voice-slow now checks the count; window zellous-linkcount OK.
+
+## 624 voice can be carried by a third participant, behind a switch (wireweave dbb2d71)
+docs/notes/voice.md "Carrying voice". npm test 95/95. voice-carry.mjs OK, red 2. The first version passed a weaker simulation (candidates removed) and failed once they pointed nowhere: the retry's silent track replaced the carried one; fixed. Window zellous-carry3: voice-carry and red, slow, restart, room3, video3, failover close/crash/offline, latejoin and rejoin close/crash OK. Not checked: a real network pair, the bridge as hub, a carrier on a phone, delay added by carrying.

@@ -132,6 +132,8 @@ add('term-guard-red-a', 'term-guard', ['--red=card,consent,bind'], {}, 900);
 add('term-guard-red-b', 'term-guard', ['--red=replay,chrome,flood,slice,rejoin'], {}, 1300);
 add('report-queue', 'report-queue');
 add('report-queue-red', 'report-queue', ['--red'], {}, 1200);
+add('voice-carry', 'voice-carry');
+add('voice-carry-red', 'voice-carry', ['--red'], {}, 900);
 add('appeals', 'appeals');
 add('appeals-red', 'appeals', ['--red'], {}, 1200);
 add('turn-settings', 'turn-settings');
