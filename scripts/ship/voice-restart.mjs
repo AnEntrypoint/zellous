@@ -38,7 +38,7 @@ const other = 'b'.repeat(64);
 const sent = [];
 const session = (extra = {}) => Object.assign(Object.create(VoiceSession.prototype), {
   auth: { pubkey: me, isLoggedIn: () => true, sign: async (t) => t }, pool: { publish: (e) => sent.push({ ...e, lead: e.created_at - seconds() }) },
-  _early: heldFor(), _orphans: heldFor(), _offers: offerOrder(), roomId: 'room', channelName: 'one', serverId: 's', displayName: 'me', _joinTs: Date.now(), userMuted: false,
+  _early: heldFor(), _orphans: heldFor(), _offers: offerOrder(), outcomes: { attempt: () => ({ local() {}, state() {}, closing() {} }), snapshot: () => ({}) }, roomId: 'room', channelName: 'one', serverId: 's', displayName: 'me', _joinTs: Date.now(), userMuted: false,
   _capScores: () => ({}), _reflexiveAddrs: () => [], _estimateUplinkKbps: () => 0, _sfuUplinkClass: () => 0, _sfuOwnClaim: () => null, _isHub: () => false, _dbg() {}, _emit() {}, _noteRoomQuality() {},
   ...extra,
 });

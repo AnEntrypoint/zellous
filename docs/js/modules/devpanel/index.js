@@ -13,8 +13,10 @@ registerModule({
       const relays = (state.nostrRelays || Array.from(statusMap.keys())).map((u) => ({ url: u, status: String(statusMap.get(u) || 'unknown') }));
       const open = relays.filter((r) => r.status === 'connected' || r.status === 'open').length;
       const roomMembers = state.roomMembers || [];
+      const links = ctx.ww && ctx.ww.linkOutcomes ? ctx.ww.linkOutcomes() : null;
+      const paths = links && links.pairs.tried ? '. Direct paths: ' + links.pairs.direct + ' of ' + links.pairs.tried + ' pairs, ' + links.pairs.none + ' with none' + Object.entries(links.noPath).map(([shape, n]) => ' (' + n + ': ' + shape + ')').join('') : '';
       return {
-        connection: relays.length ? open + ' of ' + relays.length + ' relays connected' : 'no relays configured',
+        connection: (relays.length ? open + ' of ' + relays.length + ' relays connected' : 'no relays configured') + paths,
         relays,
         traffic,
         presence: ctx.presence && state.nostrPubkey ? ctx.presence.statusOf(state.nostrPubkey).status : 'unknown',

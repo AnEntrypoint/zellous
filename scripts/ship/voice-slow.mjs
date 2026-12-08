@@ -27,9 +27,10 @@ try {
     const seen = await evalPoll(peer.page, () => {
       const count = (k) => window.__dbg.filter((d) => d.k === k).length;
       const links = [...window.nostrVoice.session().peers.values()].map((p) => p.pc?.connectionState);
-      return { built: count('connect'), refused: count('ice-add-fail'), restarts: count('ice-restart'), links };
+      return { tally: window.nostrVoice.session().linkOutcomes(), page: window.__zellous.wireweave.linkOutcomes(), built: count('connect'), refused: count('ice-add-fail'), restarts: count('ice-restart'), links };
     });
     report(seen.built === 1 && seen.links.join() === 'connected', 'slow-built ' + peer.tag + ': one connection, connected: built ' + seen.built + ', restarts ' + seen.restarts + ', now ' + (seen.links.join() || 'none'));
+    report(seen.tally.pairs.direct === 1 && seen.tally.pairs.none === 0 && seen.page.pairs.direct === 1, 'slow-counted ' + peer.tag + ': the pair is counted as direct: ' + JSON.stringify(seen.tally));
     report(seen.refused === 0, 'slow-refused ' + peer.tag + ': no candidate refused: ' + seen.refused);
   }
 } catch (e) { report(false, 'slow-run reached the end: ' + String(e && e.message || e).split('\n')[0].slice(0, 300)); }
