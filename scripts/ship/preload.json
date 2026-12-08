@@ -200,6 +200,7 @@
   "index.js",
   "invites.js",
   "lane-host.js",
+  "link-outcomes.js",
   "media.js",
   "membership.js",
   "mentions.js",
