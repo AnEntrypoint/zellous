@@ -6,7 +6,7 @@ if (process.argv.includes('--red')) {
     ['appeal-stranger', 'with any signer taken as the person acted on, a stranger fills the queue', [['/src/appeals.js', 'event.pubkey !== action.target || tagged', 'tagged'], ['/src/appeals.js', "const people = new Set(", "const people = new Set([...state.banned]); const unused = new Set("]]],
     ['appeal-forged', 'with anyone allowed to answer, a member empties the queue', [['/src/appeals.js', 'export const mayAnswer = (state, pubkey, action) => ', 'export const mayAnswer = (state, pubkey, action) => true || ']]],
     ['appeal-once', 'with answers not counted, a rewritten appeal comes back', [['/src/appeals.js', 'if (appeal && !answerOf(', 'if (appeal || !answerOf(']]],
-    ['appeal-lift', 'with the lift left out, an accepted person stays banned', [['/src/appeals.js', "await this.bans.unban(serverId, action.target);", '']]],
+    ['appeal-lift', 'with the lift left out, an accepted person stays banned', [['/src/appeals.js', "await this.bans.unban(serverId, action.target);", 'void 0;']]],
     ['appeal-audit', 'with nothing recorded, the audit log lacks the answer', [['/src/appeals.js', "await this.audit.record(serverId, 'appeal-answered'", "void ('appeal-answered'"]]],
   ];
   let all = true;
@@ -109,6 +109,10 @@ try {
   check('the person can post again', back && await eventually(async () => (await owner.locator('.ds-g3-msg', { hasText: 'I am back' }).count()) === 1));
   const types = () => owner.evaluate((s) => window.__zellous.wireweave.audit.read(s).then((r) => r.entries.filter((e) => e.standing === 'holds').map((e) => e.type)), ids.server);
   check('appeal-audit the lift and the answer are in the audit log', await eventually(async () => { const t = await types(); return t.includes('unban') && t.includes('appeal-answered'); }), (await types()).join(' '));
+  at = 'expiry';
+  await owner.evaluate(([s, p]) => window.nostrBans.timeout(s, p, 0.25), [ids.server, memberKey]);
+  const locked = await eventually(async () => (await member.locator('.ds-g3-comp textarea').isDisabled()), 10000);
+  check('a timeout locks the composer and it opens again when the time is up', locked && await eventually(async () => (await member.locator('.ds-g3-comp textarea').isEnabled()), 30000), 'locked ' + locked);
   check('no page errors', rig.errors.length === 0, rig.errors.slice(0, 3).join(' | '));
 } catch (e) {
   check('harness', false, at + ': ' + String(e && e.message).split('\n').slice(0, 5).join(' / '));

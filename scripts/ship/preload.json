@@ -36,6 +36,7 @@
   "js/bridge/voice.js",
   "js/failure.js",
   "js/features/announcements.js",
+  "js/features/appeals.js",
   "js/features/attention.js",
   "js/features/audit-view.js",
   "js/features/auto-away.js",
@@ -82,6 +83,7 @@
   "js/features/word-filter.js",
   "js/features/xp.js",
   "js/modules/admission/index.js",
+  "js/modules/appeals/index.js",
   "js/modules/automod/index.js",
   "js/modules/channel-types/index.js",
   "js/modules/devpanel/index.js",
@@ -154,6 +156,7 @@
  ],
  "wireweave": [
   "account.js",
+  "appeals.js",
   "audit.js",
   "auth.js",
   "automod.js",

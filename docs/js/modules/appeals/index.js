@@ -13,9 +13,12 @@ registerModule({
   kind: 'service',
   setup(ctx) {
     const label = ctx.signal('label', '');
+    const held = ctx.signal('held', '');
     const follow = () => {
       const ww = ctx.ww;
       const id = ctx.state.currentServerId;
+      // A timeout runs out with no event to say so: the composer is drawn again when the answer changes.
+      held.value = id && ww.auth.pubkey && !ctx.state.homeMode ? ww.roles.policy.decide(id, ww.auth.pubkey, 'send').reason : '';
       if (!ww.appeals || !ww.auth.pubkey || !id || id === PUBLIC_SERVER_ID || ctx.state.homeMode) { label.value = ''; return; }
       const state = ww.roles.policy.state(id);
       const acted = state.actions.some((a) => a.target === ww.auth.pubkey && (a.type === 'ban' || a.type === 'timeout'));
@@ -27,7 +30,7 @@ registerModule({
     const timer = setInterval(follow, TICK_MS);
     ctx.onDispose(() => clearInterval(timer));
     return {
-      snapshot: () => ({ composerLockedAction: label.value }),
+      snapshot: () => ({ composerLockedAction: label.value, composerHeld: held.value }),
       actions: {
         composerLockedAction: () => ctx.guard(async () => {
           const id = ctx.state.currentServerId;

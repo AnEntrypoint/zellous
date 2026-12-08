@@ -36,7 +36,7 @@ const open = async (query = '') => {
   return page;
 };
 const general = async (page) => { await page.locator('.ca-rail-channels a', { hasText: 'general' }).first().click(); };
-const say = async (page, text) => { const box = page.locator('.ds-g3-comp textarea'); await box.fill(text); await box.press('Enter'); };
+const say = async (page, text) => { const box = page.locator('.ds-g3-comp textarea'); if (await box.fill(text, { timeout: 8000 }).then(() => true, () => false)) await box.press('Enter'); };
 const message = (page, text) => page.locator('.ds-g3-msg', { hasText: text }).first();
 const sees = (page, text, ms = 15000) => message(page, text).waitFor({ timeout: ms }).then(() => true, () => false);
 const author = (page, text) => message(page, text).locator('.ds-g3-who').first();
