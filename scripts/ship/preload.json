@@ -241,6 +241,7 @@
   "relay-pool.js",
   "remote-signer.js",
   "reports.js",
+  "restart-ice.js",
   "roles.js",
   "safe-storage.js",
   "selfroles.js",

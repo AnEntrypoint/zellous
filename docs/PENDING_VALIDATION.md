@@ -1236,3 +1236,6 @@ Live read, five public relays, kind 42 tagged zdb-bridge, 256 distinct ids, 26 a
 
 ## 619 voice: a call over slow, reordering relays connects once (queue 0, Brozo)
 Bridge log: one person's connection rebuilt every 8 to 9 s, 134 refused candidates, a relay refusing the key at 60 events a minute. wireweave fa8ee44 and 32e48e8, docs/notes/voice.md "Signals and negotiations". voice-slow.mjs: on 0d1d97c 6 and 9 connections in 60 s, not connected; on 32e48e8 one each, connected, 0 refused. wireweave npm test 86/86; voice-negotiation.test.js 6 cases fail on 0d1d97c. Window zellous-voicenego: room3, failover close/crash/offline, latejoin, rejoin close/crash, voice-seal, hub-handover, voice-relay OK; voice-restart failed on its hand-built session lacking the new fields, fixed and green with 5 reds. Not checked: Brozo's own network; whether direct connection is possible from it.
+
+## 620 data sessions: the same negotiation rules, and no crash without restartIce (asked by sharesies)
+wireweave 00f13e1, npm test 88/88. Window zellous-datanego on sharesies v2.0.18: term-pair, term-sealed OK, voice-slow OK (one connection each); term-view failed once (term-revoke-guest closed after 12 s, limit 5), then window zellous-termrevoke: 4 of 4 runs OK, old and new library twice each, 207 to 225 ms.
