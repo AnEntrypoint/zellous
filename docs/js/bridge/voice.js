@@ -50,8 +50,11 @@ export function installVoice(ww) {
     if (!blockedAudio.size) AUDIO_GESTURE_EVENTS.forEach((type) => document.addEventListener(type, releaseBlockedAudio));
     blockedAudio.add(el);
   });
+  // Carrying voice for a pair with no direct path is off unless this device switched it on.
+  const carryWanted = () => { try { return localStorage.getItem('zellous-voice-carry') === '1'; } catch { return false; } };
+  const followCarry = () => { if (voice.carry && voice.carry.on !== carryWanted()) voice.setCarry(carryWanted()); };
   const ensureVoice = () => {
-    if (voice) { voice.serverId = state.currentServerId || ''; return voice; }
+    if (voice) { voice.serverId = state.currentServerId || ''; followCarry(); return voice; }
     voice = ww.ensureVoice({
       serverId: state.currentServerId || '',
       displayName: (a.pubkey ? chat.resolveProfile(a.pubkey) : 'Guest'),
@@ -169,6 +172,7 @@ export function installVoice(ww) {
     }).catch((e) => reportFailure('Could not read the voice connection quality', e));
     voice.addEventListener('connected', () => { stopLinks(); linkTimer = setInterval(readLinks, LINK_POLL_MS); devices.refresh(); });
     voice.addEventListener('disconnected', stopLinks);
+    followCarry();
     return voice;
   };
 
@@ -238,3 +242,4 @@ export function installVoice(ww) {
   voiceAPI.screenSharing = () => !!(voice && voice.screenSharing);
   window.nostrVoice = voiceAPI;
 }
+
