@@ -275,6 +275,7 @@
   "vad/stream-tap.js",
   "voice-activity.js",
   "voice-bridge-limits-schema.js",
+  "voice-carry.js",
   "voice-clips.js",
   "voice-guests-schema.js",
   "voice-negotiation.js",
