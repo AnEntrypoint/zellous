@@ -11,8 +11,8 @@ const escapeJson = (obj) => JSON.stringify(obj)
   .replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026')
   .replace(new RegExp('\\u2028', 'g'), '\\u2028').replace(new RegExp('\\u2029', 'g'), '\\u2029');
 
-const SDK_URL = 'https://cdn.jsdelivr.net/gh/AnEntrypoint/design@ee6b4b0a2467ee375e32c7c123cc35a7b9b5a581/dist/247420.js';
-const SDK_INTEGRITY = 'sha384-GHjJpR9aenfIaEidpmz3CiD8w8fmiiqYHaBiDYEK86Plz03n3Fuo9BffLIIKJ9b9';
+const SDK_URL = 'https://cdn.jsdelivr.net/gh/AnEntrypoint/design@a35fab446dab376c0db4689dfecb12373ceb2fe8/dist/247420.js';
+const SDK_INTEGRITY = 'sha384-fihCn1yrWJwk7Lfk88GF1uRH+UHlOVNu5h74tTHEdSVntRnQrswU5AsLTJjnseJx';
 const THIS_DIR = dirname(fileURLToPath(import.meta.url));
 
 const landingClient = `

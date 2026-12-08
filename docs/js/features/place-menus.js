@@ -2,6 +2,7 @@ import { reportFailure } from '../failure.js';
 import { copyInvite, inviteUrl, showInvites } from './invites.js';
 import { showBridgeKeys } from './bridge-keys.js';
 import { mayReadQueue, reportStore, showReportQueue } from './report-queue.js';
+import { mayAnswerAppeals, showAppealQueue } from './appeals.js';
 import { mayAdmit, showAdmissions, showScreening, waitingFor } from './screening.js';
 import { mayEditRoles, showRoles } from './role-editor.js';
 import { mayReadAudit, showAudit } from './audit-view.js';
@@ -61,6 +62,7 @@ export function showServerMenu(serverId, x, y) {
     !isPublic && state.currentServerId === serverId && mayMakePrivate(serverId) && { label: 'Create private channel', onSelect: () => showNewPrivate(serverId) },
     manages(serverId) && state.currentServerId === serverId && { label: 'Create category', onSelect: () => window.channelManager.showCreateCategoryModal() },
     !isPublic && state.currentServerId === serverId && mayReadQueue(serverId) && { label: 'Report queue (' + reportStore(serverId).items().length + ')', onSelect: () => showReportQueue(serverId) },
+    !isPublic && state.currentServerId === serverId && mayAnswerAppeals(serverId) && { label: 'Appeals (' + window.__zellous.wireweave.appeals.queue(serverId).length + ')', onSelect: () => showAppealQueue(serverId) },
     !isPublic && state.currentServerId === serverId && mayAdmit(serverId) && { label: 'Join requests (' + waitingFor(serverId).length + ')', onSelect: () => showAdmissions(serverId) },
     owner && !isPublic && state.currentServerId === serverId && { label: 'Who may take part', onSelect: () => showScreening(serverId) },
     !isPublic && state.currentServerId === serverId && mayEditRoles(serverId) && { label: 'Roles and permissions', onSelect: () => showRoles(serverId) },
