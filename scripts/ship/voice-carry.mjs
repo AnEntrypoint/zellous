@@ -68,8 +68,9 @@ try {
   for (const [peer, other] of [[x, keys.h], [h, keys.x]]) await peer.page.evaluate((blocked) => {
     const session = window.nostrVoice.session();
     const publish = session._publishSignal.bind(session);
-    const bare = (d) => (d && d.sdp ? { type: d.type, sdp: d.sdp.replace(/a=candidate:[^\r\n]*\r?\n/g, '') } : d);
-    session._publishSignal = (to, type, data, ...rest) => (to !== blocked ? publish(to, type, data, ...rest) : type === 'ice' ? Promise.resolve() : publish(to, type, bare(data), ...rest));
+    const nowhere = (line) => line.replace(/(candidate:\S+ \d+ \S+ \d+ )\S+/g, (all, head) => head + '192.0.2.1');
+    const bare = (d) => (d && d.sdp ? { type: d.type, sdp: nowhere(d.sdp) } : Array.isArray(d) ? d.map((c) => ({ ...c, candidate: nowhere(c.candidate || '') })) : d);
+    session._publishSignal = (to, type, data, ...rest) => (to !== blocked ? publish(to, type, data, ...rest) : publish(to, type, bare(data), ...rest));
     session._reflexiveAddrs = () => [];
   }, other);
   await c.page.evaluate(() => {
@@ -90,7 +91,7 @@ try {
   const direct = await x.page.evaluate((hub) => window.nostrVoice.session().peers.get(hub)?.pc?.connectionState || 'none', keys.h);
   report(direct !== 'connected', 'carry-blocked x and h have no direct connection: ' + direct);
   const tally = await x.page.evaluate(() => window.nostrVoice.session().linkOutcomes());
-  report(tally.pairs.direct >= 1 && tally.pairs.tried >= 2, 'carry-counted x counts a direct pair and one without: ' + JSON.stringify(tally));
+  report(tally.pairs.direct >= 1 && tally.pairs.none >= 1 && Object.keys(tally.noPath).length > 0, 'carry-counted x counts a direct pair and one without: ' + JSON.stringify(tally));
   const hearsH = await loudest(x, keys.h), hearsX = await loudest(h, keys.x), cHearsX = await loudest(c, keys.x);
   report(toneOk(hearsH, TONES[0]), 'carry-heard x hears the tone of h: ' + JSON.stringify(hearsH));
   report(toneOk(hearsX, TONES[2]), 'carry-heard h hears the tone of x: ' + JSON.stringify(hearsX));
@@ -101,6 +102,8 @@ try {
     return { frames: bodies.length, readable: bodies.filter((b) => b.includes(hub) || b.includes(person)).length };
   }, [keys.h, keys.x]);
   report(sealed.frames > 0 && sealed.readable === 0, 'carry-sealed the carrier can read nothing in what it forwards: ' + JSON.stringify(sealed));
+  const refusedAtH = () => h.page.evaluate(() => window.nostrVoice.session().carry.status().refused);
+  const before = await refusedAtH();
   const forged = await c.page.evaluate(async (hub) => {
     const session = window.nostrVoice.session();
     const taken = window.__seen.find((f) => f.from !== hub);
@@ -111,10 +114,19 @@ try {
     session.peers.get(hub).carryDc.send(Uint8Array.from(taken.bytes));
     return true;
   }, keys.h);
-  const before = await h.page.evaluate(() => window.nostrVoice.session().carry.status().refused);
   await wait(1500);
-  const after = await h.page.evaluate(() => window.nostrVoice.session().carry.status().refused);
-  report(!!forged && after >= 1, 'carry-sealed a changed frame and a replayed one are refused by h: ' + before + ' then ' + after);
+  const after = await refusedAtH();
+  report(!!forged && after >= before + 2, 'carry-sealed a changed frame and a replayed one are refused by h: ' + before + ' then ' + after);
+  const d = await spawnPeer('d');
+  peers.push(d);
+  await joinServer(d, sid);
+  await joinVoice(d);
+  await d.page.evaluate(() => { window.nostrVoice.session().setPttMode(false); window.nostrVoice.setMuted(false); });
+  const dKey = await keyOf(d);
+  const there = async (peer, from) => { const end = Date.now() + 40000; let heard = null; while (Date.now() < end) { heard = await loudest(peer, from); if (heard && heard.db > -60) break; await wait(1500); } return heard; };
+  const dHearsX = await there(d, keys.x), xHearsD = await there(x, dKey);
+  report(toneOk(dHearsX, TONES[2]), 'carry-forwarded a fourth person hears x through the hub: ' + JSON.stringify(dHearsX));
+  report(toneOk(xHearsD, TONES[3]), 'carry-forwarded x hears the fourth person: ' + JSON.stringify(xHearsD));
   const status = await x.page.evaluate(() => window.nostrVoice.session().carry.status());
   console.log('      x ' + JSON.stringify(status));
 
