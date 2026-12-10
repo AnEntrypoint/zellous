@@ -12,7 +12,14 @@ const sendReason = (sid, channel) => {
   return !!ww && !!sid && !!ww.auth.pubkey && !(window.state && window.state.homeMode) ? ww.roles.policy.decide(sid, ww.auth.pubkey, 'send', { channel }).reason : 'ok';
 };
 const LOCK_BANNED = { reason: 'You are banned here', toast: 'You are banned from this server' };
-const LOCK_TIMEDOUT = { reason: 'You are timed out', toast: 'You are timed out here and cannot send yet' };
+// A timeout record carries its end, so the person is told it.
+const timedOutLock = (sid) => {
+  const ww = window.__zellous.wireweave;
+  const until = ww.roles.policy.state(sid).timeouts.get(ww.auth.pubkey);
+  const at = until ? new Date(until * 1000) : null;
+  const when = at ? ' until ' + (at.toDateString() === new Date().toDateString() ? at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : at.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })) : '';
+  return { reason: 'You are timed out' + when, toast: 'You are timed out here' + when + ' and cannot send yet' };
+};
 export const LOCK_DM = { reason: 'Pick or start a conversation', toast: 'Start a conversation with New message in the direct messages list.' };
 
 export function composerLock(v) {
@@ -22,7 +29,7 @@ export function composerLock(v) {
   if (!(window.state && window.state.homeMode) && window.chat && window.chat.hasChannel && !window.chat.hasChannel()) return LOCK_LOADING;
   const refused = sendReason(sid, curr && curr.id);
   if (refused === 'banned') return LOCK_BANNED;
-  if (refused === 'timed-out') return LOCK_TIMEDOUT;
+  if (refused === 'timed-out') return timedOutLock(sid);
   if (refused === 'not-admitted') return LOCK_ADMISSION;
   if (refused === 'missing-permission') return LOCK_NOSEND;
   v('privateVersion', 0);

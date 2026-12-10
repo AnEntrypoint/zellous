@@ -1263,3 +1263,6 @@ Presence now says carryEnd true or false; carry without it counts as an end, so 
 
 ## 628 server backup, restore and template (wireweave 0df917d)
 docs/notes/server-export.md. wireweave npm test 100/100; server-export.test restores to an empty relay (channels, role, ban), publishes nothing twice, holds back an older record after a newer change, refuses a changed byte and another server's file, finds no private key or invite code in the file, makes a second server from the template without a member or ban, leaves out an extra power for everyone unless ticked, refuses an unknown permission or field. server-files.mjs OK (page, by clicks). Not checked: a large server (thousands of records), a server with private channels or a bridge, restore with role grants ticked, a remote signer.
+
+## 629 a timed out person is told when it ends
+Maturity ranking, moderation 1, the part the events already carry: the composer says "You are timed out until <time>". appeals.mjs OK with the new check. A reason for a ban or timeout is not in any event; adding one is a new field and needs a note and approval first.

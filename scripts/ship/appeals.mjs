@@ -112,6 +112,8 @@ try {
   at = 'expiry';
   await owner.evaluate(([s, p]) => window.nostrBans.timeout(s, p, 0.25), [ids.server, memberKey]);
   const locked = await eventually(async () => (await member.locator('.ds-g3-comp textarea').isDisabled()), 10000);
+  const said = (await member.locator('.ds-g3-comp textarea').getAttribute('placeholder').catch(() => '')) || '';
+  check('a timed out person is told when it ends', /timed out until \d/.test(said), said);
   check('a timeout locks the composer and it opens again when the time is up', locked && await eventually(async () => (await member.locator('.ds-g3-comp textarea').isEnabled()), 30000), 'locked ' + locked);
   check('no page errors', rig.errors.length === 0, rig.errors.slice(0, 3).join(' | '));
 } catch (e) {
