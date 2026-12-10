@@ -1,6 +1,8 @@
 # Server export and templates: a design note
 
-Status: proposed 2026-12-05, nothing built. No new event kind and no changed format on relays; two new local file formats.
+Status: built 2026-12-10 (wireweave `src/server-export.js`, zellous `docs/js/features/server-files.js`; Edit server has the backup and template buttons, Create a server has "Start from a template file"). No new event kind and no changed format on relays; two new local file formats.
+
+Where the build differs from the text below: the role overview before creating lists each role's permissions as text, not the `roleMatrix` table; a template also carries the server's pages (title and body), which are where rules are written; threads, private and bridged channels are left out of a template; only the owner sees the buttons, since only the owner has the Edit server dialog.
 
 ## Three needs, two files
 | Need | File | Holds |

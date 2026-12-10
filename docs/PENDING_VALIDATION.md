@@ -1260,3 +1260,6 @@ Owner's requirement of 2026-12-10: no setting, port or server on anyone's side. 
 
 ## 627 asking an earlier library to carry (wireweave 0520de0)
 Presence now says carryEnd true or false; carry without it counts as an end, so a program on dbb2d71 that brought its own codec (the bridge commit ba5ac05) is still asked. Codec looked up when first needed. npm test 99/99 (relay-read-limit failed once under load, passed alone three times and in the next full run), voice-nat random OK, voice-carry OK. Not checked: interop with the running bridge.
+
+## 628 server backup, restore and template (wireweave 0df917d)
+docs/notes/server-export.md. wireweave npm test 100/100; server-export.test restores to an empty relay (channels, role, ban), publishes nothing twice, holds back an older record after a newer change, refuses a changed byte and another server's file, finds no private key or invite code in the file, makes a second server from the template without a member or ban, leaves out an extra power for everyone unless ticked, refuses an unknown permission or field. server-files.mjs OK (page, by clicks). Not checked: a large server (thousands of records), a server with private channels or a bridge, restore with role grants ticked, a remote signer.

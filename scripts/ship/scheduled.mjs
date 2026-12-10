@@ -134,6 +134,7 @@ add('report-queue', 'report-queue');
 add('report-queue-red', 'report-queue', ['--red'], {}, 1200);
 add('voice-carry', 'voice-carry');
 add('voice-carry-red', 'voice-carry', ['--red'], {}, 900);
+add('server-files', 'server-files');
 add('voice-nat', 'voice-nat');
 add('voice-nat-red', 'voice-nat', ['--red'], {}, 900);
 add('appeals', 'appeals');

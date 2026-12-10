@@ -78,6 +78,7 @@ serverManager.showEditModal = function(serverId) {
     }
     modal.remove(); ui.render.all();
   });
+  if (window.__zellous.wireweave.policy.decide(serverId, state.nostrPubkey, 'manage-server').allow) import('../features/server-files.js').then(function(files) { files.addBackupSection(modal, serverId); }).catch(function(e) { console.warn('[Server] backup controls:', e && e.message); });
   modal.querySelector('#cancelEditServer').addEventListener('click', function() { modal.remove(); });
   modal.addEventListener('click', function(e) { if (e.target === modal) modal.remove(); });
 };

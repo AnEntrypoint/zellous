@@ -253,6 +253,7 @@
   "roles.js",
   "safe-storage.js",
   "selfroles.js",
+  "server-export.js",
   "server-search.js",
   "servers.js",
   "session-seal.js",

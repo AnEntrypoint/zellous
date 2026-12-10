@@ -145,6 +145,7 @@ serverManager.showCreateModal = function() {
       '<div class="modal-field"><label class="modal-label">Icon Color</label>' +
         '<div id="serverColorPicker" class="modal-swatches"></div></div>' +
       '<div class="modal-actions"><button type="button" class="modal-btn secondary" id="cancelCreateServer">Cancel</button><button type="submit" class="modal-btn">Create</button></div>' +
+      '<button type="button" class="modal-btn secondary block" id="createFromTemplate">Start from a template file</button>' +
     '</form></div>';
   document.body.appendChild(modal);
   ui.dialog.attach(modal);
@@ -164,5 +165,9 @@ serverManager.showCreateModal = function() {
     catch (e) { creating = false; window.ui && window.ui.showToast && window.ui.showToast('Create server failed: ' + (e && e.message || 'unknown'), 3000, 'error'); }
   });
   modal.querySelector('#cancelCreateServer').addEventListener('click', function() { modal.remove(); });
+  modal.querySelector('#createFromTemplate').addEventListener('click', function() {
+    modal.remove();
+    import('../features/server-files.js').then(function(files) { return files.templateDialog(); }).catch(function(e) { window.ui.showToast('Could not open the template dialog: ' + (e && e.message || 'unknown'), 3000, 'error'); });
+  });
   modal.addEventListener('click', function(e) { if (e.target === modal) modal.remove(); });
 };
