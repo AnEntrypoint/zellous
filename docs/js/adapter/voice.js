@@ -4,6 +4,7 @@ import { reportFailure } from '../failure.js';
 import { startMicTest, stopMicTest, setMicLoopback, setMicTestGain } from '../features/mic-test.js';
 import { playTestSound } from '../features/test-sound.js';
 import { turnText, saveTurn, checkTurn } from '../features/turn-settings.js';
+import { CARRY_SETTING, carryWanted } from '../features/carry-setting.js';
 
 const LEVEL_WORDS = { good: 'Good connection', fair: 'Fair connection', poor: 'Poor connection', unknown: 'Measuring connection' };
 const linkView = (l) => (l ? { level: l.level, text: l.rttMs == null ? LEVEL_WORDS.unknown : LEVEL_WORDS[l.level] + ' · ' + l.rttMs + ' ms · ' + l.lossPct + '% loss' + (l.viaHub ? ' (through the hub)' : '') } : null);
@@ -24,6 +25,7 @@ export function buildVoice({ v, S, call }) {
     const lk = window.nostrVoice;
     if (!lk) return;
     if ('forceTurn' in patch && lk.setForceRelay) lk.setForceRelay(!!patch.forceTurn);
+    if ('carry' in patch) { persistSetting(CARRY_SETTING, !!patch.carry); lk.setCarry(!!patch.carry); if (S.voiceSettingsVersion) S.voiceSettingsVersion.value += 1; }
     if ('outputId' in patch && lk.applyOutputSettings) lk.applyOutputSettings();
     if ('inputId' in patch) { lk.switchInput(v('inputDeviceId', null)); lk.settings.loadProfileFor(lk.settings.deviceKey()); if (v('micTest', null)) beginMicTest(v('micTest', null).loopback); }
   };
@@ -94,6 +96,7 @@ export function buildVoice({ v, S, call }) {
       voiceParticipants: (v('voiceSettingsVersion', 0), v('voiceParticipants', [])).map(p => ({ ...p, ...peerView(p), videoKey: p.hasVideo && (v('voiceVideos', {}) || {})[p.key] ? p.key : null, speaking: speakingKeys.includes(p.key), muted: !!p.isMuted, color: (window.__zellous.helpers.getAvatarColor && window.__zellous.helpers.getAvatarColor(p.isLocal ? (window.state.userId || window.state.nostrPubkey) : p.identity)) || 'var(--accent)' })),
       voiceListenOnly: v('voiceListenOnly', false),
       voiceHubLine: v('voiceHubLine', ''),
+      voiceNotice: v('voiceNotice', ''),
       voiceLink: linkView(v('voiceLinks', null) && v('voiceLinks', null).own),
       micTest: v('micTest', null),
       micMuted: v('micMuted', false),
@@ -103,7 +106,7 @@ export function buildVoice({ v, S, call }) {
       pttUiMode: v('vadEnabled', false) ? 'vad' : 'ptt',
       isSpeaking: v('pttState', 'idle') === 'live',
       voicePttHold: v('voiceConnected', false) && !v('pttDisabled', false) && v('pttLabel', '') === 'Hold to talk',
-      voicePage: settingsShown() ? { advanced: advancedSnapshot(), mode: v('vadEnabled', false) ? 'vad' : 'ptt', forceTurn: v('forceTurnEnabled', false), hubLine: v('voiceHubLine', ''), relay: (v('voiceSettingsVersion', 0), { text: turnText(), report: relayReport }), micTest: v('micTest', null), canShare: canShare() } : null,
+      voicePage: settingsShown() ? { advanced: advancedSnapshot(), mode: v('vadEnabled', false) ? 'vad' : 'ptt', forceTurn: v('forceTurnEnabled', false), carry: (v('voiceSettingsVersion', 0), carryWanted()), hubLine: v('voiceHubLine', ''), relay: (v('voiceSettingsVersion', 0), { text: turnText(), report: relayReport }), micTest: v('micTest', null), canShare: canShare() } : null,
     }); },
     actions: {
       toggleCamera: () => call(() => { const api = window.nostrVoice; if (!api) return; api.setCamera(!(v('voiceParticipants', []) || []).some(p => p.isLocal && p.hasVideo && !p.screen)); }),

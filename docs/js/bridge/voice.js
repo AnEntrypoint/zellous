@@ -9,6 +9,8 @@ import { setElementGain, outputInfo, configureOutput } from '../features/output-
 import { createVoiceSettings } from '../features/voice-settings.js';
 import { createCamera } from '../features/camera.js';
 import { rnnoiseFactory } from '../features/rnnoise-factory.js';
+import { carryWanted } from '../features/carry-setting.js';
+import { noPathText } from '../features/no-path-text.js';
 
 const LISTEN_ONLY_PREFIX = 'joined listen-only';
 
@@ -50,8 +52,6 @@ export function installVoice(ww) {
     if (!blockedAudio.size) AUDIO_GESTURE_EVENTS.forEach((type) => document.addEventListener(type, releaseBlockedAudio));
     blockedAudio.add(el);
   });
-  // Carrying voice for a pair with no direct path is off unless this device switched it on.
-  const carryWanted = () => { try { return localStorage.getItem('zellous-voice-carry') === '1'; } catch { return false; } };
   const followCarry = () => { if (voice.carry && voice.carry.on !== carryWanted()) voice.setCarry(carryWanted()); };
   const ensureVoice = () => {
     if (voice) { voice.serverId = state.currentServerId || ''; followCarry(); return voice; }
@@ -153,9 +153,10 @@ export function installVoice(ww) {
       if (state.voiceHubLine !== line) state.voiceHubLine = line;
     };
     for (const ev of ['hub-changed', 'hub-lost', 'connected', 'participants']) voice.addEventListener(ev, publishHub);
+    voice.addEventListener('paths', (e) => { state.voiceNotice = noPathText(e.detail.list, hubName); });
     voice.addEventListener('hub-changed', () => pruneVoiceMedia(new Set([...voice.remoteKeys(), ...voice.getParticipants().flatMap((p) => [p.identity, p.key])])));
     voice.addEventListener('media-warning', (e) => { const message = e.detail.message; if (message.startsWith(LISTEN_ONLY_PREFIX)) state.voiceListenOnly = true; window.ui?.showToast?.(message, 4500, 'error'); });
-    voice.addEventListener('disconnected', () => { incomingVideo.clear(); state.voiceHubLine = ''; lastStructure = ''; speakingPending = ''; if (speakingTimer) { clearTimeout(speakingTimer); speakingTimer = null; } state.voiceListenOnly = false; state.voiceChannelName = ''; state.voiceParticipants = []; state.voiceSpeaking = ''; state.voiceDeafened = false; state.micMuted = false; pruneVoiceMedia(null); });
+    voice.addEventListener('disconnected', () => { incomingVideo.clear(); state.voiceHubLine = ''; state.voiceNotice = ''; lastStructure = ''; speakingPending = ''; if (speakingTimer) { clearTimeout(speakingTimer); speakingTimer = null; } state.voiceListenOnly = false; state.voiceChannelName = ''; state.voiceParticipants = []; state.voiceSpeaking = ''; state.voiceDeafened = false; state.micMuted = false; pruneVoiceMedia(null); });
     voice.addEventListener('mic', (e) => { state.micMuted = !!e.detail.muted; });
     voice.addEventListener('playback', applyOutputSettings);
     const said = (text) => window.ui?.showToast?.(text, 5000, 'error');
@@ -212,6 +213,7 @@ export function installVoice(ww) {
     },
     setAudioConstraints(patch) { ensureVoice().setAudioConstraints(patch); },
     setForceRelay(on) { ensureVoice().setForceRelay(on); },
+    setCarry(on) { ensureVoice().setCarry(on); },
     setMicSensitivity(rms) { ensureVoice().setMicSensitivity(rms); },
     setAudioBitrate(kbps) { voiceAPI.settings.set({ bitrateKbps: kbps }); },
     outputInfo,

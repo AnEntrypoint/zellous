@@ -130,6 +130,7 @@ const state = {
   profilesVersion: signal(0),
   voiceListenOnly: signal(false),
   voiceHubLine: signal(''),
+  voiceNotice: signal(''),
   voiceLinks: signal(null),
   noteVersion: signal(0),
   firstRunStep: signal(0),

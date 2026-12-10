@@ -134,6 +134,8 @@ add('report-queue', 'report-queue');
 add('report-queue-red', 'report-queue', ['--red'], {}, 1200);
 add('voice-carry', 'voice-carry');
 add('voice-carry-red', 'voice-carry', ['--red'], {}, 900);
+add('voice-nat', 'voice-nat');
+add('voice-nat-red', 'voice-nat', ['--red'], {}, 900);
 add('appeals', 'appeals');
 add('appeals-red', 'appeals', ['--red'], {}, 1200);
 add('turn-settings', 'turn-settings');

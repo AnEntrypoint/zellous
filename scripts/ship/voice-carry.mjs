@@ -63,7 +63,7 @@ try {
   await joinServer(c, sid);
   await joinServer(x, sid);
   const keys = { h: await keyOf(h), c: await keyOf(c), x: await keyOf(x) };
-  for (const peer of peers) await peer.page.evaluate((on) => { if (on) localStorage.setItem('zellous-voice-carry', '1'); window.nostrVoice.session(); }, !OFF);
+  for (const peer of peers) await peer.page.evaluate((on) => { if (on) localStorage.setItem('zellous-voice-carry', '1'); else localStorage.setItem('zellous-voice-carry', '0'); window.nostrVoice.session(); }, !OFF);
   await h.page.evaluate(() => { window.nostrVoice.session().stableRelay = true; });
   for (const [peer, other] of [[x, keys.h], [h, keys.x]]) await peer.page.evaluate((blocked) => {
     const session = window.nostrVoice.session();
