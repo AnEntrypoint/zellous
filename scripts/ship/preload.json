@@ -295,6 +295,7 @@
   "voice-thread-audio.js",
   "voice-video.js",
   "voice.js",
+  "webrtc-available.js",
   "wireweave.js"
  ]
 }

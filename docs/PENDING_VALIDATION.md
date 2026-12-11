@@ -1269,3 +1269,6 @@ Maturity ranking, moderation 1, the part the events already carry: the composer 
 
 ## 630 a voice channel's chat beside the room (design f0e2be9, wireweave db80f26)
 The chat id is the voice channel id (kind 42, no new shape). voice-chat.mjs OK, red 2: send and answer between two browsers, reaction, reply, delete by the owner, unread from elsewhere, reading without joining the call, side layout and phone layout, no thread offered, typing keys neither mic nor sound. wireweave npm test 100/100. Not checked: attachments (needs a Blossom server), the bridge and Discord side, a restricted voice channel, a real phone.
+
+## 631 Firefox in voice: a browser with WebRTC off is told and does not join (wireweave e933ad8, design 6aa716c)
+Evidence: bridge log, key b8f1f516 never connected, nothing received, sent host 1 srflx 2. Reproduced with Firefox 159 (own browser folder) against the zellous-discord build's voice peer: only media.peerconnection.enabled=false gives that signature; defaults, mDNS, denied mic, resist-fingerprinting and no-host all connect (no-host after one retry). voice-firefox.mjs OK (3-way hearing with 2 Chromium, bridge peer both ways, WebRTC-off). Not confirmed: that Wavebinder's Firefox has WebRTC off; the other Firefox variants were not exhaustive; the carried-end path for Firefox is not built.

@@ -254,3 +254,7 @@ A voice channel's chat is that channel's messages: kind 42 under the hex of `ser
 - No thread is offered there (page and `canCreateThread`).
 - There is no sealed voice channel, so there is no sealed room chat. The chat is as public as the channel.
 - The bridge pairs it with the Discord voice channel's built-in text chat, as for a text channel.
+
+## A browser with WebRTC turned off (2026-12-11)
+
+A Firefox with `media.peerconnection.enabled` false (or an extension that blocks WebRTC) cannot make a peer connection. It used to join the room anyway and announce itself, so the bridge logged "ended-never-connected, received nothing, sent host 1 srflx 2" on every attempt and the room's hub election could pick a peer nobody can reach. Now `VoiceSession.connect` checks (`webrtcMissing`, wireweave `src/webrtc-available.js`), does not join, emits `removed` with reason `no-webrtc`, and the page shows the message on the voice page. Firefox with its defaults, a denied microphone, mDNS host candidates and resist-fingerprinting connects to the bridge's own peer (`voice-firefox.mjs`).
