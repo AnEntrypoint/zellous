@@ -244,3 +244,13 @@ What no layer connects: two people whose routers block each other (a random port
 - Key: HKDF-SHA-256 of the NIP-44 conversation key between the two voice stay keys, salt the room id, info `zellous-carry`.
 - The hub sends the carried person its own voice and everyone it forwards, each as its own source, and forwards the carried voice to the others. Only the hub may name a source other than itself.
 - Ends when the direct connection comes up, either end leaves, the carrier's connection closes or the hub changes. Not carried: video, screen share, voice thread clips, file transfers. A carrier that fails after being asked is replaced after 20 s; with none left the room elects as before.
+
+## The chat of a voice channel (2026-12-11)
+
+A voice channel's chat is that channel's messages: kind 42 under the hex of `serverId:channelId`, the same as a text channel with that id. There is no separate chat id, kind or tag, so replies, reactions, attachments, mentions, edits, deletion, moderation, appeals, slowmode, auto moderation, channel permissions, unread counts and data saver apply unchanged. The voice room id of calls (`deriveRoomId`) is not used for it.
+
+- The page draws it with the ordinary chat view: beside the room from 900 px of width, under it on a narrow screen when the Chat button is pressed.
+- Reading it does not join the call: links, search results, reminders and the next-unread key open the room with `{ join: false }`. A click in the channel list still joins.
+- No thread is offered there (page and `canCreateThread`).
+- There is no sealed voice channel, so there is no sealed room chat. The chat is as public as the channel.
+- The bridge pairs it with the Discord voice channel's built-in text chat, as for a text channel.

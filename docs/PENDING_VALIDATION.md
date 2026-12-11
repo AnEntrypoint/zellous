@@ -1266,3 +1266,6 @@ docs/notes/server-export.md. wireweave npm test 100/100; server-export.test rest
 
 ## 629 a timed out person is told when it ends
 Maturity ranking, moderation 1, the part the events already carry: the composer says "You are timed out until <time>". appeals.mjs OK with the new check. A reason for a ban or timeout is not in any event; adding one is a new field and needs a note and approval first.
+
+## 630 a voice channel's chat beside the room (design f0e2be9, wireweave db80f26)
+The chat id is the voice channel id (kind 42, no new shape). voice-chat.mjs OK, red 2: send and answer between two browsers, reaction, reply, delete by the owner, unread from elsewhere, reading without joining the call, side layout and phone layout, no thread offered, typing keys neither mic nor sound. wireweave npm test 100/100. Not checked: attachments (needs a Blossom server), the bridge and Discord side, a restricted voice channel, a real phone.

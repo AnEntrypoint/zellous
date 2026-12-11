@@ -1,11 +1,11 @@
 const sig = (name) => window.stateSignals && window.stateSignals[name];
 
 ui.actions = {
-  switchChannel(channel) {
+  switchChannel(channel, options) {
     state.currentChannel = channel;
     state.currentChannelId = channel.id;
     state.messages = [];
-    window.zModules.openChannel(channel);
+    window.zModules.openChannel(channel, options);
     const menu = sig('mobileMenuOpen');
     if (menu) menu.value = false;
     ui._replyTarget = null;

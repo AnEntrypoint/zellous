@@ -20,7 +20,7 @@ const UNDO_MS = 6000;
 const THREAD_TITLE_CHARS = 32;
 const THREAD_WAIT_MS = 8000;
 const openMessageChannel = async (channel) => {
-  window.ui.actions.switchChannel(channel);
+  window.ui.actions.switchChannel(channel, { join: false });
   const end = Date.now() + THREAD_WAIT_MS;
   while (window.chat.activeChannelId !== channel.id && Date.now() < end) await new Promise((resolve) => setTimeout(resolve, 100));
   return window.chat.activeChannelId === channel.id;
@@ -135,7 +135,7 @@ export function buildChat({ v, S, call }) {
         history: dm || !window.chat || !window.chat.history ? null : window.chat.history(),
         canDeleteOthers: !dm && !!window.serverRoles && (!!window.serverRoles.isAdmin(window.state.currentServerId) || mayModerateHere()),
         recentEmoji: recentEmoji(),
-        canThread: !dm && !!curr && trait(curr.type, 'history') && !curr.parentChannelId && !!window.channelManager && window.channelManager.canCreateThread(curr.id),
+        canThread: !dm && !!curr && trait(curr.type, 'history') && !trait(curr.type, 'voice') && !curr.parentChannelId && !!window.channelManager && window.channelManager.canCreateThread(curr.id),
         mentionPeople: (v('accountVersion', 0), completionPeople()),
         messages: ranked(dm, annotate((dm ? dm.messages : ((window.chat && window.chat.messages) || v('chatMessages', []))).filter((m) => !held.has(m.id)).map(veil).filter((m) => !dm || !v('chatSearch', '') || matches(m, parseQuery(v('chatSearch', '')), nameOf(m.userId))).map((m) => {
           const rx = window.nostrReactions && m.id ? window.nostrReactions.getFor(m.id) : [];

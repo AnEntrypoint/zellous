@@ -50,7 +50,7 @@ export function installUnread(ww) {
       onClick: () => {
         if (serverId) { state.homeMode = false; window.serverManager.switchTo(serverId); return; }
         const next = (state.channels || []).find((c) => c.id === channelId);
-        if (next) window.ui.actions.switchChannel(next);
+        if (next) window.ui.actions.switchChannel(next, { join: false });
       },
     });
   });

@@ -58,7 +58,7 @@ export async function openMessage({ serverId, channelId, id }) {
   const channel = () => st.currentServerId === serverId && (st.channels || []).find((c) => c.id === channelId);
   if (!await until(() => stale() || channel())) { toast('That channel is no longer there'); return; }
   if (stale()) return;
-  if (!st.currentChannel || st.currentChannel.id !== channelId || window.chat.activeChannelId !== channelId) window.ui.actions.switchChannel(channel());
+  if (!st.currentChannel || st.currentChannel.id !== channelId || window.chat.activeChannelId !== channelId) window.ui.actions.switchChannel(channel(), { join: false });
   if (!id) return;
   const settled = () => window.chat.activeChannelId === channelId && window.chat.history() && !window.chat.history().loading && !window.chat.history().olderLoading;
   const present = () => (window.chat.messages || []).some((m) => m.id === id);

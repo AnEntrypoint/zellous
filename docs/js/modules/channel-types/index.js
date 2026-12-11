@@ -13,9 +13,10 @@ registerModule({
 registerModule({
   id: 'type-voice', kind: 'channelType',
   channelType: {
-    type: 'voice', label: 'Voice', searchGlyph: 'voice', createOption: { label: 'Voice', order: 2 }, traits: { inRail: true, voice: true, members: false },
-    onOpen(channel, ctx) {
-      if (!ctx.voice) return;
+    type: 'voice', label: 'Voice', searchGlyph: 'voice', createOption: { label: 'Voice', order: 2 }, traits: { inRail: true, voice: true, history: true, composer: 'standard', members: false },
+    onOpen(channel, ctx, { join = true } = {}) {
+      // Going to a room's chat from a link, a search result or an unread jump reads it without joining the call.
+      if (!join || !ctx.voice) return;
       if (!ctx.state.voiceConnected || ctx.state.voiceChannelName !== channel.name) ctx.voice.connect(channel.name).catch((e) => ctx.toast('Voice connect failed: ' + ((e && e.message) || 'unknown error')));
     },
   },

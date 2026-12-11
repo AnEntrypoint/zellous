@@ -51,7 +51,7 @@ const jump = (r, tries = 20) => {
   }
   const ch = st.currentServerId === r.serverId || !r.serverId ? (st.channels || []).find((c) => c.id === r.channelId) : null;
   if (!ch) { if (tries > 0) setTimeout(() => jump(r, tries - 1), 250); return; }
-  if (window.ui && window.ui.actions) window.ui.actions.switchChannel(ch);
+  if (window.ui && window.ui.actions) window.ui.actions.switchChannel(ch, { join: false });
   if (r.messageId) setTimeout(() => flash(r.messageId), 400);
 };
 

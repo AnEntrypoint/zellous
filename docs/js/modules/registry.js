@@ -54,11 +54,11 @@ export const typeLabel = (type) => (types.has(type) ? types.get(type).label : St
 export const searchGlyph = (type) => channelType(type).searchGlyph || '#';
 export const composerAdminOnly = (type) => channelType(type).traits.composer === 'admin';
 
-export function openChannel(channel) {
+export function openChannel(channel, options) {
   const t = channelType(channel.type);
   const ctx = context;
   if (t.traits.history && ctx) { ctx.state.chatMessages = []; if (ctx.chat && ctx.chat.loadHistory) ctx.chat.loadHistory(channel.id); }
-  if (t.onOpen && ctx) t.onOpen(channel, ctx);
+  if (t.onOpen && ctx) t.onOpen(channel, ctx, options);
 }
 
 export const moduleBuilders = (deps) => builders.map((b) => ({ snapshot: b.snapshot ? (f) => b.snapshot(deps, f) : () => ({}), actions: typeof b.actions === 'function' ? b.actions(deps) : (b.actions || {}) }));
