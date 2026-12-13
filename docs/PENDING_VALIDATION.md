@@ -1275,3 +1275,6 @@ Evidence: bridge log, key b8f1f516 never connected, nothing received, sent host 
 
 ## 632 Firefox as a carried end (wireweave aa0fa08)
 voice-carry.mjs with Firefox 159 as the blocked end: both directions heard through the carrier, sealed frames unreadable, forged and replayed frames refused, fourth person heard both ways, link dropped when the carrier leaves. Chromium run unchanged, passes (one earlier Chromium run failed one check, the next passed: noted as a flake, not traced). Not checked: Safari (no build here; relies on AudioEncoder being present, otherwise it stays a forwarder only), audio quality over time on the main thread (ScriptProcessor), a phone Firefox.
+
+## 633 /link page-side witness
+link-profile.mjs OK: page About save -> kind 0 -> bridge IdentityLinks links, unlink word revokes. Finding: About is limited to 190 characters and the box cuts silently, so a person whose About is already near 190 cannot paste the 45-character code. Not fixed in the page (the bridge reply could say "clear room first"; told in the report). Not checked: the Discord slash command itself, the live bridge.

@@ -135,6 +135,7 @@ add('report-queue-red', 'report-queue', ['--red'], {}, 1200);
 add('voice-carry', 'voice-carry');
 add('voice-carry-red', 'voice-carry', ['--red'], {}, 900);
 add('server-files', 'server-files');
+add('link-profile', 'link-profile');
 add('voice-firefox', 'voice-firefox');
 add('voice-carry-firefox', 'voice-carry', [], { X_BROWSER: 'firefox' }, 900);
 add('voice-firefox-red', 'voice-firefox', ['--red']);
