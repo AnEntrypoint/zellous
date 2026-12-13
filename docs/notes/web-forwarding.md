@@ -91,3 +91,25 @@ The host's F1 to F20 stay in sharesies. These need a real local web server, the 
 ## Related defect in today's page share (fixed 2026-12-03)
 
 `share-web` embeds any https address, published by any author to the channel's page-share tag, in a frame with `allow-scripts allow-same-origin`. For another site that is ordinary framing. For an address on the Zellous origin itself (any page under `anentrypoint.github.io`) the frame can reach Zellous storage, including a stored key. Fixed: the app's own host is refused when sharing and when rendering; the share frame no longer has `allow-same-origin`, because a page on another site can navigate its frame to the app origin after the address check (reproduced: it read the stored key); and only shares from people in the voice room who are not banned, timed out or muted there count. Witness: `scripts/ship/page-share.mjs`. The forwarding frame above keeps `allow-same-origin`, so it needs the app's Content-Security-Policy to limit `frame-src` to the share domain, which also stops that frame navigating to the app origin.
+
+## Evaluation: path-based forwarding on the existing origin (2026-12-13)
+
+Question (queue 2d): can a forwarded page be served from a path under the existing origin, `anentrypoint.github.io/zellous/...`, with no hosted domain? **No. Rejected; no code.**
+
+Measured in headless Chromium, the real origin served through a route (no file deployed; the throwaway value only, nothing printed but the booleans):
+
+| Frame | Sandbox | Reads the Zellous `localStorage` key (`zn_sk`) |
+| --- | --- | --- |
+| Path under the app's origin | `allow-scripts allow-same-origin` | **yes** |
+| Opaque origin | `allow-scripts` | no (SecurityError) |
+
+- A forwarded app with `allow-same-origin` on this origin is the same origin as the app. It reads the signing key (the owner's identity), the relay settings and every other stored value. The isolation rule in decision 6 cannot hold here, and no framing header or CSP fixes it, because the frame is the page's own origin.
+- A frame without `allow-same-origin` is isolated, but it has an opaque origin: it cannot keep storage and a service worker cannot serve it, so a forwarded app cannot load its own scripts or fetch its own paths (decision 6, bullet 3).
+
+So a path under the existing origin is not an option at any setting. What remains, in the owner's hands:
+
+1. **A separate registrable domain** with a random subdomain per share (decision 1, the only route that keeps a forwarded app's own scripts and storage). It needs a domain and a host with wildcard subdomains and TLS. **Owner decision; P4 code waits for it.**
+2. **One isolated domain, one open share per browser profile**, storage wiped on open and close (decision 1, middle bullet). Weaker; not shipped without the owner's explicit yes.
+3. **Single self-contained documents in an opaque frame**: no storage, no own resources. Works for small pages only.
+
+Recommendation: keep P4 code held. Nothing is built from this evaluation; the choice between 1, 2 and 3 is the owner's.
