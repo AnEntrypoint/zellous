@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { spawnFirefox } from './voice-firefox-rig.mjs';
 import { evalPoll, wait, failures, report, startRig, stopRig, reapBrowsers, spawnPeer, makeServerWithVoice, joinServer, joinVoice, closeAll, TONES, wireweaveDir } from './voice-room-rig.mjs';
 
 // Three people: the hub and one other can build no connection (every candidate between them is taken out of their
@@ -57,7 +58,9 @@ const toneOk = (heard, hz) => !!heard && Math.abs(heard.hz - hz) <= 12 && heard.
 try {
   await startRig();
   // h is the hub (it asks to be, as the bridge does), c reaches both, x cannot reach h.
-  const h = await spawnPeer('h'), c = await spawnPeer('c'), x = await spawnPeer('x');
+  const FF = process.env.X_BROWSER === 'firefox';
+  const h = await spawnPeer('h'), c = await spawnPeer('c'), x = FF ? await spawnFirefox('x') : await spawnPeer('x');
+  const xHz = FF ? x.hz : TONES[2];
   peers.push(h, c, x);
   const sid = await makeServerWithVoice(h);
   await joinServer(c, sid);
@@ -94,8 +97,8 @@ try {
   report(tally.pairs.direct >= 1 && tally.pairs.none >= 1 && Object.keys(tally.noPath).length > 0, 'carry-counted x counts a direct pair and one without: ' + JSON.stringify(tally));
   const hearsH = await loudest(x, keys.h), hearsX = await loudest(h, keys.x), cHearsX = await loudest(c, keys.x);
   report(toneOk(hearsH, TONES[0]), 'carry-heard x hears the tone of h: ' + JSON.stringify(hearsH));
-  report(toneOk(hearsX, TONES[2]), 'carry-heard h hears the tone of x: ' + JSON.stringify(hearsX));
-  report(toneOk(cHearsX, TONES[2]), 'carry-carrier c still hears x directly: ' + JSON.stringify(cHearsX));
+  report(toneOk(hearsX, xHz), 'carry-heard h hears the tone of x: ' + JSON.stringify(hearsX));
+  report(toneOk(cHearsX, xHz), 'carry-carrier c still hears x directly: ' + JSON.stringify(cHearsX));
   const sealed = await c.page.evaluate(([hub, person]) => {
     const hex = (list) => list.map((b) => b.toString(16).padStart(2, '0')).join('');
     const bodies = window.__seen.map((f) => hex(f.bytes.slice(66)));
@@ -125,12 +128,13 @@ try {
   const dKey = await keyOf(d);
   const there = async (peer, from) => { const end = Date.now() + 40000; let heard = null; while (Date.now() < end) { heard = await loudest(peer, from); if (heard && heard.db > -60) break; await wait(1500); } return heard; };
   const dHearsX = await there(d, keys.x), xHearsD = await there(x, dKey);
-  report(toneOk(dHearsX, TONES[2]), 'carry-forwarded a fourth person hears x through the hub: ' + JSON.stringify(dHearsX));
-  report(toneOk(xHearsD, TONES[3]), 'carry-forwarded x hears the fourth person: ' + JSON.stringify(xHearsD));
+  report(toneOk(dHearsX, xHz), 'carry-forwarded a fourth person hears x through the hub: ' + JSON.stringify(dHearsX));
+  report(toneOk(xHearsD, FF ? TONES[2] : TONES[3]), 'carry-forwarded x hears the fourth person: ' + JSON.stringify(xHearsD));
   const status = await x.page.evaluate(() => window.nostrVoice.session().carry.status());
   console.log('      x ' + JSON.stringify(status));
 
   await closeAll([c]);
+  console.log('      after carrier closed: ' + JSON.stringify(await x.page.evaluate(() => { const s = window.nostrVoice.session(); return { status: s.carry.status(), peers: [...s.peers].map(([k, p]) => k.slice(0, 6) + ':' + (p.pc && p.pc.connectionState)), parts: s.getParticipants().map((p) => p.key || p.identity) }; })));
   const gone = Date.now() + 60000;
   while (Date.now() < gone && (await x.page.evaluate(() => window.nostrVoice.session().carry.status().links.length)) > 0) await wait(1000);
   report((await x.page.evaluate(() => window.nostrVoice.session().carry.status().links.length)) === 0, 'carry-ends when the carrier goes, the carried link is dropped');

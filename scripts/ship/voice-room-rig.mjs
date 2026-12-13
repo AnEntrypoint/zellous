@@ -291,7 +291,7 @@ export const treePids = (root) => {
   while (grew) { grew = false; for (const [pid, ppid] of rows) if (out.has(ppid) && !out.has(pid)) { out.add(pid); grew = true; } }
   return [...out];
 };
-export const signalTree = (root, signal) => { for (const pid of treePids(root)) { try { process.kill(pid, signal); } catch {} } };
+export const signalTree = (root, signal) => { if (!root) return; for (const pid of treePids(root)) { try { process.kill(pid, signal); } catch {} } };
 
 export const live = (peers) => peers.filter((p) => p.alive);
 
