@@ -83,6 +83,8 @@ try {
     await wait(2000);
     const closedD = await D.page.evaluate(() => ({ sk: !!localStorage.getItem('zn_sk'), open: !!document.querySelector('.ov-auth-panel') }));
     report(!closedD.sk && !closedD.open, 'closed without choosing: no key is made and the choice is gone');
+    const viewD = await D.page.evaluate(() => window.state.currentServerId === '0'.repeat(64) + ':public' && !window.state.nostrPubkey);
+    report(viewD, 'closed without choosing: the public room is in view and no key is made');
     report(D.errors.length === 0, 'closed without choosing: no page errors' + (D.errors.length ? ' (' + D.errors[0].slice(0, 120) + ')' : ''));
   }
 } catch (e) { report(false, 'identity-import reached the end: ' + String(e.stack || e).split('\n').slice(0, 3).join(' | ')); }

@@ -50,6 +50,7 @@ export function installServers(ww) {
     },
     init: async () => {
       srv.init();
+      if (!srv.auth?.pubkey && !srv.currentServerId) await window.serverManager.switchTo(ZELLOUS_PUBLIC_SERVER_ID);
       if (srv.auth?.pubkey && !srv.servers.find(s => s.id === ZELLOUS_PUBLIC_SERVER_ID)) {
         try {
           await srv.join(ZELLOUS_PUBLIC_SERVER_ID, { name: 'Zellous Public', select: !srv.servers.length });

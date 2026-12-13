@@ -1294,3 +1294,9 @@ identity-import.mjs OK (12 checks: choice before any key, no key stored while it
 rig.mjs freshKey: witnesses that boot a bare page make a key through the choice, then skip the welcome as before; spawnPeer's noKey starts a page with no identity; spawnPeer now stores zn_pk with zn_sk (the old boot overwrote the key, so the missing pair was never seen).
 comforts-c4b: the Start-button toast check removed (that path no longer runs: the welcome opens only after a made key); a desktop welcome check added.
 Not checked: an invite link opened with no identity (the choice opens over the preview; a join works without a key and is kept on import); the owner's own key import (the owner does it).
+
+## 636 signed-out visitor reads the public room; wireweave pin to 10190ba (joined servers in the sync)
+Found after the first-visit change: closing the choice without a key left no server selected (an empty app). serverManager.init() now selects the public room read-only when there is no key and no selected server; joining still waits for a key.
+identity-import.mjs: new check "closed without choosing: the public room is in view and no key is made" (OK, IDENTITY_IMPORT_OK).
+Live probe before the fix (deployed 753dff283473): closed choice = no server, 0 messages; made key = public room, 50 messages.
+wireweave pin moved a993f16 -> 10190ba: ship.sh reuses the page pin, it does not move it; the sync change was not live until this pin (CI 1086b22 RESULT OK, live pins match).
