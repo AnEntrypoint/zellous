@@ -65,7 +65,13 @@ try {
   await A.page.keyboard.press('Control+Shift+KeyD'); await wait(500); const d1 = await mic(); await A.page.keyboard.press('Control+Shift+KeyD'); await wait(500); const d2 = await mic();
   report(m1.muted !== m0.muted && m2.muted === m0.muted && d1.deaf === true && d2.deaf === false, 'Ctrl+Shift+M toggles the microphone (' + [m0.muted, m1.muted, m2.muted] + ') and Ctrl+Shift+D deafens and back (' + [d1.deaf, d2.deaf] + ')');
   await S(A, () => { window.nostrVoice.setMuted(true); window.nostrVoice.settings.set({ pttKey: 'KeyV', pttReleaseMs: 0 }); }); await blur();
-  await A.page.keyboard.down('Space'); await wait(300); const space = await mic(); await A.page.keyboard.up('Space');
+  await wait(1500); await A.page.evaluate(() => document.activeElement && document.activeElement.blur());
+  await S(A, () => { window.nostrVoice.settings.set({ pttKey: 'Space' }); });
+  await A.page.keyboard.down('Space'); await wait(300); const spaceHeld = await mic(); await A.page.keyboard.up('Space'); await wait(300);
+  const kept = await A.page.evaluate(() => document.activeElement && document.activeElement.tagName);
+  report(spaceHeld.muted === false && kept !== 'TEXTAREA', 'the default push to talk key in a voice channel with its chat opens the microphone (' + !spaceHeld.muted + ') and leaves the chat box unfocused (' + kept + ')');
+  await S(A, () => { window.nostrVoice.setMuted(true); window.nostrVoice.settings.set({ pttKey: 'KeyV', pttReleaseMs: 0 }); }); await A.page.evaluate(() => document.activeElement && document.activeElement.blur());
+  await A.page.keyboard.down('Space'); await wait(300); const space = await mic(); await A.page.keyboard.up('Space'); await A.page.evaluate(() => document.activeElement && document.activeElement.blur());
   await A.page.keyboard.down('KeyV'); await wait(300); const vee = await mic(); await A.page.keyboard.up('KeyV'); await wait(300); const after = await mic();
   report(space.muted === true && vee.muted === false && after.muted === true, 'the push to talk key can be picked: with V chosen Space stays muted (' + space.muted + '), V opens (' + !vee.muted + ') and releases (' + after.muted + ')');
   await S(A, () => window.nostrVoice.settings.reset());

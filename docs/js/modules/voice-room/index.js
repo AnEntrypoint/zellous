@@ -83,9 +83,9 @@ registerModule({
       if (now) onConnected(); else onDisconnected();
     }));
 
-    const listen = (target, type, fn) => { target.addEventListener(type, fn); ctx.onDispose(() => target.removeEventListener(type, fn)); };
+    const listen = (target, type, fn, capture = false) => { target.addEventListener(type, fn, capture); ctx.onDispose(() => target.removeEventListener(type, fn, capture)); };
     listen(document, MODE_EVENT, () => { if (connected) apply(); });
-    listen(window, 'keydown', (e) => { if (!connected || e.code !== holdKey() || e.repeat || typing(e.target)) return; e.preventDefault(); holdStart(); });
+    listen(window, 'keydown', (e) => { if (!connected || e.code !== holdKey() || e.repeat || typing(e.target)) return; e.preventDefault(); holdStart(); }, true);
     listen(window, 'keyup', (e) => { if (e.code !== holdKey()) return; holdEnd(); });
     listen(window, 'blur', () => holdEnd(true));
     listen(document, 'visibilitychange', () => { if (document.hidden) holdEnd(true); });

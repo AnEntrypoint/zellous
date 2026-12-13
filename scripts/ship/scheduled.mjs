@@ -220,7 +220,10 @@ const run = async (job, index) => {
   const log = (result.stdout || '') + (result.stderr || '');
   fs.writeFileSync(path.join(out, job.name + '.log'), log);
   fs.rmSync(dir, { recursive: true, force: true });
-  const bad = log.split('\n').filter((l) => !/^ok\b/.test(l) && /^FAIL\b|^[A-Z0-9_]+_(FAIL|NOT_RUN)\b|"ok":false/.test(l));
+  // A red run breaks a safeguard on purpose: its FAIL lines are the catches, and it passes on its own RED_OK line.
+  const red = job.args.includes('--red');
+  const bad = log.split('\n').filter((l) => !/^ok\b/.test(l) && (red ? /^[A-Z0-9_]+_(RED_FAIL|NOT_RUN)\b/.test(l) : /^FAIL\b|^[A-Z0-9_]+_(FAIL|NOT_RUN)\b|"ok":false/.test(l)));
+  if (red && !bad.length && !/^[A-Z0-9_]+_RED_OK\b/m.test(log)) bad.push('no RED_OK line');
   const thrown = log.split('\n').find((l) => /^\s*(\w*Error\b|error:)/.test(l));
   return { ok: result.status === 0 && !bad.length, status: result.status, log, why: (bad[0] || thrown || log.trim().split('\n').slice(-1)[0] || '').slice(0, 200) };
 };
