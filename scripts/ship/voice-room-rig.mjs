@@ -1,4 +1,3 @@
-import { freshKey } from './rig.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -226,7 +225,7 @@ export const spawnPeer = async (tag, { silent = false, mesh = false, speechOffse
   for (let attempt = 0; attempt < 4; attempt++) {
     try {
       await page.waitForFunction(() => window.appReady === true, null, { timeout: 40000 });
-      await freshKey(page);
+      if (!noKey) await page.locator('#frSkip').click({ timeout: 1500 }).catch(() => {});
       await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
       break;
     } catch { await wait(1500); }

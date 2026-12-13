@@ -29,6 +29,7 @@ export function installAuth(ww) {
     make() {
       window.auth.generateKey();
       window.auth._afterLogin();
+      window.serverManager.init();
       if (window.ui) ui.showFirstRun(true);
       return true;
     },
@@ -37,7 +38,7 @@ export function installAuth(ww) {
       window.auth._afterLogin();
       const pulled = await ww.account.pullSync({ timeoutMs: 8000 });
       if (pulled.found) await ww.account.pushSync().catch(() => {});
-      window.serverManager.loadServers();
+      window.serverManager.init();
       return pulled;
     },
   };
