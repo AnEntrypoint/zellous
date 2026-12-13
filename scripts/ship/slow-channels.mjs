@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { createRequire } from 'node:module';
 import net from 'node:net';
 import { launchOptions, remapWebSockets, startDevServer } from './rig.mjs';
@@ -50,7 +51,7 @@ try {
   await page.addInitScript(remapWebSockets, slowPort);
   await page.goto('http://127.0.0.1:' + devPort + '/nostr-chat/?local=1');
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
-  await page.locator('#frSkip').click();
+  await freshKey(page);
 
   const create = async (name) => {
     await page.locator('.ca-rail-server-add:visible').first().click();

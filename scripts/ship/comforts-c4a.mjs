@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { startRig, stopRig, spawnPeer, makeServerWithVoice, joinServer, closeAll, evalPoll, wait, report, failures } from './voice-room-rig.mjs';
 
 const waitFor = async (fn, ms = 25000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await fn().catch(() => null); if (v) return v; await wait(300); } return null; };
@@ -23,7 +24,7 @@ try {
   report(!!os && calm, 'reduced motion and higher contrast follow the system until chosen: ' + JSON.stringify({ os, calm }));
 
   await A.page.evaluate(watch);
-  for (const p of [A, B]) await p.page.locator('#frSkip').click({ timeout: 4000 }).catch(() => {});
+  for (const p of [A, B]) await freshKey(p.page);
   await general(A); await general(B); await wait(2000);
   await say(B, 'first words from B');
   await say(A, 'clip https://example.org/clip.mp4');

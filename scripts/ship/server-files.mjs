@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -35,7 +36,7 @@ try {
   page.on('pageerror', (e) => errors.push(e.message.split('\n')[0]));
   await page.goto(app);
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 60000 });
-  await page.locator('#frSkip').click({ timeout: 2000 }).catch(() => {});
+  await freshKey(page);
   await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
   const made = await page.evaluate(async () => {
     const ww = window.__zellous.wireweave;

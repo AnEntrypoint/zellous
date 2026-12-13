@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { startRig, stopRig, PORT, RELAY_PORT, WORK, wait, WITNESS_BASE } from './voice-room-rig.mjs';
@@ -46,7 +47,7 @@ try {
   await page.goto(APP);
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
   await page.locator('#firstRun').waitFor({ timeout: 20000 });
-  await act(page.locator('#frSkip'));
+  await freshKey(page);
   await step('create a server', async () => { await openRail(); await act(page.locator('.ca-rail-server-add:visible').first()); const box = page.getByRole('dialog', { name: /Create a server/i }).first(); await box.locator('input').first().fill('Bridge Hall'); await act(box.getByRole('button', { name: 'Create', exact: true })); await page.waitForFunction(() => (window.state.channels || []).some((c) => c.type === 'voice'), null, { timeout: 20000 }); await wait(1500); await closeAny(); serverId = await page.evaluate(() => window.state.currentServerId); roomId = await deriveRoomId(serverId, 'General'); });
   await step('with no published limits voice settings claim nothing about a bridge', async () => { await openVoiceSettings(); await wait(1000); if (await section().count()) throw new Error('a bridge section shows without a bridge'); await closeAny(); });
   await step('the bridge publishes its limits and roster, a stranger forges others', async () => {

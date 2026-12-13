@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
 import { spawn, spawnSync, execFileSync } from 'node:child_process';
@@ -120,7 +121,7 @@ try {
   at = 'server';
   await page.goto(APP);
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
-  await page.locator('#frSkip').click({ timeout: 8000 }).catch(() => {});
+  await freshKey(page);
   await page.locator('.ca-rail-server-add:visible').first().click();
   const box = page.getByRole('dialog', { name: /Create a server/i });
   await box.locator('input[type=text], input:not([type])').first().fill('Terminals');

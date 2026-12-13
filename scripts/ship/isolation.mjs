@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -49,7 +50,7 @@ const sha = (s) => createHash('sha256').update(s).digest('hex');
 const wsInit = remapWebSockets;
 const ready = async (page) => {
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 30000 });
-  await page.locator('#frSkip').click({ timeout: 2500 }).catch(() => {});
+  await freshKey(page);
   await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
 };
 const boot = async (browser) => {

@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import fs from 'node:fs';
 import { evalPoll, wait, report, bootRoom, closeAll, WITNESS_BASE } from './voice-room-rig.mjs';
 import { startBlossom } from './blossom-local.mjs';
@@ -38,7 +39,7 @@ export const soundboardPlusScenario = async () => {
         window.__clipEvents = []; window.nostrVoice.session().addEventListener('clip-started', () => window.__clipEvents.push(Date.now()));
         window.nostrVoice.session().setMuted(true);
       }, blossom ? BLOSSOM_PORT : 0);
-      await p.page.locator('#frSkip').click({ timeout: 1500 }).catch(() => {});
+      await freshKey(p.page);
     }
     await wait(1500);
     const boomSha = await A.page.evaluate(() => window.__zellous.wireweave.soundboard.list(window.state.currentServerId).find((c) => c.key === 'builtin:boom').sha256);

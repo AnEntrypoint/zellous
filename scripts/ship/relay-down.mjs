@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { createRequire } from 'node:module';
 import { startDevServer, mapWebSocketHosts, launchOptions } from './rig.mjs';
 import { evalPoll } from './eval-poll.mjs';
@@ -32,7 +33,7 @@ const boot = async (browser, { seed = null } = {}) => {
   page.on('pageerror', (e) => page.errs.push(e.message));
   await page.goto(url);
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 30000 });
-  await page.locator('#frSkip').click().catch(() => {});
+  await freshKey(page);
   await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
   return { ctx, page };
 };

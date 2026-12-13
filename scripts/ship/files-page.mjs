@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import path from 'node:path';
 import { createServer as httpServer } from 'node:http';
 import { createServer as netServer } from 'node:net';
@@ -100,7 +101,7 @@ try {
   at = 'server';
   const o = await person('owner');
   const owner = o.page;
-  await owner.locator('#frSkip').click({ timeout: 8000 }).catch(() => {});
+  await freshKey(owner);
   await owner.locator('.ca-rail-server-add:visible').first().click();
   const box = owner.getByRole('dialog', { name: /Create a server/i });
   await box.locator('input[type=text], input:not([type])').first().fill('File house');

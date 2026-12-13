@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import path from 'node:path';
 import { startRig, stopRig, chromium, wsInit, PORT, RELAY_PORT, WORK, wait, WITNESS_BASE } from './voice-room-rig.mjs';
 import { openJourney, silentWav, PHONE } from './dogfood-rig.mjs';
@@ -32,7 +33,7 @@ try {
   await page.goto(APP);
   await ready(page);
   await page.locator('#firstRun').waitFor({ timeout: 20000 });
-  await act(page.locator('#frSkip'));
+  await freshKey(page);
   await step('the add server button opens the create dialog', async () => { await openRail(); await act(page.locator('.ca-rail-server-add:visible').first()); await dialog(/Create a server/i).waitFor({ timeout: 5000 }); });
   await step('create a server', async () => { const box = dialog(/Create a server/i); await box.locator('input').first().fill('Reach Den'); await act(box.getByRole('button', { name: 'Create', exact: true })); await page.waitForFunction(() => (window.state.channels || []).some((c) => c.name === 'general'), null, { timeout: 20000 }); await wait(1500); });
   await step('copy an invite link from the server menu', async () => { await serverMenu('Invite People'); await page.locator('#uiToast', { hasText: 'Invite link copied' }).waitFor({ timeout: 5000 }); invite = await page.evaluate(() => navigator.clipboard.readText()); serverId = new URL(invite).searchParams.get('room'); if (!serverId) throw new Error('no room in ' + invite); });
@@ -48,7 +49,7 @@ try {
       if (await welcome.waitFor({ timeout: 8000 }).then(() => true, () => false)) {
         await B.locator('#firstRun input[aria-label="display name"]').fill('Guest Gil', { timeout: 5000 });
         await B.locator('#firstRun button', { hasText: 'Next' }).click({ timeout: 5000 });
-        await B.locator('#frSkip').click({ timeout: 5000 });
+        await freshKey(B);
       }
       await B.waitForFunction((s) => window.state.currentServerId === s && (window.state.channels || []).some((c) => c.name === 'general'), serverId, { timeout: 20000 });
       await B.locator('.ca-rail-channels a', { hasText: 'general' }).first().click({ timeout: 8000 });

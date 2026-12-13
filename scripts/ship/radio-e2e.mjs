@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -93,9 +94,9 @@ const client = async (label, keyHex) => {
   page.on('pageerror', (e) => console.log('RADIO_E2E pageerror ' + label + ' ' + e.message));
   await page.goto(pageUrl);
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 60000 });
-  await page.locator('#frSkip').click({ timeout: 1500 }).catch(() => {});
+  await freshKey(page);
   await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
-  await page.locator('#frSkip').click({ timeout: 1500 }).catch(() => {});
+  await freshKey(page);
   const pubkey = await page.evaluate(() => window.state.nostrPubkey);
   if (keyHex && pubkey !== pubkeyOf(keyHex)) throw new Error('the page did not take the supplied key (identity is ' + pubkey.slice(0, 8) + ', the key belongs to ' + pubkeyOf(keyHex).slice(0, 8) + ')');
   return { label, page, pubkey };
@@ -157,7 +158,7 @@ try {
   await wait(1500);
 
   const openCard = async () => {
-    await admin.page.locator('#frSkip').click({ timeout: 1500 }).catch(() => {});
+    await freshKey(admin.page);
     await admin.page.locator('.ds-g3-set-close').click({ timeout: 1000 }).catch(() => {});
     await admin.page.locator('.ds-g3-ibtn[aria-label="user settings"]').click();
     await admin.page.waitForSelector('.ds-g3-set');
@@ -212,7 +213,7 @@ try {
   await evalPoll(member.page, async (sid) => { await window.__zellous.servers.join(sid, { name: 'radio-e2e-member' }); }, serverId);
   for (let i = 0; i < 60 && !(await voiceChannels(member)).length; i++) await wait(500);
   stamp('member-identity', 'pubkey=' + member.pubkey);
-  await member.page.locator('#frSkip').click({ timeout: 4000 }).catch(() => {});
+  await freshKey(member.page);
   await member.page.locator('.ds-g3-ibtn[aria-label="user settings"]').click();
   await member.page.waitForSelector('.ds-g3-set');
   const nav = await member.page.evaluate(() => [...document.querySelectorAll('.ds-g3-set-nav p')].map((x) => x.textContent.trim()));

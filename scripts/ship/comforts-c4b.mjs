@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { startRig, stopRig, chromium, PORT, RELAY_PORT, WITNESS_BASE, wsInit, closeAll, evalPoll, wait, report, failures, spawnPeer } from './voice-room-rig.mjs';
 
 const waitFor = async (fn, ms = 25000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await fn().catch(() => null); if (v) return v; await wait(300); } return null; };
@@ -13,6 +14,7 @@ const fresh = async (viewport = { width: 1440, height: 900 }, extra = {}) => {
   await page.addInitScript(() => { window.__mics = []; const gum = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); navigator.mediaDevices.getUserMedia = async (c) => { const s = await gum(c); window.__mics.push(...s.getAudioTracks()); return s; }; });
   await page.goto(url());
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
+  await freshKey(page, { wizard: true });
   return { context, page };
 };
 const title = (page) => page.evaluate(() => { const d = document.querySelector('#firstRun'); return d ? d.querySelector('.ds-g3-evt2').textContent + ' | ' + d.querySelector('[role=status]').textContent : null; });
@@ -49,17 +51,11 @@ try {
   report(fit.left >= 0 && fit.right <= fit.width && fit.bottom <= fit.height && !(await title(skip.page)), 'on a phone the welcome fits and Skip setup closes it: ' + JSON.stringify(fit));
   await skip.context.close();
 
-  const busy = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  const page3 = await busy.newPage();
-  if (!WITNESS_BASE) await page3.addInitScript(wsInit, RELAY_PORT);
-  await page3.addInitScript(() => { const t = setInterval(() => { if (window.ui && window.ui.showFirstRun) { clearInterval(t); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' })); } }, 2); });
-  await page3.goto(url());
-  const toast = await waitFor(() => page3.evaluate(() => { const t = document.getElementById('uiToast'); return t && /Welcome to zellous/.test(t.textContent) && !document.querySelector('#firstRun') ? t.textContent : null; }), 45000);
-  report(!!toast, 'if you are already doing something the welcome waits behind a Start button instead of covering the page: ' + String(toast).slice(0, 60));
-  await page3.locator('#uiToast button', { hasText: 'Start' }).click(); await wait(500);
-  report(!!(await title(page3)), 'Start opens the welcome');
-  await page3.keyboard.press('Escape'); await wait(500);
-  report(!(await title(page3)), 'Escape closes the welcome');
+  const wide = await fresh({ width: 1440, height: 900 }, {});
+  report(!!(await title(wide.page)), 'a new key on a desktop opens the welcome');
+  await wide.page.keyboard.press('Escape'); await wait(500);
+  report(!(await title(wide.page)), 'Escape closes the welcome');
+  await wide.context.close();
 
   console.log(failures.length ? 'COMFORTS_C4B_FAIL ' + failures.length : 'COMFORTS_C4B_OK');
 } finally { await browser.close(); stopRig(); }

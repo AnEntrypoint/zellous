@@ -82,3 +82,7 @@ When wiring any adapter boolean the SDK's own render logic branches on (e.g. `mo
 
 - **The service worker (`docs/nostr-chat/sw.js`) is network-first for this origin** and cache-first only for jsdelivr files named by a full commit or an exact version, so a deploy is never masked by the offline copy. It exists for installing and for starting with the network off; do not make same-origin files cache-first.
 - **The chat renders a window of the newest 300 rows** (design `community-app/messages.js`). Code that needs an older row in the DOM dispatches a bubbling `ds-show-message` event with `{ id }` first.
+
+## First visit and identity (2026-12-13)
+
+No key is made on a visit with no identity until the person chooses one. The sign-in modal opens in its first-visit mode (`authFirstVisit`, Import key first). Making a key opens the welcome steps; closing the choice leaves the app signed out and makes nothing. An import runs a sync pull before any push, so a fresh browser cannot overwrite the key's synced settings or membership with defaults. Joined servers are part of the self-encrypted sync (`joined`): merged on import, and a server left on one device is not carried back from the relays.

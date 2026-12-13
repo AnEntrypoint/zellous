@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { createRequire } from 'node:module';
 import net from 'node:net';
 import { launchOptions, remapWebSockets, startDevServer } from './rig.mjs';
@@ -31,7 +32,7 @@ const open = async (query = '') => {
   await page.addInitScript(remapWebSockets, relayPort);
   await page.goto(APP + query);
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
-  await page.locator('#frSkip').click({ timeout: 8000 }).catch(() => {});
+  await freshKey(page);
   pages.push(page);
   return page;
 };
@@ -127,7 +128,7 @@ try {
   check('what was written before the deny stays', (await message(A, 'inside before').count()) === 1);
   await A.reload();
   await A.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
-  await A.locator('#frSkip').click({ timeout: 3000 }).catch(() => {});
+  await freshKey(A);
   await A.waitForFunction((s) => (window.state.servers || []).some((v) => v.id === s), sid, { timeout: 20000 });
   if ((await A.evaluate(() => window.state.currentServerId)) !== sid) await A.locator('.ca-rail-servers a[aria-label="Branches"]').first().click();
   await eventually(async () => (await row(A, thread).count()) === 1, 20000);

@@ -2,6 +2,7 @@ export function buildOverlays({ v, S, call }) {
   return {
     snapshot: () => ({
       showAuthModal: v('showAuthModal', false),
+      authFirstVisit: v('authFirstVisit', false),
       authMode: v('authMode', 'extension'),
       authError: v('authError', ''),
       authBusy: v('authBusy', false),
@@ -26,7 +27,7 @@ export function buildOverlays({ v, S, call }) {
       authGenerate: () => call(async () => {
         if (!window.__zellous || !window.__zellous.generateKeyWithConfirm) return;
         try {
-          const done = await window.__zellous.generateKeyWithConfirm();
+          const done = window.auth.isLoggedIn() ? await window.__zellous.generateKeyWithConfirm() : window.__zellous.firstVisit.make();
           if (!done) return;
           if (S.showAuthModal) S.showAuthModal.value = false;
           if (S.authError) S.authError.value = '';
@@ -34,10 +35,23 @@ export function buildOverlays({ v, S, call }) {
           if (S.authError) S.authError.value = (e && e.message) || 'Failed to generate key';
         }
       }),
-      authImport: (key) => call(() => {
+      authImport: (key) => call(async () => {
         if (!window.auth) return;
         const k = (key || '').trim();
         if (!k) { if (S.authError) S.authError.value = 'Enter a key'; return; }
+        if (!window.auth.isLoggedIn()) {
+          if (S.authBusy) S.authBusy.value = true;
+          try {
+            await window.__zellous.firstVisit.importKey(k);
+            if (S.showAuthModal) S.showAuthModal.value = false;
+            if (S.authError) S.authError.value = '';
+          } catch (e) {
+            if (S.authError) S.authError.value = (e && e.message) || 'Import failed';
+          } finally {
+            if (S.authBusy) S.authBusy.value = false;
+          }
+          return;
+        }
         const ok = window.auth.importKey(k);
         if (ok) {
           if (S.showAuthModal) S.showAuthModal.value = false;

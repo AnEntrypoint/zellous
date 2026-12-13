@@ -11,11 +11,7 @@ async function initNostr() {
   const chosen = signedIn ? '' : auth.chosenSigner();
   if (chosen) await auth.resumeSigner(chosen);
   const newKey = !signedIn && !chosen;
-  if (newKey) {
-    auth.generateKey();
-    auth._afterLogin();
-    if (!roomParam) window.ui?.showFirstRun?.();
-  }
+  if (newKey) window.__zellous.firstVisit.open();
 
   auth.bindUI();
 
@@ -24,7 +20,7 @@ async function initNostr() {
   if (roomParam && (state.servers || []).some((s) => s.id === roomParam)) {
     serverManager.switchTo(roomParam);
   } else if (roomParam) {
-    serverManager.showJoinPreview(roomParam, () => serverManager.join(roomParam), newKey ? () => window.ui?.showFirstRun?.(true) : null, window.__zellous.helpers.invites.param(location.href));
+    serverManager.showJoinPreview(roomParam, () => serverManager.join(roomParam), null, window.__zellous.helpers.invites.param(location.href));
   }
   if (new URLSearchParams(location.search).get('create') === 'server' && window.serverManager?.showCreateModal) {
     serverManager.showCreateModal();

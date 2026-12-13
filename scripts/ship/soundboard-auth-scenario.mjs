@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { evalPoll, wait, report, bootRoom, closeAll, WITNESS_BASE } from './voice-room-rig.mjs';
 import { startBlossom } from './blossom-local.mjs';
 import { wavBytes, waitFor } from './soundboard-ui-scenario.mjs';
@@ -14,7 +15,7 @@ export const authScenario = async () => {
   try {
     for (const p of peers) {
       await evalPoll(p.page, (port) => { if (port) window.__zellous.wireweave.media.servers = ['http://127.0.0.1:' + port]; window.__toasts = []; const orig = window.ui.showToast; window.ui.showToast = function (m) { window.__toasts.push(String(m)); return orig.apply(this, arguments); }; window.nostrVoice.session().setMuted(true); }, blossom ? BLOSSOM_PORT : 0);
-      await p.page.locator('#frSkip').click({ timeout: 1500 }).catch(() => {});
+      await freshKey(p.page);
     }
     const clip = await sbFn(A, 'const f = new File([new Uint8Array(arg.bytes)], "auth.wav", { type: "audio/wav" }); const c = await sb.addClip(sid, f, { name: "owner clip", allow: "admins" }); return { key: sb.auth.pubkey + ":" + c.id, id: c.id, sha: c.sha256, url: c.url, bytes: c.bytes, durMs: c.durMs };', { bytes: [...wavBytes(640, 1.2)] });
     await waitFor(async () => (await sbFn(C, 'return sb.find(sid, arg) ? true : false', clip.value.key)).value);

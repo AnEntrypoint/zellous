@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import { launchOptions, startDevServer, guardLive } from './rig.mjs';
@@ -44,9 +45,9 @@ const client = async (label, hex) => {
   const page = await context.newPage();
   await page.goto('http://127.0.0.1:5352/nostr-chat/?local=1&cb=' + Date.now());
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 60000 });
-  await page.locator('#frSkip').click({ timeout: 1500 }).catch(() => {});
+  await freshKey(page);
   await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
-  await page.locator('#frSkip').click({ timeout: 1500 }).catch(() => {});
+  await freshKey(page);
   const pubkey = await page.evaluate(() => window.state.nostrPubkey);
   if (hex && pubkey !== pubkeyOf(hex)) throw new Error('the page did not take the supplied key');
   await evalPoll(page, async (sid) => { await window.__zellous.servers.join(sid, { name: 'clip-e2e' }); }, serverId);

@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { createRequire } from 'node:module';
 import { launchOptions, startDevServer } from './rig.mjs';
 import { evalPoll } from './eval-poll.mjs';
@@ -53,7 +54,7 @@ try {
 
   await first.page.reload();
   await first.page.waitForFunction(() => window.appReady === true, null, { timeout: 30000 });
-  await first.page.locator('#frSkip').click().catch(() => {});
+  await freshKey(first.page);
   const restored = await untilTrue(async () => (await first.page.evaluate(() => window.state.nostrPubkey)) === bunker.userPk, 15000);
   check('reload restores the bunker session without prompting', restored >= 0, restored + ' ms');
   await wait(2000);

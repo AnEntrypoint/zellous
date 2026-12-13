@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { startRig, stopRig, spawnPeer, closeAll, joinServer, evalPoll, PORT, RELAY_PORT, WORK, wait, WITNESS_BASE } from './voice-room-rig.mjs';
@@ -38,7 +39,7 @@ try {
   await page.goto(APP);
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
   await page.locator('#firstRun').waitFor({ timeout: 20000 });
-  await act(page.locator('#frSkip'));
+  await freshKey(page);
   await step('create a server', async () => { await openRail(); await act(page.locator('.ca-rail-server-add:visible').first()); const box = page.getByRole('dialog', { name: /Create a server/i }).first(); await box.locator('input').first().fill('Removal Den'); await act(box.getByRole('button', { name: 'Create', exact: true })); await page.waitForFunction(() => (window.state.channels || []).some((c) => c.name === 'general'), null, { timeout: 20000 }); await wait(1500); await closeAny(); });
   await step('seed eighty posts, removals older than three hundred others and a forged one', async () => {
     const { channelId, serverId } = await page.evaluate(() => ({ channelId: window.state.channels.find((c) => c.name === 'general').id, serverId: window.state.currentServerId }));

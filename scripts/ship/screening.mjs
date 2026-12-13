@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { check, createRig, eventually, failed, NT, redRun, wait } from './term-rig.mjs';
 
 if (process.argv.includes('--red')) {
@@ -121,7 +122,7 @@ try {
   await close(owner, '#admissionModal');
   await stranger.reload();
   await stranger.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
-  await stranger.locator('#frSkip').click({ timeout: 4000 }).catch(() => {});
+  await freshKey(stranger);
   await stranger.locator('#serverJoinPreviewModal').waitFor({ timeout: 15000 });
   const opened = await eventually(async () => await confirm(stranger).isEnabled().catch(() => false));
   check('a person let in by key may join without an invite', opened && !(await refusal(stranger)), await refusal(stranger));

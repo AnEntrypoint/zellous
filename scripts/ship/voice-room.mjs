@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { clipScenario } from './voice-clip-scenario.mjs';
 import { soundboardUiScenario } from './soundboard-ui-scenario.mjs';
 import { radioUiScenario } from './radio-ui-scenario.mjs';
@@ -380,7 +381,7 @@ const scenarios = {
       await peers[0].page.locator('#ccSubmit').click();
       await wait(4000);
       for (const p of peers) { await p.page.evaluate(() => { const a = [...document.querySelectorAll('.ca-rail-channels a')].find((x) => x.textContent.includes('thread-one')); a && a.click(); }); await wait(1200); }
-      for (const p of peers) await p.page.locator('#frSkip').click({ timeout: 2500 }).catch(() => {});
+      for (const p of peers) await freshKey(p.page);
       const t0 = Date.now();
       await Promise.all(peers.map((p) => p.page.locator('.ds-g3-vtbar .ds-g3-evb', { hasText: 'Join thread' }).click()));
       const agree = await waitHubAgreement(peers);

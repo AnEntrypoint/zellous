@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { createRequire } from 'node:module';
 import { startDevServer, remapWebSockets } from './rig.mjs';
 import { writeFileSync } from 'node:fs';
@@ -186,7 +187,7 @@ async function bootPage(browser, rig, name) {
   await page.addInitScript(remapWebSockets, rig.relayPort);
   await page.goto('http://127.0.0.1:' + rig.devPort + '/nostr-chat/?local=1');
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
-  await page.locator('#frSkip').click().catch(() => {});
+  await freshKey(page);
   await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
   await page.evaluate((n) => { window.__name = n; }, name);
   return page;

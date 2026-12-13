@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { createRequire } from 'node:module';
 import net from 'node:net';
 import { launchOptions, remapWebSockets, startDevServer } from './rig.mjs';
@@ -66,7 +67,7 @@ const open = async (query = '') => {
   await page.addInitScript((port) => { if (location.hostname !== 'anentrypoint.github.io') return; const W = window.WebSocket; window.WebSocket = function (u, p) { return new W('ws://127.0.0.1:' + port, p); }; window.WebSocket.prototype = W.prototype; Object.assign(window.WebSocket, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 }); }, relayPort);
   await page.goto(APP + '/nostr-chat/?local=1' + query);
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
-  await page.locator('#frSkip').click({ timeout: 8000 }).catch(() => {});
+  await freshKey(page);
   return page;
 };
 

@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { evalPoll, wait, report, bootRoom, closeAll, WITNESS_BASE } from './voice-room-rig.mjs';
 import { startBlossom } from './blossom-local.mjs';
 import { wavBytes, openPane, closePane, waitFor, listOf } from './soundboard-ui-scenario.mjs';
@@ -16,7 +17,7 @@ export const blobScenario = async () => {
   try {
     for (const p of peers) {
       await evalPoll(p.page, (port) => { if (port) window.__zellous.wireweave.media.servers = ['http://127.0.0.1:' + port]; window.__deletes = []; const realFetch = window.fetch; window.fetch = async function (u, o) { const r = await realFetch.apply(this, arguments); if (o && o.method === 'DELETE') window.__deletes.push({ url: String(u).replace(/[0-9a-f]{64}/, '<sha>'), status: r.status }); return r; }; window.__toasts = []; const orig = window.ui.showToast; window.ui.showToast = function (m) { window.__toasts.push(String(m)); return orig.apply(this, arguments); }; }, blossom ? BLOSSOM_PORT : 0);
-      await p.page.locator('#frSkip').click({ timeout: 1500 }).catch(() => {});
+      await freshKey(p.page);
     }
     const bytes = [...wavBytes(700 + Math.floor(Math.random() * 400), 1)];
     await add(A, 'blob one', bytes);

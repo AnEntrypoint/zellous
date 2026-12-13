@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { createRequire } from 'node:module';
 import { launchOptions, remapWebSockets, startDevServer } from './rig.mjs';
 import net from 'node:net';
@@ -103,7 +104,7 @@ async function bootPage(browser, rig, viewport, touch) {
   await page.addInitScript(remapWebSockets, rig.relayPort);
   await page.goto('http://127.0.0.1:' + rig.devPort + '/nostr-chat/?local=1');
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
-  await page.locator('#frSkip').click().catch(() => {});
+  await freshKey(page);
   await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
   const sweepServer = 'sweep-' + Date.now().toString(36);
   await evalPoll(page, async (n) => { await window.__zellous.servers.create(n); }, sweepServer);

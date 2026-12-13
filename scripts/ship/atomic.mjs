@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync } from 'node:fs';
@@ -65,7 +66,7 @@ try {
     await page.addInitScript((url) => { if (!localStorage.getItem('zn_relays')) localStorage.setItem('zn_relays', JSON.stringify([url])); }, 'ws://127.0.0.1:' + relayPort);
     await page.goto(APP + query);
     await page.waitForFunction(() => window.appReady === true, null, { timeout: 60000 }).catch(() => log.errors.push('the app never became ready'));
-    await page.locator('#frSkip').click({ timeout: 4000 }).catch(() => {});
+    await freshKey(page);
     return page;
   };
 

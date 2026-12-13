@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { createRequire } from 'node:module';
 import net from 'node:net';
 import { launchOptions, remapWebSockets, startDevServer } from './rig.mjs';
@@ -31,7 +32,7 @@ const open = async (query = '') => {
   await page.addInitScript(remapWebSockets, relayPort);
   await page.goto(APP + query);
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
-  await page.locator('#frSkip').click({ timeout: 8000 }).catch(() => {});
+  await freshKey(page);
   pages.push(page);
   return page;
 };

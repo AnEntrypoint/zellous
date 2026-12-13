@@ -23,6 +23,7 @@ const state = {
 
   activePanel: signal('main'),
   showAuthModal: signal(false),
+  authFirstVisit: signal(false),
   authMode: signal('extension'),
   authError: signal(''),
   authBusy: signal(false),

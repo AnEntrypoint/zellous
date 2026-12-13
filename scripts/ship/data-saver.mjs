@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { check, createRig, eventually, failed, mutated, redRun, wait, wireweaveDir } from './term-rig.mjs';
 import { startBlossom } from './blossom-local.mjs';
 import { rmSync } from 'node:fs';
@@ -66,7 +67,7 @@ try {
   await wait(1000);
   await member.reload();
   await member.waitForFunction((s) => window.appReady === true && window.__zellous.wireweave.pool.connectedCount() === 5, sid, { timeout: 45000 });
-  await member.locator('#frSkip').click({ timeout: 3000 }).catch(() => {});
+  await freshKey(member);
   // The invite link is still in the address, and asks again.
   await member.locator('#serverJoinPreviewModal button', { hasText: /join/i }).last().click({ timeout: 8000 }).catch(() => {});
   await wait(1500);

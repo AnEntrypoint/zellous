@@ -21,6 +21,27 @@ export function installAuth(ww) {
     return true;
   };
 
+  const firstVisit = {
+    open() {
+      const s = window.stateSignals;
+      s.authMode.value = 'import'; s.authError.value = ''; s.authFirstVisit.value = true; s.showAuthModal.value = true;
+    },
+    make() {
+      window.auth.generateKey();
+      window.auth._afterLogin();
+      if (window.ui) ui.showFirstRun(true);
+      return true;
+    },
+    async importKey(input) {
+      if (!window.auth.importKey(input)) throw new Error('Invalid key — expected nsec1… or a 64-character hex secret key');
+      window.auth._afterLogin();
+      const pulled = await ww.account.pullSync({ timeoutMs: 8000 });
+      if (pulled.found) await ww.account.pushSync().catch(() => {});
+      window.serverManager.loadServers();
+      return pulled;
+    },
+  };
+
   const openUnlock = () => { if (window.channelManager && window.channelManager.showUnlockModal) window.channelManager.showUnlockModal(); };
   a.addEventListener('locked', () => { if (window.appReady) openUnlock(); });
   document.addEventListener('zellous:app-ready', () => { if (a.isLocked()) openUnlock(); }, { once: true });
@@ -143,5 +164,5 @@ export function installAuth(ww) {
     }
   };
 
-  return { generateKeyWithConfirm };
+  return { generateKeyWithConfirm, firstVisit };
 }

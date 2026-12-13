@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { startRig, stopRig, chromium, PORT, RELAY_PORT, WITNESS_BASE, WORK, wsInit, evalPoll, wait, report, failures } from './voice-room-rig.mjs';
@@ -11,7 +12,7 @@ const open = async (tag, options) => {
   if (!WITNESS_BASE) await page.addInitScript(wsInit, RELAY_PORT);
   await page.goto(url());
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
-  await page.locator('#frSkip').click({ timeout: 8000 }).catch(() => {});
+  await freshKey(page);
   await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
   await evalPoll(page, async () => { await window.__zellous.servers.create('long-' + Date.now().toString(36)); });
   await waitFor(() => page.evaluate(() => (window.state.channels || []).some((c) => c.name === 'general')));

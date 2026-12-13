@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { startRig, stopRig, PORT, WORK, wait, WITNESS_BASE } from './voice-room-rig.mjs';
@@ -61,7 +62,7 @@ try {
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
   await page.locator('#firstRun').waitFor({ timeout: 20000 });
   await look('Dark', 'welcome on first visit');
-  await act(page.locator('#frSkip'));
+  await freshKey(page);
   await openRail(); await act(page.locator('.ca-rail-server-add:visible').first());
   const box = page.getByRole('dialog', { name: /Create a server/i }).first();
   await box.locator('input').first().fill('Theme Den'); await act(box.getByRole('button', { name: 'Create', exact: true }));

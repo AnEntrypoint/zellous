@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { createRequire } from 'node:module';
 import { launchOptions, remapWebSockets, startDevServer } from './rig.mjs';
 const require = createRequire(new URL('../../package.json', import.meta.url));
@@ -29,7 +30,7 @@ const boot = async (browser, storageState) => {
   await page.addInitScript(remap, RPORT);
   await page.goto('http://127.0.0.1:' + PORT + '/nostr-chat/?local=1');
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 30000 });
-  await page.locator('#frSkip').click().catch(() => {});
+  await freshKey(page);
   await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
   return { ctx, page };
 };

@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -98,7 +99,7 @@ const page = ctx.pages()[0] || await ctx.newPage();
 const errs = []; page.on('pageerror', (e) => errs.push(e.message));
 await page.goto(BASE + '?cb=' + Date.now());
 await page.waitForFunction(() => window.appReady === true, null, { timeout: 60000 });
-await page.evaluate(() => { const b = document.querySelector('#frSkip'); if (b) b.click(); });
+await freshKey(page);
 const me = await page.evaluate(() => window.__zellous.wireweave.auth.pubkey);
 await page.evaluate(async (sid) => { await window.__zellous.servers.join(sid, { name: '247420' }); }, SERVER_ID);
 const found = await page.waitForFunction(() => (window.state.channels || []).some((c) => c.type === 'voice') ? window.state.channels.filter((c) => c.type === 'voice').map((c) => c.name) : false, null, { timeout: 60000, polling: 500 }).then((h) => h.jsonValue()).catch(() => null);

@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
@@ -67,7 +68,7 @@ try {
   }
   await page.goto(app);
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
-  await page.locator('#frSkip').click({ timeout: 8000 }).catch(() => {});
+  await freshKey(page);
 
   at = 'server';
   await page.locator('.ca-rail-server-add:visible').first().click();

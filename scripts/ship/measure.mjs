@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { createRequire } from 'node:module';
 import { writeFileSync, readdirSync, statSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
@@ -159,7 +160,7 @@ const local = async (browser) => {
     await page.goto(APP + query);
     await page.waitForFunction(() => window.appReady === true, null, { timeout: 60000 });
     const readyMs = Date.now() - t0;
-    await page.locator('#frSkip').click({ timeout: 5000 }).catch(() => {});
+    await freshKey(page);
     return { context, page, tally, errors, readyMs };
   };
   const owner = await open();

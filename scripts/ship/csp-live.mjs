@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { createRequire } from 'node:module';
 import net from 'node:net';
 import { spawnSync } from 'node:child_process';
@@ -68,7 +69,7 @@ try {
   at = 'boot';
   await page.goto(APP);
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
-  await page.locator('#frSkip').click({ timeout: 8000 }).catch(() => {});
+  await freshKey(page);
   check('the app boots from the first screen under the policy', true);
 
   at = 'use the app';

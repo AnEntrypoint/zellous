@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import path from 'node:path';
 import { startRig, stopRig, PORT, WORK, wait, WITNESS_BASE } from './voice-room-rig.mjs';
 import { openJourney, silentWav, PHONE } from './dogfood-rig.mjs';
@@ -16,7 +17,7 @@ try {
   await page.goto('http://127.0.0.1:' + PORT + '/nostr-chat/?local=1');
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
   await page.locator('#firstRun').waitFor({ timeout: 20000 });
-  await act(page.locator('#frSkip'));
+  await freshKey(page);
   if (THEME) await pickTheme();
   await step('open add server', async () => { await openRail(); await act(page.locator('.ca-rail-server-add:visible').first()); await page.getByRole('dialog', { name: /Create a server/i }).waitFor({ timeout: 5000 }); return text('[role=dialog]'); });
   await step('create a server', async () => { const box = page.getByRole('dialog', { name: /Create a server/i }); await box.locator('input[type=text], input:not([type])').first().fill('Dana Den'); await act(box.getByRole('button', { name: 'Create', exact: true })); await page.waitForFunction(() => (window.state.channels || []).some((c) => c.name === 'general') && (window.state.servers || []).some((s) => s.id === window.state.currentServerId && s.name === 'Dana Den'), null, { timeout: 20000 }); await wait(1000); });

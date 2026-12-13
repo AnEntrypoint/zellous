@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { require, wait, wsInit, rawAudioInit, probeInit, RELAY_PORT, PORT, WITNESS_BASE, WORK, hex, generateSecretKey, TONES } from './voice-room-rig.mjs';
@@ -26,7 +27,7 @@ export const spawnFirefox = async (tag, { key: forcedKey = null } = {}, prefs = 
   for (let attempt = 0; attempt < 4; attempt++) {
     try {
       await page.waitForFunction(() => window.appReady === true, null, { timeout: 60000 });
-      await page.locator('#frSkip').click({ timeout: 1500 }).catch(() => {});
+      await freshKey(page);
       await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
       break;
     } catch { await wait(1500); }

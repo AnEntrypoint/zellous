@@ -136,6 +136,8 @@ add('voice-carry', 'voice-carry');
 add('voice-carry-red', 'voice-carry', ['--red'], {}, 900);
 add('server-files', 'server-files');
 add('link-profile', 'link-profile');
+add('identity-import', 'identity-import', [], {}, 600);
+add('identity-import-red', 'identity-import', ['--red'], {}, 600);
 add('voice-firefox', 'voice-firefox');
 add('voice-carry-firefox', 'voice-carry', [], { X_BROWSER: 'firefox' }, 900);
 add('voice-firefox-red', 'voice-firefox', ['--red']);

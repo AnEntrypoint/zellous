@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
 import { launchOptions, remapWebSockets, startDevServer } from './rig.mjs';
@@ -47,7 +48,7 @@ let at = 'start';
 
 const ready = async (page) => {
   await page.waitForFunction(() => window.appReady === true && !!window.state.nostrPubkey, null, { timeout: 45000 });
-  await page.locator('#frSkip').click({ timeout: 2500 }).catch(() => {});
+  await freshKey(page);
 };
 const open = async (setup) => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
@@ -208,7 +209,7 @@ try {
   const came = await connected;
   await b.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
   await eventually(async () => (await pubkey(b)) === userPk, 15000);
-  await b.locator('#frSkip').click({ timeout: 2500 }).catch(() => {});
+  await freshKey(b);
   const asBunker = await stored(b);
   check('login-nip46 a bunker address signs in with the signer\u2019s key and keeps no secret key of it on this page', came && (await pubkey(b)) === userPk && !asBunker.zn_sk && !!asBunker.zn_bunker && !asBunker.zn_bunker.includes(hex(userSecretKey)));
   await reload(b);

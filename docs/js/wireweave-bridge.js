@@ -43,7 +43,7 @@ window.__wireweaveReady = (async () => {
   if (ww.remote) await ww.remote.restore().catch((e) => failure.reportFailure('Saved remote signer session could not be restored', e));
   modulesBridge.installModules(ww);
   network.installNetwork(ww);
-  const { generateKeyWithConfirm } = auth.installAuth(ww);
+  const { generateKeyWithConfirm, firstVisit } = auth.installAuth(ww);
   chat.installChat(ww);
   unread.installUnread(ww);
   dm.installDm(ww);
@@ -78,6 +78,7 @@ window.__wireweaveReady = (async () => {
   });
   window.__zellous = window.__zellous || {};
   window.__zellous.generateKeyWithConfirm = generateKeyWithConfirm;
+  window.__zellous.firstVisit = firstVisit;
   Object.assign(window.__zellous, { net: window.nostrNet, auth: window.auth, chat: window.chat, dm: window.dm, channels: window.channelManager, servers: window.serverManager, voice: window.nostrVoice, message: window.message, roles: window.serverRoles, bans: window.nostrBans, mutes: window.nostrMutes, settings: window.serverSettings, pages: window.serverPages, forum: window.nostrForum, media: window.nostrMedia, fsm, reactions: window.nostrReactions, unread: window.nostrUnread, wireweave: ww, inspect, capabilities: mod.capabilities, policy: mod.policy, botPairing: mod.botPairing, reports: mod.reports, terminalGuest: mod.createTerminalGuest, storeGuest: mod.createStoreGuest, storePairing: mod.storePairing });
 
   document.addEventListener('nostr:login', () => { window.nostrNet.connect(); window.dm.subscribeAll(); });

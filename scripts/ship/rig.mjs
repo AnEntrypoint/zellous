@@ -62,3 +62,15 @@ export const answerRelays = async (context, relayPort, WebSocket, { dev = true }
   });
   return { asked, cut: (n) => { kept = n; for (const link of [...open]) if (!answering(link.url)) { open.delete(link); link.drop(); } }, mend: () => { kept = Infinity; } };
 };
+
+// A page with no identity opens the first-visit choice. A witness that needs an identity makes a new key through it and
+// then skips the welcome steps it opens, as a witness did when a key was made on the first visit. A page that already
+// has an identity is left as it is.
+export const freshKey = async (page, { wizard = false } = {}) => {
+  await page.waitForFunction(() => window.appReady === true && (!!window.state.nostrPubkey || !!document.querySelector('.ov-auth-panel')), null, { timeout: 40000 }).catch(() => {});
+  const choice = await page.evaluate(() => !window.state.nostrPubkey && !!document.querySelector('.ov-auth-panel'));
+  if (!choice) return;
+  await page.locator('.ov-auth-tab', { hasText: 'Make a new key' }).click();
+  await page.locator('.ov-auth-primary', { hasText: 'Generate new key' }).click();
+  if (!wizard) await page.locator('#frSkip').click({ timeout: 8000 }).catch(() => {});
+};

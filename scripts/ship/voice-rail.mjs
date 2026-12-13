@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 // The voice rail (who is in which voice room) on relays that hold fewer subscriptions than the app opens: a member
 // is in a room, a newcomer joins the server, and the rail must name that member, with its subscriptions held on every
 // relay and not waiting behind browsing ones.
@@ -78,7 +79,7 @@ const open = async (query = '') => {
   for (const [suffix, from, to] of mutations) await context.route((url) => url.pathname.endsWith(suffix), async (route) => { const response = await route.fetch(); const body = await response.text(); if (!body.includes(from)) { console.log('MUTATION_MISSING ' + suffix); return route.abort(); } await route.fulfill({ response, body: body.replace(from, () => to) }); });
   await page.goto(APP + query);
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
-  await page.locator('#frSkip').click({ timeout: 8000 }).catch(() => {});
+  await freshKey(page);
   pages.push(page);
   return page;
 };

@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -11,7 +12,8 @@ import { evalPoll } from './eval-poll.mjs';
 export const wireweaveDir = process.env.WIREWEAVE_DIR || new URL('../../../wireweave', import.meta.url).pathname;
 export const { WebSocketServer } = await import(wireweaveDir + '/node_modules/ws/wrapper.mjs');
 export const { EphemeralRelay } = await import(wireweaveDir + '/src/ephemeral-relay.js');
-export const { generateSecretKey } = await import(wireweaveDir + '/node_modules/nostr-tools/lib/esm/pure.js');
+export const { generateSecretKey, getPublicKey } = await import(wireweaveDir + '/node_modules/nostr-tools/lib/esm/pure.js');
+const bytesOf = (h) => Uint8Array.from(h.match(/../g).map((b) => parseInt(b, 16)));
 
 export const WORK = fs.mkdtempSync(path.join(process.env.OUT_DIR || os.tmpdir(), 'voice-room-'));
 export const PORT = Number(process.env.PORT || 5340);
@@ -202,7 +204,7 @@ export const launchChrome = async (mic, tag) => {
 };
 
 export let seq = 0;
-export const spawnPeer = async (tag, { silent = false, mesh = false, speechOffset = null, key: forcedKey = null, pubkey: forcedPubkey = null } = {}) => {
+export const spawnPeer = async (tag, { silent = false, mesh = false, speechOffset = null, key: forcedKey = null, pubkey: forcedPubkey = null, noKey = false } = {}) => {
   const index = seq++;
   const hz = TONES[index % TONES.length];
   let mic = path.join(WORK, 'tone-' + hz + '.wav');
@@ -219,12 +221,12 @@ export const spawnPeer = async (tag, { silent = false, mesh = false, speechOffse
   await page.addInitScript(rawAudioInit);
   await page.addInitScript(probeInit);
   const key = forcedKey || hex(generateSecretKey());
-  await page.addInitScript(([k, pk]) => { try { if (!localStorage.getItem('zn_sk')) { localStorage.setItem('zn_sk', k); if (pk) localStorage.setItem('zn_pk', pk); } } catch {} }, [key, forcedPubkey]);
+  if (!noKey) await page.addInitScript(([k, pk]) => { try { if (!localStorage.getItem('zn_sk')) { localStorage.setItem('zn_sk', k); localStorage.setItem('zn_pk', pk); } } catch {} }, [key, forcedPubkey || getPublicKey(bytesOf(key))]);
   await page.goto(WITNESS_BASE ? WITNESS_BASE + '?cb=' + Date.now() : 'http://127.0.0.1:' + PORT + '/nostr-chat/?local=1&cb=' + Date.now());
   for (let attempt = 0; attempt < 4; attempt++) {
     try {
       await page.waitForFunction(() => window.appReady === true, null, { timeout: 40000 });
-      await page.locator('#frSkip').click({ timeout: 1500 }).catch(() => {});
+      await freshKey(page);
       await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
       break;
     } catch { await wait(1500); }
@@ -233,7 +235,7 @@ export const spawnPeer = async (tag, { silent = false, mesh = false, speechOffse
   if (mesh) await page.evaluate(() => { const s = window.nostrVoice.session(); s._sfuShouldHaveConnectionTo = () => true; s._sfuElect = () => {}; s._sfuRelayAll = () => {}; });
   const storedKey = await page.evaluate(() => { try { return localStorage.getItem('zn_sk'); } catch { return null; } });
   if (forcedKey && storedKey !== forcedKey) console.log('      key not applied for ' + tag + ' stored=' + (storedKey ? storedKey.slice(0, 6) : null) + ' wanted=' + forcedKey.slice(0, 6));
-  return { tag, hz, browser, context, page, pubkey, key: storedKey || key, child, pid: child.pid, alive: true };
+  return { tag, hz, browser, context, page, pubkey, key: noKey ? null : (storedKey || key), child, pid: child.pid, alive: true };
 };
 
 export const makeServerWithVoice = async (first) => {

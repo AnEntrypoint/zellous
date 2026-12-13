@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
 import { startDevServer, remapWebSockets } from './rig.mjs';
@@ -84,7 +85,7 @@ export async function bootZel(browser, rig, viewport, mobile) {
   page.on('pageerror', (e) => page.errs.push(e.message));
   await page.goto('http://127.0.0.1:' + rig.devPort + '/nostr-chat/?local=1');
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
-  await page.locator('#frSkip').click().catch(() => {});
+  await freshKey(page);
   await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
   const name = await evalPoll(page, (n) => window.auth.setDisplayName(n).then(() => true), PEOPLE.me.name);
   const sid = await evalPoll(page, async (def) => {

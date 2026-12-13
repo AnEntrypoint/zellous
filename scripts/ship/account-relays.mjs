@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { createRequire } from 'node:module';
 import { launchOptions, startDevServer } from './rig.mjs';
 import { evalPoll } from './eval-poll.mjs';
@@ -104,7 +105,7 @@ try {
 
   await one.page.reload();
   await one.page.waitForFunction(() => window.appReady === true, null, { timeout: 30000 });
-  await one.page.locator('#frSkip').click().catch(() => {});
+  await freshKey(one.page);
   const reloaded = await untilTrue(async () => { const s = await snapshot(one.page); return s.pk === pk && s.pub.name === 'Witness One' && s.priv.customStatus.text === SECRET_TEXT; }, 20000);
   check('reload restores the same identity, profile and private settings', reloaded >= 0, reloaded + ' ms');
 
@@ -124,7 +125,7 @@ try {
   const switched = await evalPoll(one.page, (target) => { const r = window.nostrAccount.core.switchTo(target); return { r, ids: window.nostrAccount.core.identities().map((x) => x.pubkey) }; }, pk);
   await one.page.reload();
   await one.page.waitForFunction(() => window.appReady === true, null, { timeout: 30000 });
-  await one.page.locator('#frSkip').click().catch(() => {});
+  await freshKey(one.page);
   const back = await untilTrue(async () => { const s = await snapshot(one.page); return s.pk === pk && s.pub.name === 'Witness One'; }, 20000);
   check('multi-identity: new throwaway key, switch back, profile reloaded from relays', throwawayPk !== pk && back >= 0, 'ids stored ' + stored.ids + ', throwaway ' + throwawayPk.slice(0, 8) + ', back in ' + back + ' ms');
 

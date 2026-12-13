@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -274,7 +275,7 @@ export const boot = async (browser, { capture = false, poll = 0, key = null, rol
   for (let attempt = 0; attempt < 4; attempt++) {
     try {
       await page.waitForFunction(() => window.appReady === true, null, { timeout: 40000 });
-      await page.locator('#frSkip').click({ timeout: 1500 }).catch(() => {});
+      await freshKey(page);
       await page.evaluate(() => { window.stateSignals.setupOpen.value = false; });
       return page;
     } catch { await pause(APP_BOOT_RETRY_BACKOFF_MS); }

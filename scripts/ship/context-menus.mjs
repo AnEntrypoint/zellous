@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import path from 'node:path';
 import { startRig, stopRig, chromium, wsInit, PORT, RELAY_PORT, WORK, wait, WITNESS_BASE } from './voice-room-rig.mjs';
 import { openJourney, silentWav, PHONE } from './dogfood-rig.mjs';
@@ -30,7 +31,7 @@ const joinRoom = async (p, invite, phone) => {
   await p.locator('#joinPreviewConfirm').waitFor({ timeout: 20000 });
   if (await p.locator('#firstRun').count()) throw new Error('the welcome is stacked on the join dialog');
   await p.locator('#joinPreviewConfirm').click();
-  await p.locator('#frSkip').click({ timeout: 8000 });
+  await freshKey(p);
   await p.waitForFunction(() => (window.state.channels || []).some((c) => c.name === 'lounge'), null, { timeout: 20000 });
   await wait(1000);
   const skip = p.getByRole('button', { name: 'Skip setup' }).first();
@@ -72,7 +73,7 @@ try {
   await page.goto(APP);
   await ready(page);
   await page.locator('#firstRun').waitFor({ timeout: 20000 });
-  await act(page.locator('#frSkip'));
+  await freshKey(page);
   await step('create a server and a voice room and join it', async () => { await openRail(); await act(page.locator('.ca-rail-server-add:visible').first()); const box = page.getByRole('dialog', { name: /Create a server/i }).first(); await box.locator('input').first().fill('Menu Den'); await act(box.getByRole('button', { name: 'Create', exact: true })); await page.waitForFunction(() => (window.state.channels || []).some((c) => c.name === 'general'), null, { timeout: 20000 }); await wait(1500); await serverMenu('Create Channel'); await page.selectOption('#ccType', 'voice'); await page.locator('#ccName').fill('lounge'); await act(page.locator('#ccSubmit')); await page.locator('#channelCreateModal').waitFor({ state: 'detached', timeout: 8000 }); await wait(800); await channel('lounge'); await page.waitForFunction(() => window.state.voiceConnected === true, null, { timeout: 30000 }); await closeAny(); });
   await step('copy the invite link', async () => { await serverMenu('Invite People'); await page.locator('#uiToast', { hasText: 'Invite link copied' }).waitFor({ timeout: 5000 }); invite = new URL(await page.evaluate(() => navigator.clipboard.readText())).searchParams.get('room'); await closeAny(); await channel('lounge'); });
   B = await guest({ viewport: { width: 1280, height: 860 } });

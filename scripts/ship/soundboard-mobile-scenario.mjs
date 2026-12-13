@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { evalPoll, wait, report, bootRoom, closeAll } from './voice-room-rig.mjs';
 import { wavBytes, openPane, closePane } from './soundboard-ui-scenario.mjs';
 
@@ -10,7 +11,7 @@ export const soundboardMobileScenario = async () => {
   const { peers } = await bootRoom(2);
   const [A, B] = peers;
   try {
-    for (const p of peers) { await evalPoll(p.page, () => { window.nostrVoice.session().setMuted(true); }); await p.page.locator('#frSkip').click({ timeout: 1500 }).catch(() => {}); }
+    for (const p of peers) { await evalPoll(p.page, () => { window.nostrVoice.session().setMuted(true); }); await freshKey(p.page); }
     await A.page.evaluate(async (bytes) => {
       const sb = window.__zellous.wireweave.soundboard; const sid = window.state.currentServerId;
       for (const n of ['one', 'two']) await sb.addClip(sid, new File([new Uint8Array(bytes)], n + '.wav', { type: 'audio/wav' }), { name: 'phone clip ' + n });

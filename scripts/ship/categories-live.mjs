@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -19,11 +20,11 @@ await ctx.addInitScript(() => {
 const page = ctx.pages()[0] || await ctx.newPage();
 await page.goto(BASE + '?cb=' + Date.now());
 await page.waitForFunction(() => window.appReady === true, null, { timeout: 60000 });
-await page.evaluate(() => { const b = document.querySelector('#frSkip'); if (b) b.click(); });
+await freshKey(page);
 await page.evaluate(async (sid) => { await window.__zellous.servers.join(sid, { name: '247420' }); }, SERVER_ID);
 await page.waitForFunction(() => document.querySelectorAll('.ca-rail-channels .chans a').length > 3, null, { timeout: 60000, polling: 500 });
 await new Promise((r) => setTimeout(r, 6000));
-await page.evaluate(() => { const b = document.querySelector('#frSkip'); if (b) b.click(); });
+await freshKey(page);
 await new Promise((r) => setTimeout(r, 800));
 const dump = () => page.evaluate(() => {
   const out = []; let cur = null;

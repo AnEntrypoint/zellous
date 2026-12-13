@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { createRequire } from 'node:module';
 import { spawn, spawnSync, execFileSync } from 'node:child_process';
 import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -143,7 +144,7 @@ export async function createRig({ hostDir = sharesiesDir, relayCount = 3 } = {})
     await page.addInitScript((list) => { if (!localStorage.getItem('zn_relays')) localStorage.setItem('zn_relays', JSON.stringify(list)); }, urls);
     await page.goto(APP + query);
     await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
-    if (!setup) await page.locator('#frSkip').click({ timeout: 8000 }).catch(() => {});
+    if (!setup) await freshKey(page);
     return page;
   };
 

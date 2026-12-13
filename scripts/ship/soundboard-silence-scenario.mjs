@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { evalPoll, wait, report, bootRoom, closeAll, WITNESS_BASE } from './voice-room-rig.mjs';
 import { startBlossom } from './blossom-local.mjs';
 import { wavBytes } from './soundboard-ui-scenario.mjs';
@@ -63,7 +64,7 @@ export const silenceScenario = async () => {
       await p.page.addInitScript(tapInit);
       await p.page.evaluate(tapInit);
       await evalPoll(p.page, (port) => { if (port) window.__zellous.wireweave.media.servers = ['http://127.0.0.1:' + port]; window.__toasts = []; window.nostrVoice.session().setMuted(true); }, blossom ? BLOSSOM_PORT : 0);
-      await p.page.locator('#frSkip').click({ timeout: 1500 }).catch(() => {});
+      await freshKey(p.page);
     }
     const add = (name, hz, secs, allow) => sbFn(A, 'const f = new File([new Uint8Array(arg.bytes)], arg.name + ".wav", { type: "audio/wav" }); const c = await sb.addClip(sid, f, { name: arg.name, allow: arg.allow }); return sb.auth.pubkey + ":" + c.id;', { bytes: [...wavBytes(hz, secs)], name, allow });
     const freeKey = await add('free high', HIGH, 1.5, 'all');
