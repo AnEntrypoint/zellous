@@ -1300,3 +1300,7 @@ Found after the first-visit change: closing the choice without a key left no ser
 identity-import.mjs: new check "closed without choosing: the public room is in view and no key is made" (OK, IDENTITY_IMPORT_OK).
 Live probe before the fix (deployed 753dff283473): closed choice = no server, 0 messages; made key = public room, 50 messages.
 wireweave pin moved a993f16 -> 10190ba: ship.sh reuses the page pin, it does not move it; the sync change was not live until this pin (CI 1086b22 RESULT OK, live pins match).
+
+## 638 measure: the first visit is made through the choice's own call; the join breakdown measured
+measure.mjs (the maturity numbers): its tab click on the first-visit choice never completed under the seeded load, so every run stopped at the first page. It now makes the key through window.__zellous.firstVisit.make() (the Generate button's call), closes the choice and skips the welcome. budget.mjs: BUDGET_OK.
+Join, seeded local server (measure local): 1300.7 KB in, 262.8 KB out, 456 REQ, 2076 events, 75 % duplicate copies. Of the events, 1500 are unread-<server> (500 per relay over 3 relays, a 7-day window from the earliest read channel, 1051 copies). The named REQ families (chat-deleted, reactions-live, events, invite-collect) carry about 150 KB. Narrowing the unread window or its limit changes counts for quiet channels (the limit is per subscription, not per channel), so it needs a decision on the window, not a silent change.

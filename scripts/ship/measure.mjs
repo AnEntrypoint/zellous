@@ -1,4 +1,3 @@
-import { freshKey } from './rig.mjs';
 import { createRequire } from 'node:module';
 import { writeFileSync, readdirSync, statSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
@@ -160,7 +159,9 @@ const local = async (browser) => {
     await page.goto(APP + query);
     await page.waitForFunction(() => window.appReady === true, null, { timeout: 60000 });
     const readyMs = Date.now() - t0;
-    await freshKey(page);
+    await page.waitForFunction(() => !!window.state.nostrPubkey || !!document.querySelector('.ov-auth-panel'), null, { timeout: 30000 });
+    await page.evaluate(() => { if (!window.state.nostrPubkey) { window.__zellous.firstVisit.make(); window.stateSignals.showAuthModal.value = false; } });
+    await page.locator('#frSkip').click({ timeout: 8000 }).catch(() => {});
     return { context, page, tally, errors, readyMs };
   };
   const owner = await open();
