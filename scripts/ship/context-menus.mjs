@@ -28,6 +28,7 @@ const joinRoom = async (p, invite, phone) => {
   await p.bringToFront();
   await p.goto(APP + '&room=' + encodeURIComponent(invite));
   await ready(p);
+  await freshKey(p, { wizard: true });
   await p.locator('#joinPreviewConfirm').waitFor({ timeout: 20000 });
   if (await p.locator('#firstRun').count()) throw new Error('the welcome is stacked on the join dialog');
   await p.locator('#joinPreviewConfirm').click();
