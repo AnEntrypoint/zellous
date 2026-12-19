@@ -46,6 +46,7 @@ try {
   page.on('console', (m) => { if (m.type() === 'error') console.log('PAGEERR ' + m.text()); });
   await page.goto(APP);
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
+  await freshKey(page, { wizard: true });
   await page.locator('#firstRun').waitFor({ timeout: 20000 });
   await freshKey(page);
   await step('create a server', async () => { await openRail(); await act(page.locator('.ca-rail-server-add:visible').first()); const box = page.getByRole('dialog', { name: /Create a server/i }).first(); await box.locator('input').first().fill('Bridge Hall'); await act(box.getByRole('button', { name: 'Create', exact: true })); await page.waitForFunction(() => (window.state.channels || []).some((c) => c.type === 'voice'), null, { timeout: 20000 }); await wait(1500); await closeAny(); serverId = await page.evaluate(() => window.state.currentServerId); roomId = await deriveRoomId(serverId, 'General'); });

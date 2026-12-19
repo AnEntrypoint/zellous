@@ -72,6 +72,7 @@ let invite = '', bKey = '', bName = '', aName = '', complete = false;
 try {
   await page.goto(APP);
   await ready(page);
+  await freshKey(page, { wizard: true });
   await page.locator('#firstRun').waitFor({ timeout: 20000 });
   await freshKey(page);
   await step('create a server and a voice room and join it', async () => { await openRail(); await act(page.locator('.ca-rail-server-add:visible').first()); const box = page.getByRole('dialog', { name: /Create a server/i }).first(); await box.locator('input').first().fill('Menu Den'); await act(box.getByRole('button', { name: 'Create', exact: true })); await page.waitForFunction(() => (window.state.channels || []).some((c) => c.name === 'general'), null, { timeout: 20000 }); await wait(1500); await serverMenu('Create Channel'); await page.selectOption('#ccType', 'voice'); await page.locator('#ccName').fill('lounge'); await act(page.locator('#ccSubmit')); await page.locator('#channelCreateModal').waitFor({ state: 'detached', timeout: 8000 }); await wait(800); await channel('lounge'); await page.waitForFunction(() => window.state.voiceConnected === true, null, { timeout: 30000 }); await closeAny(); });

@@ -16,6 +16,7 @@ const newChannel = async (type, name) => { await serverMenu('Create Channel'); a
 try {
   await page.goto('http://127.0.0.1:' + PORT + '/nostr-chat/?local=1');
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
+  await freshKey(page, { wizard: true });
   await page.locator('#firstRun').waitFor({ timeout: 20000 });
   await freshKey(page);
   if (THEME) await pickTheme();

@@ -60,6 +60,7 @@ try {
   await page.goto(APP);
   console.log('APP ' + APP);
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
+  await freshKey(page, { wizard: true });
   await page.locator('#firstRun').waitFor({ timeout: 20000 });
   await look('Dark', 'welcome on first visit');
   await freshKey(page);

@@ -1,3 +1,4 @@
+import { freshKey } from './rig.mjs';
 import { chromium, require, startRig, stopRig, wsInit, PORT, RELAY_PORT, WITNESS_BASE } from './voice-room-rig.mjs';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 const WS = require('ws');
@@ -21,6 +22,7 @@ await page.addInitScript(wsInit, RELAY_PORT);
 page.on('pageerror', (e) => console.log('pageerror', e.message));
 await startRig();
 await page.goto(BASE, { waitUntil: 'load' });
+await freshKey(page);
 await page.waitForFunction(() => window.appReady && window.__zellous && window.__zellous.wireweave && window.__zellous.wireweave.auth.pubkey, null, { timeout: 40000 });
 const pk = await page.evaluate(() => window.__zellous.wireweave.auth.pubkey);
 const relays = ['ws://127.0.0.1:' + RELAY_PORT];

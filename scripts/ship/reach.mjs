@@ -32,6 +32,7 @@ let invite = '', serverId = '', guestNpub = '', complete = false;
 try {
   await page.goto(APP);
   await ready(page);
+  await freshKey(page, { wizard: true });
   await page.locator('#firstRun').waitFor({ timeout: 20000 });
   await freshKey(page);
   await step('the add server button opens the create dialog', async () => { await openRail(); await act(page.locator('.ca-rail-server-add:visible').first()); await dialog(/Create a server/i).waitFor({ timeout: 5000 }); });

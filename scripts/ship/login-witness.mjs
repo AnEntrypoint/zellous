@@ -26,7 +26,7 @@ if (process.argv.includes('--red')) {
     ['with import keeping the old key', ['/bridge/auth.js', 'const r = a.importKey(input);', 'const r = { pubkey: a.pubkey, privkey: a.privkey };'], 'login-recover'],
     ['with the extension key kept on this page', ['/bridge/auth.js', 'const pk = await a.loginWithExtension();', 'const sk0 = localStorage.getItem("zn_sk"); const pk = await a.loginWithExtension(); localStorage.setItem("zn_sk", sk0);'], 'login-nip07'],
     ['with the chosen extension not asked again', ['/page/start.js', 'if (chosen) await auth.resumeSigner(chosen);', ''], 'login-nip07-reload'],
-    ['with a new key made in place of a signer that refused', ['/page/start.js', 'const newKey = !signedIn && !chosen;', 'const newKey = !signedIn && !auth.init();'], 'login-nip07-refused'],
+    ['with a new key made in place of a signer that refused', ['/page/start.js', 'const newKey = !signedIn && !chosen;', 'const newKey = !signedIn && !chosen; if (chosen && !auth.isLoggedIn()) { auth.generateKey(); auth._afterLogin(); }'], 'login-nip07-refused'],
     ['with the remote signer session not restored', ['/remote-signer.js', 'if (!saved || this.auth.pubkey ||', 'if (true ||'], 'login-nip46'],
   ].map(([name, change, expect]) => redRun(process.argv[1], { name, env: { LOGIN_MUTATIONS: JSON.stringify([change]) }, expect }));
   console.log(results.every(Boolean) ? 'LOGIN_RED_OK ' + results.length : 'LOGIN_RED_FAIL');
@@ -46,9 +46,13 @@ const APP = 'http://127.0.0.1:' + PORT + '/nostr-chat/?local=1';
 let browser;
 let at = 'start';
 
+// Returns whether the page asked for a key (the first-visit choice, nothing stored) before one was made through it.
 const ready = async (page) => {
-  await page.waitForFunction(() => window.appReady === true && !!window.state.nostrPubkey, null, { timeout: 45000 });
+  await page.waitForFunction(() => window.appReady === true && (!!window.state.nostrPubkey || !!document.querySelector('.ov-auth-panel')), null, { timeout: 45000 });
+  const asked = await page.evaluate(() => !window.state.nostrPubkey && !!document.querySelector('.ov-auth-panel') && !localStorage.getItem('zn_sk'));
   await freshKey(page);
+  await page.waitForFunction(() => !!window.state.nostrPubkey, null, { timeout: 20000 });
+  return asked;
 };
 const open = async (setup) => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
@@ -102,7 +106,7 @@ try {
   const nsec = NT.nip19.nsecEncode(Uint8Array.from(Buffer.from(first.zn_sk || '00', 'hex')));
   const own = await signedHere(a, 'local key');
   await reload(a);
-  check('login-local a first visit makes a key, keeps it in this browser and uses it again after a reload', /^[0-9a-f]{64}$/.test(first.zn_sk || '') && first.zn_pk === pk && NT.getPublicKey(Uint8Array.from(Buffer.from(first.zn_sk, 'hex'))) === pk && own.pubkey === pk && NT.verifyEvent(own) && (await pubkey(a)) === pk && (await stored(a)).zn_sk === first.zn_sk && !first.zn_sk_enc && !first.zn_bunker);
+  check('login-local the key made on a first visit is kept in this browser and used again after a reload', /^[0-9a-f]{64}$/.test(first.zn_sk || '') && first.zn_pk === pk && NT.getPublicKey(Uint8Array.from(Buffer.from(first.zn_sk, 'hex'))) === pk && own.pubkey === pk && NT.verifyEvent(own) && (await pubkey(a)) === pk && (await stored(a)).zn_sk === first.zn_sk && !first.zn_sk_enc && !first.zn_bunker);
 
   at = 'backup';
   await security(a);
@@ -120,9 +124,9 @@ try {
   const wiped = a.waitForEvent('load', { timeout: 20000 }).then(() => true, () => false);
   await twice(a, 'Delete local data');
   await wiped;
-  await ready(a);
+  const askedAfterWipe = await ready(a);
   const fresh = await pubkey(a);
-  check('login-wipe deleting local data forgets the key and starts a new one', fresh !== pk && (await stored(a)).zn_sk !== first.zn_sk);
+  check('login-wipe deleting local data forgets the key; the next load asks for one, and the one made then is new', askedAfterWipe && fresh !== pk && (await stored(a)).zn_sk !== first.zn_sk);
 
   at = 'recover';
   const loaded = await importHere(a, nsec);
@@ -148,13 +152,12 @@ try {
     const loaded = page.waitForEvent('load', { timeout: 20000 }).then(() => true, () => false);
     await page.getByRole('button', { name: 'Sign out', exact: true }).click({ timeout: 8000 });
     const came = await loaded;
-    await ready(page);
-    return came;
+    return came && await ready(page);
   };
   const leaving = await stored(a);
   const left = await signOut(a);
   const gone = await stored(a);
-  check('login-signout signing out, once confirmed, removes the key from this browser and the next load starts a new one', left && gone.zn_sk !== leaving.zn_sk && (await pubkey(a)) !== asHex && !gone.zn_sk_enc && !gone.zn_bunker);
+  check('login-signout signing out, once confirmed, removes the key from this browser and the next load asks for one', left && gone.zn_sk !== leaving.zn_sk && (await pubkey(a)) !== asHex && !gone.zn_sk_enc && !gone.zn_bunker);
   await a.context().close();
 
   at = 'nip07';

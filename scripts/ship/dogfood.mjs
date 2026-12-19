@@ -29,6 +29,8 @@ try {
   await B.page.selectOption('#ccType', 'voice'); await B.page.fill('#ccName', 'voice-one'); await B.page.locator('#ccSubmit').click(); await wait(3000);
 
   await step('first load', async () => { await page.goto('http://127.0.0.1:' + PORT + '/nostr-chat/?local=1'); await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 }); });
+  await step('key choice appears', async () => { await page.locator('.ov-auth-panel').waitFor({ timeout: 20000 }); return await page.locator('.ov-auth-tab.is-active').innerText(); });
+  await step('make a new key', async () => { await act(page.locator('.ov-auth-tab', { hasText: 'Make a new key' })); await act(page.locator('.ov-auth-primary', { hasText: 'Generate new key' })); });
   await step('welcome appears', async () => { await page.locator('#firstRun').waitFor({ timeout: 20000 }); });
   await step('welcome name and picture', async () => { await page.locator('#firstRun input[aria-label="display name"]').fill('Dana Dogfood'); await act(page.locator('#firstRun .ds-g3-evb', { hasText: 'Generate' })); await act(page.locator('#firstRun button', { hasText: 'Next' })); });
   await step('welcome servers', async () => { await wait(1500); return (await page.locator('#firstRun .ds-g3-evl').innerText()).replace(/\n+/g, ' | '); });
