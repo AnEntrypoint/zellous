@@ -21,16 +21,27 @@ export function installAuth(ww) {
     return true;
   };
 
+  let afterChoice = null;
   const firstVisit = {
-    open() {
+    open(next = null) {
       const s = window.stateSignals;
+      afterChoice = next;
       s.authMode.value = 'import'; s.authError.value = ''; s.authFirstVisit.value = true; s.showAuthModal.value = true;
+      if (!next) return;
+      let stop = null;
+      stop = s.showAuthModal.subscribe((shown) => {
+        if (shown || !afterChoice) return;
+        const run = afterChoice;
+        afterChoice = null;
+        if (stop) stop();
+        setTimeout(run, 0);
+      });
     },
     make() {
       window.auth.generateKey();
       window.auth._afterLogin();
       window.serverManager.init();
-      if (window.ui) ui.showFirstRun(true);
+      if (window.ui && !afterChoice) ui.showFirstRun(true);
       return true;
     },
     async importKey(input) {

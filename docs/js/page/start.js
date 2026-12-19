@@ -11,17 +11,19 @@ async function initNostr() {
   const chosen = signedIn ? '' : auth.chosenSigner();
   if (chosen) await auth.resumeSigner(chosen);
   const newKey = !signedIn && !chosen;
-  if (newKey) window.__zellous.firstVisit.open();
+  // A member who opens or reloads an invite link is taken to the server, not asked to join it again. With no key yet,
+  // the key choice comes first and the invite after it, so a key imported there can already hold the membership.
+  const openInvite = () => {
+    if (!roomParam) return;
+    if ((state.servers || []).some((s) => s.id === roomParam)) serverManager.switchTo(roomParam);
+    else serverManager.showJoinPreview(roomParam, () => serverManager.join(roomParam), null, window.__zellous.helpers.invites.param(location.href));
+  };
+  if (newKey) window.__zellous.firstVisit.open(roomParam ? openInvite : null);
 
   auth.bindUI();
 
   serverManager.init();
-  // A member who opens or reloads an invite link is taken to the server, not asked to join it again.
-  if (roomParam && (state.servers || []).some((s) => s.id === roomParam)) {
-    serverManager.switchTo(roomParam);
-  } else if (roomParam) {
-    serverManager.showJoinPreview(roomParam, () => serverManager.join(roomParam), null, window.__zellous.helpers.invites.param(location.href));
-  }
+  if (!newKey) openInvite();
   if (new URLSearchParams(location.search).get('create') === 'server' && window.serverManager?.showCreateModal) {
     serverManager.showCreateModal();
   }

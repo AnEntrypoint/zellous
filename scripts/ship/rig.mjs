@@ -69,8 +69,9 @@ export const answerRelays = async (context, relayPort, WebSocket, { dev = true }
 export const freshKey = async (page, { wizard = false } = {}) => {
   await page.waitForFunction(() => window.appReady === true && (!!window.state.nostrPubkey || !!document.querySelector('.ov-auth-panel')), null, { timeout: 40000 }).catch(() => {});
   const choice = await page.evaluate(() => !window.state.nostrPubkey && !!document.querySelector('.ov-auth-panel'));
-  if (!choice) return;
-  await page.locator('.ov-auth-tab', { hasText: 'Make a new key' }).click();
-  await page.locator('.ov-auth-primary', { hasText: 'Generate new key' }).click();
-  if (!wizard) await page.locator('#frSkip').click({ timeout: 8000 }).catch(() => {});
+  if (choice) {
+    await page.locator('.ov-auth-tab', { hasText: 'Make a new key' }).click();
+    await page.locator('.ov-auth-primary', { hasText: 'Generate new key' }).click();
+  }
+  if (!wizard) await page.locator('#frSkip').click({ timeout: choice ? 8000 : 2000 }).catch(() => {});
 };

@@ -86,6 +86,19 @@ try {
     const viewD = await D.page.evaluate(() => window.state.currentServerId === '0'.repeat(64) + ':public' && !window.state.nostrPubkey);
     report(viewD, 'closed without choosing: the public room is in view and no key is made');
     report(D.errors.length === 0, 'closed without choosing: no page errors' + (D.errors.length ? ' (' + D.errors[0].slice(0, 120) + ')' : ''));
+
+    // 5. An invite link opened with no key: the choice is on top, and the invite comes after the key is made.
+    const E = await spawnPeer('E', { noKey: true }); peers.push(E); errorsOf(E);
+    await waitFor(async () => (await choice(E.page)).open, 40000);
+    await E.page.goto(E.page.url().split('#')[0] + (E.page.url().includes('?') ? '&' : '?') + 'room=' + encodeURIComponent(other));
+    await waitFor(async () => (await choice(E.page)).open, 40000);
+    const onTop = await E.page.evaluate(() => { const b = document.getElementById('ov-auth-tab-generate'); const r = b.getBoundingClientRect(); return !!b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) && !document.querySelector('.modal-overlay.open'); });
+    report(onTop, 'invite link with no key: the key choice is on top and the join preview waits');
+    await E.page.locator('.ov-auth-tab', { hasText: 'Make a new key' }).click({ timeout: 10000 });
+    await E.page.locator('.ov-auth-primary', { hasText: 'Generate new key' }).click({ timeout: 10000 });
+    const preview = await waitFor(() => E.page.evaluate(() => !!window.state.nostrPubkey && [...document.querySelectorAll('.modal-overlay.open')].some((d) => /Join Server/.test(d.innerText || ''))), 20000);
+    report(!!preview, 'invite link with no key: after the key is made the join preview opens');
+    report(E.errors.length === 0, 'invite link with no key: no page errors' + (E.errors.length ? ' (' + E.errors[0].slice(0, 120) + ')' : ''));
   }
 } catch (e) { report(false, 'identity-import reached the end: ' + String(e.stack || e).split('\n').slice(0, 3).join(' | ')); }
 finally { await cleanup(peers); stopRig(); }

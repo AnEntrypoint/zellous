@@ -3,7 +3,7 @@ import { check, createRig, eventually, failed, redRun, wait } from './term-rig.m
 // A member who reloads the invite link, or opens it again, is taken to the server and not asked to join it again; a
 // stranger with the same link is still asked.
 if (process.argv.includes('--red')) {
-  const ok = redRun(process.argv[1], { name: 'with a member asked like a stranger', env: { TERM_PAGE_MUTATIONS: JSON.stringify([['/page/start.js', "if (roomParam && (state.servers || []).some((s) => s.id === roomParam)) {", 'if (false) {']]) }, expect: 'invite-member' });
+  const ok = redRun(process.argv[1], { name: 'with a member asked like a stranger', env: { TERM_PAGE_MUTATIONS: JSON.stringify([['/page/start.js', "if ((state.servers || []).some((s) => s.id === roomParam)) serverManager.switchTo(roomParam);", 'if (false) serverManager.switchTo(roomParam);']]) }, expect: 'invite-member' });
   console.log(ok ? 'INVITE_RELOAD_RED_OK 1' : 'INVITE_RELOAD_RED_FAIL');
   process.exit(ok ? 0 : 1);
 }
