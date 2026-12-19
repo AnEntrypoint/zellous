@@ -101,10 +101,12 @@ try {
   check('ev-replay an event tagged for another server is not listed here', first && !titles(owner).includes('abroad'), titles(owner));
 
   // Answers and cancellations of other events, more than one relay answer holds.
-  const noise = async (n) => { for (let i = 0; i < n; i++) eve.pool.publish(await eve.auth.sign({ kind: 31925, created_at: Math.floor(Date.now() / 1000) + 1, tags: [['d', 'n' + i], ['a', '31923:' + eve.auth.pubkey + ':n' + i], ['status', 'accepted']], content: '' })); };
+  const heldNoise = () => relay.events.filter((e) => e.kind === 31925 && e.pubkey === eve.auth.pubkey).length;
+  const noise = async (n) => { for (let i = 0; i < n; i++) { eve.pool.publish(await eve.auth.sign({ kind: 31925, created_at: Math.floor(Date.now() / 1000) + 1, tags: [['d', 'n' + i], ['a', '31923:' + eve.auth.pubkey + ':n' + i], ['status', 'accepted']], content: '' })); if (i % 50 === 49) await until(() => heldNoise() >= i + 1, 30000); } return until(() => heldNoise() >= n, 30000); };
   await ben.events.rsvp(find(ben, 'supper'), true);
   await pause(300);
-  await noise(620);
+  const noiseHeld = await noise(620);
+  check('ev-crowd-setup the relay holds all the answers to other events', noiseHeld, heldNoise() + ' held');
   await pause(800);
   const late = person();
   await until(() => late.pool.connectedCount() === 1);

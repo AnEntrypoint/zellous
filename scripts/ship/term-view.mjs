@@ -4,7 +4,7 @@ import { check, createRig, eventually, failed, mutated, NT, redRun, sharesiesDir
 
 if (process.argv.includes('--red')) {
   const results = [];
-  const guestless = mutated(wireweaveDir, [['src/terminal-guest.js', "if (peer !== delegation.host || this.state === 'ended') return;", "if (this.state === 'ended') return;"], ['src/terminal-guest.js', 'peerPubkey !== this.delegation.host || ', '']]);
+  const guestless = mutated(wireweaveDir, [['src/terminal-guest.js', "if (peer !== delegation.host || this.state === 'ended') return;", "if (this.state === 'ended') return;"], ['src/terminal-guest.js', 'peerPubkey !== this.delegation.host || ', ''], ['src/terminal-guest.js', 'presenceFrom: [delegation.host],', ''], ['src/terminal-guest.js', 'admits: (peer) => peer === delegation.host', 'admits: () => true']]);
   results.push(redRun(process.argv[1], { name: 'with the host key not pinned, an impostor is believed', env: { WIREWEAVE_DIR: guestless }, expect: 'term-impostor' }));
   rmSync(guestless, { recursive: true, force: true });
   const eager = mutated(wireweaveDir, [['src/terminal-guest.js', "get canType() { return this.state === 'live' && this.view?.you.scope === 'input' && this.view.state === 'full' && mayType(this.view.sandbox) }", "get canType() { return this.state === 'live' }"]]);

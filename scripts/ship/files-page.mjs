@@ -112,6 +112,7 @@ try {
   const sid = await owner.evaluate(() => window.state.currentServerId);
   const m = await person('member', '&room=' + encodeURIComponent(sid));
   const member = m.page;
+  await freshKey(member, { wizard: true });
   await member.locator('#serverJoinPreviewModal button', { hasText: /join/i }).last().click();
   await member.getByRole('button', { name: 'Skip setup' }).click({ timeout: 6000 }).catch(() => {});
   await member.waitForFunction((s) => window.state.currentServerId === s && (window.state.channels || []).some((c) => c.name === 'general'), sid, { timeout: 30000 });

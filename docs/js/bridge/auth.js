@@ -41,6 +41,7 @@ export function installAuth(ww) {
       window.auth.generateKey();
       window.auth._afterLogin();
       window.serverManager.init();
+      firstVisit.made = true;
       if (window.ui && !afterChoice) ui.showFirstRun(true);
       return true;
     },

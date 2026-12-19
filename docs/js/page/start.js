@@ -16,7 +16,7 @@ async function initNostr() {
   const openInvite = () => {
     if (!roomParam) return;
     if ((state.servers || []).some((s) => s.id === roomParam)) serverManager.switchTo(roomParam);
-    else serverManager.showJoinPreview(roomParam, () => serverManager.join(roomParam), null, window.__zellous.helpers.invites.param(location.href));
+    else serverManager.showJoinPreview(roomParam, () => serverManager.join(roomParam), window.__zellous.firstVisit.made ? () => window.ui?.showFirstRun?.(true) : null, window.__zellous.helpers.invites.param(location.href));
   };
   if (newKey) window.__zellous.firstVisit.open(roomParam ? openInvite : null);
 

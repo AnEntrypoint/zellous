@@ -98,6 +98,9 @@ try {
     await E.page.locator('.ov-auth-primary', { hasText: 'Generate new key' }).click({ timeout: 10000 });
     const preview = await waitFor(() => E.page.evaluate(() => !!window.state.nostrPubkey && [...document.querySelectorAll('.modal-overlay.open')].some((d) => /Join Server/.test(d.innerText || ''))), 20000);
     report(!!preview, 'invite link with no key: after the key is made the join preview opens');
+    await E.page.locator('#joinPreviewConfirm').click({ timeout: 10000 });
+    const welcomed = await waitFor(() => E.page.evaluate((sid) => !!document.getElementById('firstRun') && window.state.currentServerId === sid, other), 20000);
+    report(!!welcomed, 'invite link with no key: after joining, the welcome steps open (name, picture, backup)');
     report(E.errors.length === 0, 'invite link with no key: no page errors' + (E.errors.length ? ' (' + E.errors[0].slice(0, 120) + ')' : ''));
   }
 } catch (e) { report(false, 'identity-import reached the end: ' + String(e.stack || e).split('\n').slice(0, 3).join(' | ')); }

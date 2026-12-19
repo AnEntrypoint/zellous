@@ -144,7 +144,7 @@ export async function createRig({ hostDir = sharesiesDir, relayCount = 3 } = {})
     await page.addInitScript((list) => { if (!localStorage.getItem('zn_relays')) localStorage.setItem('zn_relays', JSON.stringify(list)); }, urls);
     await page.goto(APP + query);
     await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
-    if (!setup) await freshKey(page);
+    await freshKey(page, { wizard: !!setup });
     return page;
   };
 
