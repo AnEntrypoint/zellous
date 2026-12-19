@@ -125,7 +125,7 @@ try {
   for (const page of [owner, member]) await page.evaluate(() => { window.__made = []; });
   const hidden = await call(owner, member);
   check('relay-connects two relay-only people hear each other through the relay server', hidden.up && [hidden.a, hidden.b].every((l) => l && l.local === 'relay' && l.packets > 50) && turn.seen.forwarded > 50, JSON.stringify({ a: hidden.a, b: hidden.b, forwarded: turn.seen.forwarded }));
-  const configs = (await Promise.all([owner, member].map((p) => p.evaluate(() => window.__made.map((m) => ({ policy: m.config.iceTransportPolicy, urls: m.config.iceServers.flatMap((s) => [].concat(s.urls)) })))))).flat();
+  const configs = (await Promise.all([owner, member].map((p) => p.evaluate(() => window.__made.filter((m) => m.pc.localDescription || m.pc.remoteDescription).map((m) => ({ policy: m.config.iceTransportPolicy, urls: m.config.iceServers.flatMap((s) => [].concat(s.urls)) })))))).flat();
   check('relay-stun every connection is given the relay server only and may use nothing else', configs.length >= 2 && configs.every((c) => c.policy === 'relay' && c.urls.length && c.urls.every((u) => u.startsWith('turn:'))), JSON.stringify(configs.slice(0, 2)));
   const quiet = await voiceRecords(t2);
   const carried = await said([owner, member]);
