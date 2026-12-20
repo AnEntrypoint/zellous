@@ -1,5 +1,9 @@
 # Zellous
 
+<a href="media/zellous-demo.mp4"><img src="media/zellous-demo.gif" alt="Zellous demo: a live voice room, a first visit with no sign-up form, text chat, and four people in a voice room" width="100%"></a>
+
+<sub>Recorded on a local test relay with demo accounts; the live app works the same way over public relays.</sub>
+
 Serverless voice and chat over public Nostr relays. No backend required.
 
 **Live app:** https://anentrypoint.github.io/zellous/nostr-chat/
