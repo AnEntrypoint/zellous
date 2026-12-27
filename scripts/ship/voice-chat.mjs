@@ -60,7 +60,7 @@ try {
     const live = await member.evaluate(() => !!window.state.isSpeaking || window.stateSignals.pttState?.value === 'live');
     check('chat-keys typing in the chat neither holds the talk key nor plays a sound', !live && (await box(member).inputValue()) === '1 2 3 ', 'talking ' + live);
     await box(member).fill('');
-  } else check('chat-keys the member joined the call', false);
+  } else check('chat-keys the member joined the call', false, JSON.stringify(await member.evaluate(() => ({ connected: window.state.voiceConnected, state: window.state.voiceConnectionState, channel: window.state.voiceChannelName, notice: window.state.voiceNotice, fsm: window.nostrVoice.session?.()?.debug?.()?.fsm, out: document.querySelector('.ds-g3-voice')?.textContent?.slice(0, 200), errors: (window.__zellous.failures || []).slice(-4) }))));
 
   at = 'elsewhere';
   const text = await member.evaluate(() => { const c = window.state.channels.find((x) => x.type === 'text'); return c.id; });

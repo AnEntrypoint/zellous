@@ -205,7 +205,7 @@ const start = ([command, ...args], env) => new Promise((resolve) => {
 const run = async (job, index) => {
   const dir = path.join(scratch, job.name);
   fs.mkdirSync(dir, { recursive: true });
-  const env = { CHROME_EXE: chrome, TMPDIR: dir, OUT_DIR: dir, SHOT_DIR: path.join(dir, 'shots'), PORT: 5800 + index, RELAY_PORT: 8500 + index, BLOSSOM_PORT: 8700 + index, CDP_BASE: 12000 + index * 20, RELAY_BASE: 8900 + index * 20, SHARESIES_DIR: sharesies || '/nonexistent/sharesies', SHARESIES_GIT: checkout, ZL_RUN: mark, ...job.env };
+  const env = { CHROME_EXE: chrome, TMPDIR: dir, OUT_DIR: dir, SHOT_DIR: path.join(dir, 'shots'), PORT: 6100 + index, RELAY_PORT: 8500 + index, BLOSSOM_PORT: 8700 + index, CDP_BASE: 12000 + index * 20, RELAY_BASE: 8900 + index * 20, SHARESIES_DIR: sharesies || '/nonexistent/sharesies', SHARESIES_GIT: checkout, ZL_RUN: mark, ...job.env };
   const insideAHeldGateWindow = !!process.env.SCHED_NO_GATE;
   const ticket = insideAHeldGateWindow ? [] : ['node', path.join(hyperagent, 'scripts', 'gate-ticket.cjs'), 'run', 'zellous-sched-' + job.name, '--'];
   const result = await start([...ticket, 'env', ...Object.entries(env).map(([k, v]) => k + '=' + v), 'timeout', '--foreground', String(job.seconds), 'node', 'scripts/ship/' + job.script + '.mjs', ...job.args], { ...process.env, ZL_RUN: mark, GATE_FORCE: '1', GATE_TREE: 'wip' });

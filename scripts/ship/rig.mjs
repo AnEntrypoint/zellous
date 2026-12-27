@@ -13,7 +13,7 @@ export const guardLive = (serverId, who, { external = false } = {}) => {
   process.exit(2);
 };
 
-export const launchOptions = { headless: false, args: ['--no-sandbox'], ...(process.env.CHROME_EXE ? { executablePath: process.env.CHROME_EXE } : {}) };
+export const launchOptions = { headless: false, args: ['--no-sandbox', '--deny-permission-prompts'], ...(process.env.CHROME_EXE ? { executablePath: process.env.CHROME_EXE } : {}) };
 
 export const startDevServer = (port, { detached = false, args = [], env = {} } = {}) =>
   spawn('node', ['scripts/dev-server.mjs', ...args], { cwd: root, env: { ...process.env, ZELLOUS_LOCAL_DEPS: '1', PORT: String(port), DIES_WITH: String(process.pid), ...env }, stdio: 'ignore', detached });
