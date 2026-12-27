@@ -145,3 +145,5 @@ The full rules, VAD acceptance bar and catch-up measurements are in `docs/notes/
 - The voice thread clip filter and catch-up are tuned against corpora kept outside the repo; the acceptance bar and every committed constant are in `docs/notes/voice.md`.
 
 @.gm/next-step.md
+
+- **A witness that stops a program under `script` resumes the whole tree.** `script` stops itself when its child is stopped, and continuing only the child leaves the terminal unread: later output never arrives, which reads as the program not having acted (`term-view.mjs`).
