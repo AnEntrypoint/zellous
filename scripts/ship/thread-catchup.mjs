@@ -84,12 +84,10 @@ const scenarios = {
     report(adjacent.missingVoicedMs === 0, 'metric: three exactly adjacent pieces report ' + adjacent.missingVoicedMs + ' ms missing ' + JSON.stringify(adjacent.missingRuns));
   },
 
-  async baseline3(hubRoleChoice = 'self') {
-    const hubRole = hubRoleChoice === 'other' ? 'A' : 'R';
-    const uplinks = { A: 200, B: 200, R: 200, [hubRole]: 60000 };
+  async baseline3() {
     const a = speech(16, 0, 0);
     const b = speech(14, 30, 0);
-    const run = await runPair({ name: 'baseline3-' + hubRoleChoice, shots: false, extraWaitS: 4, uplinks, mics: { A: join(silence(LEAD_S), a, silence(24)), B: join(silence(LEAD_S + 18), b, silence(6)), R: silence(LEAD_S + 40) } });
+    const run = await runPair({ name: 'baseline3', shots: false, extraWaitS: 4, mics: { A: join(silence(LEAD_S), a, silence(24)), B: join(silence(LEAD_S + 18), b, silence(6)), R: silence(LEAD_S + 40) } });
     const short = Object.fromEntries(Object.entries(run.identities).map(([k, v]) => [k, v.pubkey.slice(0, 8)]));
     const segments = audibleSegments(run.capture, 0.25);
     const sources = { A: toRate16k(a, RATE), B: toRate16k(b, RATE) };
@@ -103,25 +101,18 @@ const scenarios = {
     return floors;
   },
 
-  async three(runName = 'three', hubRoleChoice = process.env.HUB_ROLE, floors = { A: [], B: [] }) {
-    const hubRole = hubRoleChoice === 'other' ? 'A' : 'R';
-    const generated = Array.from({ length: 3 }, () => { const sk = generateSecretKey(); return { sk: Buffer.from(sk).toString('hex'), pk: getPublicKey(sk) }; }).sort((x, y) => (x.pk > y.pk ? -1 : 1));
-    const keys = { [hubRole]: generated[0].sk, ...Object.fromEntries(['A', 'B', 'R'].filter((k) => k !== hubRole).map((k, i) => [k, generated[i + 1].sk])) };
+  async three(runName = 'three', floors = { A: [], B: [] }) {
     const a = speech(16, 0, 0);
     const b = speech(14, 30, 0);
     const own = speech(5, 60);
-    const uplinks = { A: 200, B: 200, R: 200, [hubRole === 'R' ? 'R' : 'A']: 60000 };
-    const run = await runPair({ name: runName, shots: false, extraWaitS: 30, keys, uplinks, mics: { A: join(silence(LEAD_S), a, silence(8)), B: join(silence(LEAD_S + 2), b, silence(8)), R: join(silence(LEAD_S + 7), own, silence(16)) } });
+    const run = await runPair({ name: runName, shots: false, extraWaitS: 30, mics: { A: join(silence(LEAD_S), a, silence(8)), B: join(silence(LEAD_S + 2), b, silence(8)), R: join(silence(LEAD_S + 7), own, silence(16)) } });
     const sources = { A: toRate16k(a, RATE), B: toRate16k(b, RATE) };
     const tl = analyseTimeline(run.timeline);
     timelineReport(runName, tl);
     const events = Object.fromEntries(['A', 'B', 'R'].map((k) => [k, JSON.parse(fs.readFileSync(path.join(WORK, runName + '-events-' + k + '.json'), 'utf8'))]));
     const splices = events.R.filter((e) => e.type === 'clip-spliced').map((e) => JSON.parse(e.detail));
     console.log('      SPLICES ' + splices.length + ' ' + JSON.stringify(splices.map((s) => ({ sp: (s.speaker || '').slice(0, 8), why: s.alignWhy, mode: s.alignMode, back: s.alignShiftMs, front: s.frontShiftMs, corr: s.alignCorrelation, hole: s.holeFrames, ins: s.insertedFrames, filled: s.filledFrames, lead: s.leadingUnplacedMs, dbg: s.dbg }))));
-    const lastHub = (k) => events[k].filter((e) => e.type === 'hub-changed').map((e) => JSON.parse(e.detail).hub).at(-1) || null;
     const short = Object.fromEntries(Object.entries(run.identities).map(([k, v]) => [k, v.pubkey.slice(0, 8)]));
-    const hubViews = Object.fromEntries(['A', 'B', 'R'].map((k) => [k, Object.entries(short).find(([, pk]) => pk === lastHub(k))?.[0] || lastHub(k)]));
-    console.log('      hub as seen by each peer ' + JSON.stringify(hubViews) + ' (final hub-changed event)');
     const segments = audibleSegments(run.capture, 0.25);
     const owner = (seg) => {
       if (seg.live) return Object.entries(short).find(([, pk]) => seg.peer && seg.peer.startsWith(pk))?.[0] || null;
@@ -186,26 +177,24 @@ const scenarios = {
     report(stacked.length > 0, 'three: while we talked ' + (stacked[0] ? stacked[0].lanes.length : 0) + ' lanes stacked behind (' + stacked.length + ' samples with two lanes behind)');
     const laneNames = new Set(run.timeline.flatMap((t) => t.lanes.map((l) => l.name)));
     report(laneNames.size >= 2, 'three: per-speaker lanes ' + [...laneNames].join(', '));
-    const hubIsInterrupter = hubRole === 'R' ? Object.values(hubViews).filter((v) => v === 'R').length : null;
-    console.log('      interrupter was hub in ' + hubIsInterrupter + ' of 3 views (HUB_ROLE ' + (process.env.HUB_ROLE || 'self') + ')');
-    return { run: runName, hubViews, interrupterIsHub: hubViews.R === 'R', perSpeaker };
+    return { run: runName, perSpeaker };
   },
 
   async three10() {
     process.env.LOCK_RATE ||= '1';
     const table = [];
-    const floors = { self: await scenarios.baseline3('self'), other: await scenarios.baseline3('other') };
-    for (const role of ['self', 'other']) for (let n = 1; n <= 5; n++) table.push(await scenarios.three('three-' + role + '-' + n, role, floors[role]));
-    console.log('      THREE_TABLE run hub_views interrupter_is_hub A_missing_ms B_missing_ms');
-    for (const m of table) console.log('      THREE_TABLE ' + m.run + ' ' + JSON.stringify(m.hubViews) + ' ' + m.interrupterIsHub + ' ' + m.perSpeaker.A.missingMs + ' ' + m.perSpeaker.B.missingMs + ' repeated ' + m.perSpeaker.A.repeatedMs + ' ' + m.perSpeaker.B.repeatedMs);
+    const floors = await scenarios.baseline3();
+    for (let n = 1; n <= 10; n++) table.push(await scenarios.three('three-' + n, floors));
+    console.log('      THREE_TABLE run A_missing_ms B_missing_ms A_repeated_ms B_repeated_ms');
+    for (const m of table) console.log('      THREE_TABLE ' + m.run + ' ' + m.perSpeaker.A.missingMs + ' ' + m.perSpeaker.B.missingMs + ' ' + m.perSpeaker.A.repeatedMs + ' ' + m.perSpeaker.B.repeatedMs);
     report(table.every((m) => m.perSpeaker.A.missingMs <= MISSING_VOICED_LIMIT_MS && m.perSpeaker.B.missingMs <= MISSING_VOICED_LIMIT_MS), 'three10: every run missed at most ' + MISSING_VOICED_LIMIT_MS + ' ms per speaker');
   },
 
   async three15() {
     delete process.env.LOCK_RATE;
     const table = [];
-    const floors = { self: await scenarios.baseline3('self'), other: await scenarios.baseline3('other') };
-    for (const role of ['self', 'other']) for (let n = 1; n <= 5; n++) table.push(await scenarios.three('three15-' + role + '-' + n, role, floors[role]));
+    const floors = await scenarios.baseline3();
+    for (let n = 1; n <= 10; n++) table.push(await scenarios.three('three15-' + n, floors));
     console.log('      THREE15_TABLE run A_missing_ms B_missing_ms A_repeated_ms B_repeated_ms');
     for (const m of table) console.log('      THREE15_TABLE ' + m.run + ' ' + m.perSpeaker.A.missingMs + ' ' + m.perSpeaker.B.missingMs + ' ' + m.perSpeaker.A.repeatedMs + ' ' + m.perSpeaker.B.repeatedMs);
   },

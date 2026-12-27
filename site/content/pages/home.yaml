@@ -22,7 +22,7 @@ rooms:
 features:
   heading: "what it is"
   items:
-    - { name: "opus voice", desc: "webrtc mesh, sfu hub election once you hit 3 peers, ~85ms chunks", meta: "push to talk" }
+    - { name: "opus voice", desc: "direct webrtc mesh; a pair with no direct link is passed on by another person", meta: "push to talk" }
     - { name: "nostr", desc: "nip-28 channels, nip-07 extension auth, kind-30078 voice signaling", meta: "protocol" }
     - { name: "browser", desc: "no install, no app store, no native. pages that render and run.", meta: "surface" }
     - { name: "— none —", desc: "static html, vendored js, public relays. nothing to host.", meta: "backend" }
@@ -34,7 +34,7 @@ stack:
     - { k: "voice transport", v: "webrtc · RTCPeerConnection + getUserMedia" }
     - { k: "codec", v: "opus via WebCodecs · 24kbps · 48khz mono" }
     - { k: "signaling", v: "nostr kind:30078 · perfect-negotiation · iceRestart on stall" }
-    - { k: "topology", v: "mesh ≤ 2 · star/sfu hub-elected ≥ 3 (lowest avg RTT wins)" }
+    - { k: "topology", v: "full mesh · forwarded by a participant when no direct link · TURN last · people you call see your IP address" }
     - { k: "networking", v: "wireweave · npm package" }
     - { k: "deploy", v: "github pages · github actions · zero servers" }
 manifesto:

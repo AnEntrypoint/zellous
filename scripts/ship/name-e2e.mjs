@@ -16,7 +16,7 @@ const ask = (url, filter, ms = 6000) => new Promise((res) => {
   ws.on('error', done);
 });
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'name-e2e-'));
-const ctx = await chromium.launchPersistentContext(dir, { executablePath: process.env.CHROME_EXE, headless: true });
+const ctx = await chromium.launchPersistentContext(dir, { executablePath: process.env.CHROME_EXE, headless: false });
 const page = ctx.pages()[0] || await ctx.newPage();
 await page.addInitScript(wsInit, RELAY_PORT);
 page.on('pageerror', (e) => console.log('pageerror', e.message));

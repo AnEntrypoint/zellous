@@ -15,7 +15,7 @@
 <link rel="stylesheet" media="print" onload="this.media='all'"
       href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700&family=Archivo+Black&family=Archivo:wght@400;500;600;700;800;900&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
 
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/AnEntrypoint/design@35b9cc778a352fa69a14d6dc0fffe51bedc1e153/dist/247420.css" integrity="sha384-rP8dVNupkn9B7tAYoXNhkirXAas+6w84+2zBBA+YPvbWb2ytY+6hHeZH8WTJYIh8" crossorigin="anonymous">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/AnEntrypoint/design@72ddc1665d0b7ac00517715e270bc4833edd86c3/dist/247420.css" integrity="sha384-rP8dVNupkn9B7tAYoXNhkirXAas+6w84+2zBBA+YPvbWb2ytY+6hHeZH8WTJYIh8" crossorigin="anonymous">
 
 <style>
 :root {
@@ -320,7 +320,7 @@ h3.section-head {
       <div class="card">
         <span class="card-code">push to talk</span>
         <span class="card-title">opus voice</span>
-        <span class="card-meta">webrtc mesh, sfu hub election once you hit 3 peers, ~85ms chunks</span>
+        <span class="card-meta">direct webrtc mesh; a pair with no direct link is passed on by another person</span>
       </div>
       <div class="card">
         <span class="card-code">protocol</span>
@@ -342,7 +342,7 @@ h3.section-head {
 
   <section class="section" id="tech">
     <h3 class="section-head">// how it works</h3>
-    <p class="section-lead">No account, no server, no database. Your browser talks directly to public Nostr relays; anyone with the link can read the same room. Voice calls connect peer-to-peer over WebRTC — relays only carry the handshake, never your audio.</p>
+    <p class="section-lead">No account, no server, no database. Your browser talks directly to public Nostr relays; anyone with the link can read the same room. Voice calls connect peer-to-peer over WebRTC — Nostr relays only carry the handshake, never your audio. People in a call with you can see your IP address.</p>
     <details class="tech-details">
       <summary>technical details</summary>
       <div class="tech">
@@ -351,7 +351,7 @@ h3.section-head {
         <div class="k">voice transport</div>  <div class="v"><code>webrtc</code> · <code>RTCPeerConnection</code> + <code>getUserMedia</code></div>
         <div class="k">codec</div>             <div class="v"><code>opus</code> via WebCodecs · 24kbps · 48khz mono</div>
         <div class="k">signaling</div>         <div class="v">nostr <code>kind:30078</code> · perfect-negotiation · iceRestart on stall</div>
-        <div class="k">topology</div>          <div class="v">mesh ≤ 2 · star/sfu hub-elected ≥ 3 (lowest avg RTT wins)</div>
+        <div class="k">topology</div>          <div class="v">full mesh · forwarded by a participant when no direct link · TURN last · people you call see your IP address</div>
         <div class="k">networking</div>        <div class="v"><a href="https://github.com/AnEntrypoint/wireweave" target="_blank" rel="noopener">wireweave</a> · loaded live from GitHub, not bundled</div>
         <div class="k">deploy</div>            <div class="v">github pages · github actions · zero servers</div>
       </div>

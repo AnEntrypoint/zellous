@@ -100,4 +100,4 @@ Keys and opened texts are held in memory only, for the signed in identity, and a
 1. History for newcomers off by default (recommended).
 2. Authors signed with their own key, so moderation works and metadata shows who posted (recommended over hiding authors, which would lose per author moderation).
 3. Thirty day rotation as well as rotation on removal (recommended).
-4. Voice in private channels is not part of D4; its media is already encrypted between peers, but a relay hub hears the room.
+4. Voice in private channels is not part of D4; its media is already encrypted between peers, and a participant that forwards for a pair cannot read it.

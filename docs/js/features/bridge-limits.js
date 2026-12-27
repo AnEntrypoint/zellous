@@ -1,6 +1,6 @@
 const DEAFEN = {
   'no-audio-from-the-bridge': 'They get no audio from the bridge.',
-  'not-enforced-while-another-peer-is-hub': 'The bridge cannot enforce it now: another participant is the room’s hub, so only their own app obeys.',
+  'not-enforced-while-another-peer-is-hub': 'The bridge cannot enforce it now, so only their own app obeys.',
 };
 const MUTE = { 'not-forwarded-to-discord': 'Their voice is not sent to Discord.' };
 const REMOVE = { 'not-forwarded-until-they-rejoin': 'The bridge stops sending their voice to Discord until they rejoin.' };
@@ -21,7 +21,7 @@ export function bridgeRows({ channelName, limits }) {
   ];
 }
 
-const SHORT_DEAF = { 'no-audio-from-the-bridge': 'deafen stops the bridge’s audio to them', 'not-enforced-while-another-peer-is-hub': 'deafen is not enforced there while another participant is the hub' };
+const SHORT_DEAF = { 'no-audio-from-the-bridge': 'deafen stops the bridge’s audio to them', 'not-enforced-while-another-peer-is-hub': 'deafen is not enforced there by the bridge' };
 
 export function bridgeModerationNote({ channelName, limits }) {
   const stops = [limits.serverMute === 'not-forwarded-to-discord' && 'mute', limits.disconnect === 'not-forwarded-until-they-rejoin' && 'disconnect', limits.move === 'not-forwarded-until-they-rejoin' && 'move'].filter(Boolean);

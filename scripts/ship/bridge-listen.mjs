@@ -31,7 +31,7 @@ const measure = (page, ms) => page.evaluate(async (span) => {
 const run = async (label) => { const m = await measure(listener.page, 4000); console.log('MEASURE ' + label + ' ' + JSON.stringify(m)); return m; };
 
 const a = await run('default');
-const bridgeSeen = await listener.page.evaluate(() => [...window.nostrVoice.session().sfu.seen.values()].map((s) => !!s.bridge));
+const bridgeSeen = await listener.page.evaluate(() => [...window.nostrVoice.session().seen.values()].map((s) => !!s.bridge));
 console.log('MEASURE bridge flag seen by listener ' + JSON.stringify(bridgeSeen));
 await evalPoll(listener.page, () => { window.state.masterVolume = 1; });
 await wait(500);

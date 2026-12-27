@@ -29,7 +29,7 @@ export const LEAD_S = 7;
 export const REPEAT_WINDOW_MS = 1600;
 export const MISSING_VOICED_LIMIT_MS = 40;
 export const launchOptions = (mic) => ({
-  headless: true,
+  headless: false,
   args: [...(process.env.CHROME_FLAGS ? process.env.CHROME_FLAGS.split(' ') : []), '--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', ...(mic ? ['--use-file-for-fake-audio-capture=' + mic + '%noloop'] : [])],
   ...(process.env.CHROME_EXE ? { executablePath: process.env.CHROME_EXE } : {})
 });
@@ -196,16 +196,6 @@ export const pollerInit = (every) => {
   }, every);
 };
 
-export const uplinkInit = (kbps) => {
-  const original = RTCPeerConnection.prototype.getStats;
-  RTCPeerConnection.prototype.getStats = async function () {
-    const report = await original.apply(this, arguments);
-    const copy = new Map();
-    report.forEach((value, key) => copy.set(key, value && value.type === 'candidate-pair' ? { ...value, availableOutgoingBitrate: kbps * 1000 } : value));
-    return copy;
-  };
-};
-
 export const eventLogInit = () => {
   const events = [];
   window.__voiceEvents = events;
@@ -214,7 +204,7 @@ export const eventLogInit = () => {
     if (e && (e.type === 'clip-spliced' || e.type === 'stretch-interrupted' || e.type === 'clip-started')) events.push({ at: Math.round(performance.timeOrigin + performance.now()), perf: performance.now(), type: e.type, detail: JSON.stringify(e.detail) });
     return nativeDispatch.call(this, e);
   };
-  const names = ['mic', 'transmit', 'segment-start', 'segment-finalized', 'segment-dropped', 'segment-received', 'speaker', 'live-playback', 'hub-changed', 'remote-stream'];
+  const names = ['mic', 'transmit', 'segment-start', 'segment-finalized', 'segment-dropped', 'segment-received', 'speaker', 'live-playback', 'peer-path', 'remote-stream'];
   const timer = setInterval(() => {
     let session = null;
     try { session = window.nostrVoice.session(); } catch {}
@@ -236,7 +226,7 @@ export const eventLogInit = () => {
       const d = e.detail || {};
       const seg = d.segment;
       if (seg && seg.bytes && (name === 'segment-received' || name === 'segment-finalized' || name === 'segment-dropped')) profile(seg, name);
-      events.push({ at: Math.round(performance.timeOrigin + performance.now()), type: name, detail: JSON.stringify({ muted: d.muted, mode: d.mode, key: d.key, speaking: d.speaking, open: d.open, hub: d.hub && d.hub.slice(0, 8), peer: d.peerPubkey && d.peerPubkey.slice(0, 8), from: d.from && d.from.slice(0, 8), kind: d.kind, ts: seg && seg.ts, dur: seg && seg.dur, seq: seg && seg.seq, verdict: d.verdict && { keep: d.verdict.keep, reason: d.verdict.reason, voicedMs: Math.round(d.verdict.voicedMs), spanMs: Math.round(d.verdict.spanMs), frames: d.verdict.frames } }) });
+      events.push({ at: Math.round(performance.timeOrigin + performance.now()), type: name, detail: JSON.stringify({ muted: d.muted, mode: d.mode, key: d.key, speaking: d.speaking, open: d.open, path: d.path, peer: d.peerPubkey && d.peerPubkey.slice(0, 8), from: d.from && d.from.slice(0, 8), kind: d.kind, ts: seg && seg.ts, dur: seg && seg.dur, seq: seg && seg.seq, verdict: d.verdict && { keep: d.verdict.keep, reason: d.verdict.reason, voicedMs: Math.round(d.verdict.voicedMs), spanMs: Math.round(d.verdict.spanMs), frames: d.verdict.frames } }) });
     });
   }, 50);
 };
@@ -254,7 +244,7 @@ export const startRig = async () => {
 
 export const stopRig = () => { try { process.kill(-dev.pid); } catch {} try { relay?.close?.(); } catch {} };
 
-export const boot = async (browser, { capture = false, poll = 0, key = null, role = '', uplink = null } = {}) => {
+export const boot = async (browser, { capture = false, poll = 0, key = null, role = '' } = {}) => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['microphone'] });
   const page = await context.newPage();
   page.on('pageerror', (e) => console.log('      pageerror', e.message, (e.stack || '').split('\n').slice(1, 4).join(' | ')));
@@ -266,7 +256,6 @@ export const boot = async (browser, { capture = false, poll = 0, key = null, rol
   await page.addInitScript(wsInit, RELAY_PORT);
   await page.addInitScript(rawAudioInit);
   await page.addInitScript(eventLogInit);
-  if (uplink) await page.addInitScript(uplinkInit, uplink);
   if (key) await page.addInitScript((k) => { try { if (!localStorage.getItem('zn_sk')) localStorage.setItem('zn_sk', k); } catch {} }, key);
   if (process.env.LOCK_RATE) await page.addInitScript((r) => { window.__lockedRate = r; }, Number(process.env.LOCK_RATE));
   if (capture) await page.addInitScript(captureInit);
@@ -421,7 +410,7 @@ export const screenshots = async (page, name, seen) => {
   }
 };
 
-export const runPair = async ({ name, mics, pollMs = 50, extraWaitS = 0, shots = false, keys = {}, uplinks = {} }) => {
+export const runPair = async ({ name, mics, pollMs = 50, extraWaitS = 0, shots = false, keys = {} }) => {
   console.log('--- scenario ' + name);
   if (process.env.REANALYSE) {
     const dir = process.env.REANALYSE;
@@ -432,7 +421,7 @@ export const runPair = async ({ name, mics, pollMs = 50, extraWaitS = 0, shots =
   for (const k of Object.keys(mics)) browsers[k] = await chromium.launch(launchOptions(files[k]));
   try {
     const pages = {};
-    for (const k of Object.keys(mics)) pages[k] = await boot(browsers[k], { ...(k === 'R' ? { capture: true, poll: pollMs } : {}), key: keys[k] || null, role: k, uplink: uplinks[k] || null });
+    for (const k of Object.keys(mics)) pages[k] = await boot(browsers[k], { ...(k === 'R' ? { capture: true, poll: pollMs } : {}), key: keys[k] || null, role: k });
     const identities = {};
     for (const k of Object.keys(mics)) identities[k] = await pages[k].evaluate(() => ({ pubkey: window.state.nostrPubkey, short: window.auth.npubShort() }));
     fs.writeFileSync(path.join(WORK, name + '-identities.json'), JSON.stringify(identities));

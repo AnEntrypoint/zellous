@@ -3,8 +3,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { require, wait, wsInit, rawAudioInit, probeInit, RELAY_PORT, PORT, WITNESS_BASE, WORK, hex, generateSecretKey, TONES } from './voice-room-rig.mjs';
 
-// A Firefox peer for the voice witnesses. Its browser build lives in its own folder (PLAYWRIGHT_BROWSERS_PATH, or
-// ~/.cache/zellous-browsers), never in the shared checkout's. Firefox's fake microphone is a 1000 Hz tone.
 export const FIREFOX_HZ = 1000;
 export const browsersRoot = () => process.env.PLAYWRIGHT_BROWSERS_PATH || path.join(process.env.HOME || '/config', '.cache', 'zellous-browsers');
 
@@ -12,7 +10,7 @@ export const spawnFirefox = async (tag, { key: forcedKey = null } = {}, prefs = 
   const { firefox } = require('playwright');
   const build = fs.readdirSync(browsersRoot()).filter((d) => d.startsWith('firefox-')).sort().pop();
   if (!build) throw new Error('no Firefox build in ' + browsersRoot() + ': PLAYWRIGHT_BROWSERS_PATH=' + browsersRoot() + ' node node_modules/playwright/cli.js install firefox');
-  const browser = await firefox.launch({ headless: true, executablePath: path.join(browsersRoot(), build, 'firefox', 'firefox'), firefoxUserPrefs: { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true, 'media.autoplay.default': 0, 'media.autoplay.blocking_policy': 0, ...(process.env.FF_MDNS ? {} : { 'media.peerconnection.ice.obfuscate_host_addresses': false }), ...JSON.parse(process.env.FF_PREFS || '{}'), ...prefs } });
+  const browser = await firefox.launch({ headless: false, executablePath: path.join(browsersRoot(), build, 'firefox', 'firefox'), firefoxUserPrefs: { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true, 'media.autoplay.default': 0, 'media.autoplay.blocking_policy': 0, ...(process.env.FF_MDNS ? {} : { 'media.peerconnection.ice.obfuscate_host_addresses': false }), ...JSON.parse(process.env.FF_PREFS || '{}'), ...prefs } });
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
   page.on('pageerror', (e) => console.log('      pageerror ' + tag + ' ' + e.message));

@@ -1,4 +1,5 @@
 import { reportFailure } from '../failure.js';
+import { watchGuestPaths } from './path-notice.js';
 import { isSealed } from './private-channels.js';
 import { commandNotes } from './sharesies-command.js';
 
@@ -34,7 +35,6 @@ const mayIn = (serverId, channel) => ['cap-host:store', 'view', 'upload'].every(
 
 export const mayAddStores = (serverId) => !!window.__zellous?.wireweave && !!me() && wire().roles.policy.decide(serverId, me(), 'cap-host:store').allow;
 
-// The stores with a live grant for this channel that this person may fetch from, and whether they may deposit.
 export const storesFor = (serverId, channelId) => {
   if (!me()) return [];
   const state = stateOf(serverId);
@@ -46,7 +46,6 @@ export const storesFor = (serverId, channelId) => {
 
 export const storeName = (serverId, key) => stateOf(serverId).stores.get(key)?.name || 'a store that was removed';
 
-// Asked before the first connection to each store: it is then that the admin's machine learns an address.
 export const warnedOf = async (store, name) => {
   const mark = 'zellous-store-warned:' + store;
   try { if (localStorage.getItem(mark)) return true; } catch (e) { reportFailure('Could not read what you accepted', e); }
@@ -61,6 +60,7 @@ export const connectStore = async (serverId, key) => {
   if (!grant) throw new Error('That store has no access here any more');
   const guest = window.__zellous.storeGuest({ store: key, server: serverId, relays: ww.pool.urls, exp: grant.exp, nostrTools: window.NostrTools, xstate: { createMachine: window.XState.createMachine, createActor: window.XState.createActor }, fsm: ww.fsm, sign: (template) => ww.auth.sign(template) });
   await guest.join();
+  watchGuestPaths(guest, 'store-' + key, () => storeName(serverId, key));
   return guest;
 };
 

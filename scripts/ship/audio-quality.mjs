@@ -11,7 +11,7 @@ const noise = synthNoise(Math.ceil(SECS));
 const noisy = mix(speech, noise, Number(process.env.NOISE_SNR_DB || 10));
 const scenario = process.env.SCENARIO || 'codec';
 const tonePath = (i) => path.join(WORK, 'tone-' + TONES[i] + '.wav');
-for (const i of scenario === 'hub' ? [0, 1, 2] : [0]) fs.writeFileSync(tonePath(i), wavBytes(scenario === 'noise' ? noisy.mixed : speech));
+fs.writeFileSync(tonePath(0), wavBytes(scenario === 'noise' ? noisy.mixed : speech));
 
 const S = (p, fn, arg) => evalPoll(p.page, fn, arg, 60000);
 const b64f = (buf) => new Float32Array(Buffer.from(buf, 'base64').buffer.slice(0));
@@ -63,10 +63,10 @@ const rmsOf = (v) => { let s = 0; for (const x of v) s += x * x; return Math.sqr
 const show = (o) => console.log('RESULT ' + JSON.stringify(o));
 
 await startRig();
-const peerCount = scenario === 'hub' ? 3 : (scenario === 'webcodecs' ? 1 : 2);
+const peerCount = scenario === 'webcodecs' ? 1 : 2;
 const { peers } = await bootRoom(peerCount);
 const [A] = peers;
-const listener = scenario === 'hub' ? null : peers[1];
+const listener = peers[1];
 try {
   if (scenario !== 'webcodecs') { for (const p of peers) await S(p, () => window.nostrVoice.setMuted(true)); await S(A, () => window.nostrVoice.setMuted(false)); await wait(2500); }
   if (scenario === 'codec') {
@@ -104,18 +104,6 @@ try {
       const d = alignDirect(sig.subarray(0, dec.length), dec.subarray(0, Math.min(dec.length, RATE * 20)), RATE / 2, 600);
       const m = metrics(d.ref, d.rec);
       show({ signal: sigName, segSnr: segSnr(d.ref, d.rec), label: 'Opus ' + ch + 'ch ' + app + ' ' + kbps + ' kbps', snr: m.snr, snr0_4k: bandSnr(d.ref, d.rec, 100, 4000), snr4_8k: bandSnr(d.ref, d.rec, 4000, 8000), snr8_16k: bandSnr(d.ref, d.rec, 8000, 16000), lsd: m.lsd, bands: m.bands, bw: m.bw, refBw: m.refBw, delayMs: Math.round(d.delaySamples / RATE * 1000 * 10) / 10 });
-    }
-  } else if (scenario === 'hub') {
-    const hubPk = await S(A, () => window.nostrVoice.session().sfu.hub);
-    const hub = peers.find((p) => p.pubkey === hubPk);
-    const members = peers.filter((p) => p !== hub);
-    const [speaker, listenerPeer] = members;
-    console.log('HUBINFO hub ' + hub.tag + ', speaker ' + speaker.tag + ', listener ' + listenerPeer.tag);
-    await S(A, () => window.nostrVoice.setMuted(true)); await S(speaker, () => window.nostrVoice.setMuted(false));
-    for (const [sp, hubK, label] of [[96, 48, 'speaker 96, hub 48'], [96, 96, 'speaker 96, hub 96'], [96, 128, 'speaker 96, hub 128 (default)'], [96, 256, 'speaker 96, hub 256'], [510, 510, 'speaker 510, hub 510']]) {
-      await S(speaker, (k) => window.nostrVoice.settings.set({ bitrateKbps: k }), sp);
-      await S(hub, (k) => window.nostrVoice.settings.set({ hubBitrateKbps: k }), hubK); await wait(6000);
-      show(await both(speaker, listenerPeer, label));
     }
   } else {
     for (const ns of ['off', 'browser', 'rnnoise']) {

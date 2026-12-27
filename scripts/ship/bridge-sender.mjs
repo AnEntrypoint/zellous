@@ -28,7 +28,7 @@ const sample = () => peer.page.evaluate(async () => {
   const s = window.nostrVoice.session();
   let packets = 0, bytes = 0, level = null;
   for (const [, p] of s.peers) { if (!p.pc) continue; const st = await p.pc.getStats(); st.forEach((r) => { if (r.type === 'outbound-rtp' && r.kind === 'audio') { packets += r.packetsSent || 0; bytes += r.bytesSent || 0; } if (r.type === 'media-source' && r.kind === 'audio') level = r.audioLevel; }); }
-  return { hub: s.sfu.hub && s.sfu.hub.slice(0, 8), peers: [...s.peers.entries()].map(([k, p]) => k.slice(0, 6) + ':' + (p.pc && p.pc.connectionState)), muted: s.muted, micEnabled: s.localStream.getAudioTracks().every((t) => t.enabled), packets, bytes, srcLevel: level, participants: s.getParticipants().length };
+  return { peers: [...s.peers.entries()].map(([k, p]) => k.slice(0, 6) + ':' + (p.pc && p.pc.connectionState)), muted: s.muted, micEnabled: s.localStream.getAudioTracks().every((t) => t.enabled), packets, bytes, srcLevel: level, participants: s.getParticipants().length };
 });
 const t0 = Date.now();
 while (Date.now() - t0 < HOLD_S * 1000) { await wait(30000); stamp('t=' + Math.round((Date.now() - t0) / 1000) + ' ' + JSON.stringify(await sample().catch((e) => ({ error: e.message })))); }

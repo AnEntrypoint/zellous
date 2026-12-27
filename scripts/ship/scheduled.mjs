@@ -19,7 +19,7 @@ const both = (script) => { for (const vp of ['desktop', 'phone']) add(script + '
 for (const s of ['reach', 'context-menus', 'screen-share', 'deletions']) both(s);
 for (const s of ['guests-ui', 'voice-advanced', 'voice-av', 'camera', 'speaking-ring', 'receipts', 'mentions-e2e', 'bridge-limits']) add(s, s);
 for (const s of ['c1', 'c1b', 'c1c', 'c1d', 'c1e', 'c2a', 'c2b', 'c2c', 'c3', 'c4a', 'c4b', 'c4c']) add('comforts-' + s, 'comforts-' + s);
-for (const s of ['slow-channels', 'name-e2e', 'avatar-e2e', 'dm-file-e2e', 'tombstone', 'relay-down', 'key-protect', 'hub-election', 'guests-vectors', 'policy-vectors', 'limiter-vectors', 'guests-burst', 'hub-quality', 'audio-quality']) add(s, s);
+for (const s of ['slow-channels', 'name-e2e', 'avatar-e2e', 'dm-file-e2e', 'tombstone', 'relay-down', 'key-protect', 'guests-vectors', 'policy-vectors', 'limiter-vectors', 'guests-burst', 'audio-quality']) add(s, s);
 for (const s of ['account-bunker', 'account-relays']) add(s, s, [], { PATH: node22 + ':' + process.env.PATH, RELAY_IMPL_DIR: relayImpl });
 for (const theme of ['Dark', 'Ash', 'Onyx', 'Light']) for (const vp of ['desktop', 'phone']) add('themes-' + theme + '-' + vp, 'themes', [], { THEMES: theme, VP: vp }, 1200);
 for (const theme of ['Dark', 'Light']) for (const vp of ['desktop', 'phone']) for (const s of ['dogfood', 'dogfood-owner']) add(s + '-' + theme + '-' + vp, s, [], { THEME: theme, VP: vp });
@@ -120,9 +120,6 @@ add('forward-share', 'forward-share');
 add('forward-share-red', 'forward-share', ['--red'], {}, 1200);
 add('admission-page', 'admission-page');
 add('admission-page-red', 'admission-page', ['--red']);
-add('hub-handover', 'hub-handover');
-add('hub-handover-long', 'hub-handover', [], { RESTART_MS: '14000' });
-add('hub-handover-red', 'hub-handover', ['--red'], {}, 900);
 add('terminal-entry', 'terminal-entry');
 add('terminal-entry-red', 'terminal-entry', ['--red'], {}, 1200);
 add('term-view', 'term-view');
@@ -132,14 +129,11 @@ add('term-guard-red-a', 'term-guard', ['--red=card,consent,bind'], {}, 900);
 add('term-guard-red-b', 'term-guard', ['--red=replay,chrome,flood,slice,rejoin'], {}, 1300);
 add('report-queue', 'report-queue');
 add('report-queue-red', 'report-queue', ['--red'], {}, 1200);
-add('voice-carry', 'voice-carry');
-add('voice-carry-red', 'voice-carry', ['--red'], {}, 900);
 add('server-files', 'server-files');
 add('link-profile', 'link-profile');
 add('identity-import', 'identity-import', [], {}, 600);
 add('identity-import-red', 'identity-import', ['--red'], {}, 600);
 add('voice-firefox', 'voice-firefox');
-add('voice-carry-firefox', 'voice-carry', [], { X_BROWSER: 'firefox' }, 900);
 add('voice-firefox-red', 'voice-firefox', ['--red']);
 add('voice-chat', 'voice-chat');
 add('voice-chat-red', 'voice-chat', ['--red']);
@@ -152,8 +146,6 @@ add('turn-settings-red', 'turn-settings', ['--red'], {}, 900);
 add('voice-slow', 'voice-slow', [], {}, 300);
 add('voice-seal', 'voice-seal', [], {}, 300);
 add('voice-seal-red', 'voice-seal', ['--red'], {}, 800);
-add('voice-relay', 'voice-relay', [], {}, 300);
-add('voice-relay-red', 'voice-relay', ['--red'], {}, 900);
 add('member-filters', 'member-filters');
 add('member-filters-red', 'member-filters', ['--red'], {}, 900);
 add('automod', 'automod');
@@ -172,9 +164,10 @@ add('restricted', 'restricted');
 add('restricted-red', 'restricted', ['--red']);
 add('csp-red', 'csp-live', ['--red']);
 add('page-share-red', 'page-share', ['--red']);
-// Only for scheduled-dies, which names it.
-if (process.env.SCHED_PROBE) add('probe', process.env.SCHED_PROBE, [], {}, 120);
-for (const mode of ['room3', 'video3', 'failover:close:3', 'failover:crash:3', 'failover:offline:3', 'failover:close:4', 'latejoin:close:3', 'latejoin:crash:3', 'rejoin:close:3', 'rejoin:crash:3', 'scale', 'clip', 'sbui', 'sbplus', 'sbsilence', 'sbblob', 'sbauth', 'sbmobile', 'radioui']) add('voice-' + mode.replace(/:/g, '-'), 'voice-room', [mode]);
+const probeForScheduledDies = process.env.SCHED_PROBE;
+if (probeForScheduledDies) add('probe', probeForScheduledDies, [], {}, 120);
+for (const mode of ['clip', 'sbui', 'sbplus', 'sbsilence', 'sbblob', 'sbauth', 'sbmobile', 'radioui']) add('voice-' + mode, 'voice-room', [mode]);
+add('voice-mesh', 'voice-mesh');
 
 const only = process.argv.slice(2);
 const wanted = only.length ? jobs.filter((j) => only.some((o) => j.name.startsWith(o))) : jobs;
@@ -184,11 +177,10 @@ const holder = Number(fs.existsSync(lock) ? fs.readFileSync(lock, 'utf8') : 0);
 if (holder && fs.existsSync('/proc/' + holder)) { console.log('SCHEDULED_SKIPPED: run ' + holder + ' is still going'); process.exit(0); }
 fs.writeFileSync(lock, String(process.pid));
 
-// Everything a job starts carries this run's mark. What is left is stopped after the job and when the run is told to
-// end; what a killed run left behind, by the next one.
 const mark = 'zl-' + process.pid;
 const sweep = (match) => stopMarked(match);
-sweep((m) => /^zl-\d+$/.test(m) && !fs.existsSync('/proc/' + m.slice(3)));
+const sweepLeftoversOfKilledRuns = () => sweep((m) => /^zl-\d+$/.test(m) && !fs.existsSync('/proc/' + m.slice(3)));
+sweepLeftoversOfKilledRuns();
 for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(signal, () => { sweep((m) => m === mark); fs.rmSync(lock, { force: true }); process.exit(143); });
 
 const wireweave = process.env.WIREWEAVE_DIR || path.join(root, '..', 'wireweave');
@@ -214,15 +206,14 @@ const run = async (job, index) => {
   const dir = path.join(scratch, job.name);
   fs.mkdirSync(dir, { recursive: true });
   const env = { CHROME_EXE: chrome, TMPDIR: dir, OUT_DIR: dir, SHOT_DIR: path.join(dir, 'shots'), PORT: 5800 + index, RELAY_PORT: 8500 + index, BLOSSOM_PORT: 8700 + index, CDP_BASE: 12000 + index * 20, RELAY_BASE: 8900 + index * 20, SHARESIES_DIR: sharesies || '/nonexistent/sharesies', SHARESIES_GIT: checkout, ZL_RUN: mark, ...job.env };
-  // SCHED_NO_GATE: for a run that is itself inside a window and already holds the host.
-  const ticket = process.env.SCHED_NO_GATE ? [] : ['node', path.join(hyperagent, 'scripts', 'gate-ticket.cjs'), 'run', 'zellous-sched-' + job.name, '--'];
+  const insideAHeldGateWindow = !!process.env.SCHED_NO_GATE;
+  const ticket = insideAHeldGateWindow ? [] : ['node', path.join(hyperagent, 'scripts', 'gate-ticket.cjs'), 'run', 'zellous-sched-' + job.name, '--'];
   const result = await start([...ticket, 'env', ...Object.entries(env).map(([k, v]) => k + '=' + v), 'timeout', '--foreground', String(job.seconds), 'node', 'scripts/ship/' + job.script + '.mjs', ...job.args], { ...process.env, ZL_RUN: mark, GATE_FORCE: '1', GATE_TREE: 'wip' });
   const left = sweep((m) => m === mark);
   if (left.length) console.log('stopped ' + left.length + ' process' + (left.length === 1 ? '' : 'es') + ' ' + job.name + ' left running');
   const log = (result.stdout || '') + (result.stderr || '');
   fs.writeFileSync(path.join(out, job.name + '.log'), log);
   fs.rmSync(dir, { recursive: true, force: true });
-  // A red run breaks a safeguard on purpose: its FAIL lines are the catches, and it passes on its own RED_OK line.
   const red = job.args.includes('--red');
   const bad = log.split('\n').filter((l) => !/^ok\b/.test(l) && (red ? /^[A-Z0-9_]+_(RED_FAIL|NOT_RUN)\b/.test(l) : /^FAIL\b|^[A-Z0-9_]+_(FAIL|NOT_RUN)\b|"ok":false/.test(l)));
   if (red && !bad.length && !/^[A-Z0-9_]+_RED_OK\b/m.test(log)) bad.push('no RED_OK line');

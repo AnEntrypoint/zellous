@@ -4,16 +4,13 @@ import net from 'node:net';
 import { pathToFileURL } from 'node:url';
 import { waitFor } from './wait-for.mjs';
 
-// A host that restarted, seen through a slow relay: it still holds the old goodbye and hands it over after another
-// relay has handed over the new hello. Real data sessions over real WebRTC (node-datachannel, from the sharesies
-// checkout), two relays on this host, one of them answering late.
 const dir = path.resolve(process.env.WIREWEAVE_DIR || new URL('../../../wireweave', import.meta.url).pathname);
 if (process.argv.includes('--red')) {
   const { mutated, redRun } = await import('./term-rig.mjs');
   const { rmSync } = await import('node:fs');
   const cases = [
-    ['with data presence read as it arrives', ['src/data.js', 'if (outOfOrder(this.presenceSeen.get(event.pubkey), mark)) return;', ''], 'order-data'],
-    ['with voice presence read as it arrives', ['src/voice.js', 'if (outOfOrder(this._presenceOrder.get(event.pubkey), mark)) return;', ''], 'order-voice'],
+    ['with data presence read as it arrives', ['src/data.js', 'if (outOfOrder(before, mark)) return;', ''], 'order-data'],
+    ['with voice presence read as it arrives', ['src/voice.js', 'if (outOfOrder(this._presenceOrder.get(pk), mark)) return;', ''], 'order-voice'],
     ['with the end of a replaced connection closing the new one', ['src/data.js', 'if (this.peers.get(peerPubkey) !== peer) return;', ''], 'order-stale'],
     ['with signals of an earlier session applied', ['src/data.js', 'if (data.peerSince && data.peerSince !== this.sessionStart) return;', ''], 'order-again'],
     ['with an older session never heard again', ['src/presence-order.js', 'return next.at <= seen.at + OTHER_SESSION_S;', 'return true;'], 'order-rule'],
@@ -45,7 +42,6 @@ const session = (ww) => createDataSession({ fsm: ww.fsm, xstate, relayPool: ww.p
 
 const prompt = new EphemeralRelay({ WebSocketServer, verifyEvent: nostrTools.verifyEvent });
 const slow = new EphemeralRelay({ WebSocketServer, verifyEvent: nostrTools.verifyEvent });
-// In front of the slow relay: what is sent to it goes at once, what it answers arrives late.
 const LATE_MS = 3000;
 const delayed = [];
 const freePort = () => new Promise((resolve) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => resolve(port)); }); });
@@ -80,7 +76,6 @@ const until = (fn, ms = 20000) => waitFor(fn, { timeout: ms, interval: 100, what
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 try {
-  // The host's first session: its hello and goodbye reach the slow relay.
   const first = person([slow.url]);
   await until(() => first.pool.connectedCount() === 1);
   const secret = first.auth.nsecEncode();
@@ -91,7 +86,6 @@ try {
   await before.disconnect();
   await pause(600);
   first.pool.disconnect?.();
-  // It starts again and reaches only the prompt relay: the slow one goes on holding the goodbye.
   await pause(1100);
   const again = person([prompt.url], secret);
   await until(() => again.pool.connectedCount() === 1);
@@ -110,7 +104,6 @@ try {
   const got = await until(() => heard.includes('after'), 5000);
   check('order-data a guest stays connected to a restarted host when a slow relay hands over the old goodbye afterwards', up && arrived && sent && got && guest.getPeers().includes(again.auth.pubkey), 'connected ' + up + ', goodbye delivered late ' + arrived + ', still sends ' + sent + ', heard ' + heard.join());
 
-  // The host leaves and comes straight back: the connection that was closed for the goodbye reports its end late.
   await host.disconnect();
   await host.connect(room, { displayName: 'host' });
   const back = await until(() => guest.send(again.auth.pubkey, 'back'), 15000);
@@ -118,7 +111,6 @@ try {
   const still = guest.send(again.auth.pubkey, 'still') && await until(() => heard.includes('still'), 5000);
   check('order-again a guest reconnects to a host that leaves and comes straight back, and stays', back && still, 'reconnected ' + back + ', still there ' + still);
 
-  // A goodbye and the hello after it read back to back: the closed connection reports its end after the new one exists.
   const hostSays = async (action, at) => again.auth.sign({ kind: 30078, created_at: at, tags: [['d', 'wireweave-data:' + guest.roomId], ['action', action]], content: JSON.stringify({ action, name: 'host', ts: Date.now(), since: host.sessionStart }) });
   const stamp = guest.presenceSeen.get(again.auth.pubkey).at;
   guest._onPresence(await hostSays('leave', stamp + 1));
@@ -127,7 +119,6 @@ try {
   await pause(2000);
   check('order-stale the connection that replaced one is not closed by the end of the one before', !!fresh && guest.peers.get(again.auth.pubkey) === fresh, 'made ' + !!fresh + ', still there ' + (guest.peers.get(again.auth.pubkey) === fresh));
 
-  // Voice reads presence by the same order: a goodbye of an earlier session after the hello of a later one.
   const listener = person([prompt.url]);
   const voice = listener.ensureVoice({ serverId: 'x', displayName: 'listener' });
   const speaker = nostrTools.generateSecretKey();

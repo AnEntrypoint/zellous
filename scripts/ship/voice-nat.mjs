@@ -2,32 +2,31 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { evalPoll, wait, failures, report, startRig, stopRig, reapBrowsers, spawnPeer, makeServerWithVoice, joinServer, joinVoice, closeAll, TONES, wireweaveDir } from './voice-room-rig.mjs';
+import { evalPoll, wait, failures, report, startRig, stopRig, reapBrowsers, spawnPeer, makeServerWithVoice, joinServer, joinVoice, closeAll, TONES, wireweaveDir, openVoicePage, closeVoicePage } from './voice-room-rig.mjs';
+import { hostAddress, startTurnResponder } from './turn-responder.mjs';
 import { startNat, behindRouter } from './natbox.mjs';
 
-// Voice between browsers behind simulated routers (natbox.mjs), with no setting touched.
-//   steps  one person's router gives each destination the next port: the two connect directly.
-//   random one person's router gives each destination a random port: two people alone are told why they cannot
-//          hear each other; a third who can be reached joins and the sound is carried by itself.
-//   cone   ordinary routers: direct, and nothing is carried.
-// --red runs steps without port prediction and random with carrying off by default.
 const parts = process.argv.slice(2).filter((a) => !a.startsWith('-'));
-const wanted = parts.length ? parts : ['steps', 'random', 'cone'];
+const wanted = parts.length ? parts : ['steps', 'random', 'cone', 'turn'];
 
 if (process.argv.includes('--red')) {
   const cases = [
-    ['without port prediction the two behind stepping ports never connect', 'steps', 'port-predict.js', [['if (step > STEP_MAX) return [];', 'return [];']], 'nat-direct'],
-    ['with carrying never on nobody is carried', 'random', 'voice-carry.js', [['let on = true;', 'let on = false;'], ['on = !!value;', 'on = false;']], 'nat-carried'],
+    ['without port prediction the two behind stepping ports never connect', 'steps', [['port-predict.js', 'if (step > STEP_MAX) return [];', 'return [];']], 'nat-direct'],
+    ['with forwarding off nobody is passed on', 'random', [['linkage.js', 'let forwarding = forward;', 'let forwarding = false;'], ['mesh/node.js', 'let forwarding = forward;', 'let forwarding = false;']], 'nat-forwarded'],
   ];
   let all = true;
-  for (const [name, part, file, changes, expect] of cases) {
+  for (const [name, part, changes, expect] of cases) {
     const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'nat-red-'));
     for (const entry of fs.readdirSync(wireweaveDir)) {
       if (entry === 'node_modules') fs.symlinkSync(path.join(wireweaveDir, entry), path.join(copy, entry));
       else if (!entry.startsWith('.')) fs.cpSync(path.join(wireweaveDir, entry), path.join(copy, entry), { recursive: true });
     }
-    const target = path.join(copy, 'src', file);
-    fs.writeFileSync(target, changes.reduce((source, [from, to]) => { if (!source.includes(from)) throw new Error('not found: ' + from); return source.replace(from, () => to); }, fs.readFileSync(target, 'utf8')));
+    for (const [file, from, to] of changes) {
+      const target = path.join(copy, 'src', file);
+      const source = fs.readFileSync(target, 'utf8');
+      if (!source.includes(from)) throw new Error('not found in ' + file + ': ' + from);
+      fs.writeFileSync(target, source.replace(from, () => to));
+    }
     const run = spawnSync(process.execPath, [process.argv[1], part], { env: { ...process.env, WIREWEAVE_DIR: copy }, encoding: 'utf8', timeout: 400000 });
     const caught = String(run.stdout).split('\n').find((l) => l.startsWith('FAIL  ' + expect));
     all = !!caught && run.status === 1 && all;
@@ -56,11 +55,10 @@ const talk = async (peer) => {
   await peer.page.evaluate(() => { window.nostrVoice.session().setPttMode(false); window.nostrVoice.setMuted(false); });
   peer.key = await keyOf(peer);
 };
-const room = async (hubKind, otherKind) => {
-  const h = await arrive('h', hubKind);
+const room = async (firstKind, otherKind) => {
+  const h = await arrive('h', firstKind);
   const sid = await makeServerWithVoice(h);
   const x = await arrive('x', otherKind, sid);
-  await h.page.evaluate(() => { window.nostrVoice.session().stableRelay = true; });
   await talk(h);
   await talk(x);
   return { h, x, sid };
@@ -88,7 +86,16 @@ const hears = async (label, peer, from) => {
   const heard = await until(30000, async () => { const h = await loudest(peer, from); return h && h.db > -60 && Math.abs(h.hz - from.hz) <= 12 ? h : null; });
   report(!!heard, label + ' ' + peer.tag + ' hears ' + from.tag + ': ' + JSON.stringify(heard));
 };
-const status = (peer) => peer.page.evaluate(() => window.nostrVoice.session().carry.status());
+const pathTo = (peer, other) => peer.page.evaluate((pk) => window.nostrVoice.session().peerPath(pk), other.key);
+const allPaths = (peer) => peer.page.evaluate(() => window.nostrVoice.session().peerPaths().map((p) => p.path));
+const forwardedNote = (peer) => peer.page.evaluate(() => { const e = document.querySelector('#zl-forwarded-note'); return e && !e.hidden ? e.textContent : ''; });
+const turnWarning = (peer) => peer.page.evaluate(() => { const e = document.querySelector('#zl-turn-warning'); if (!e || e.hidden) return null; const box = e.getBoundingClientRect(); return { text: e.textContent, width: Math.round(box.width), fontPx: parseFloat(getComputedStyle(e).fontSize) }; });
+const setRelayServer = async (peer, line) => {
+  await openVoicePage(peer.page);
+  await peer.page.locator('#vx-turn-list').fill(line);
+  await peer.page.locator('#vx-turn-save').click();
+  await closeVoicePage(peer.page);
+};
 const shownNotice = (peer) => peer.page.evaluate(() => document.querySelector('.ds-g3-voice [role=alert]')?.textContent || '');
 
 const run = {
@@ -97,14 +104,14 @@ const run = {
     const direct = await until(60000, async () => (await connectionTo(x, h)) === 'connected');
     report(!!direct, 'nat-direct stepping ports: x and h connect directly: ' + (await connectionTo(x, h)) + ', router passed ' + x.router.passed + ' dropped ' + x.router.dropped);
     if (!direct) {
-      if (process.env.NAT_LOG) for (const p of [h, x]) console.log(p.tag, p.router.stun, p.router.next, p.router.maps.size, JSON.stringify(await p.page.evaluate(() => ({ debug: window.nostrVoice.session().debug(), log: (window.__hubLog || []).filter((e) => e.type === 'dbg').slice(-60).map((e) => [e.t, e.k, e.peer, e.state, e.type, e.n, e.why, e.err].filter((v) => v !== undefined).join(' ')), patched: String(window.RTCPeerConnection).slice(0, 60) }))));
+      if (process.env.NAT_LOG) for (const p of [h, x]) console.log(p.tag, p.router.stun, p.router.next, p.router.maps.size, JSON.stringify(await p.page.evaluate(() => ({ debug: window.nostrVoice.session().debug(), log: (window.__voiceLog || []).filter((e) => e.type === 'dbg').slice(-60).map((e) => [e.t, e.k, e.peer, e.state, e.type, e.n, e.why, e.err].filter((v) => v !== undefined).join(' ')), patched: String(window.RTCPeerConnection).slice(0, 60) }))));
       return;
     }
     await hears('nat-direct', x, h);
     await hears('nat-direct', h, x);
-    const predicted = await h.page.evaluate(() => (window.__hubLog || []).filter((e) => e.k === 'predict').length);
+    const predicted = await h.page.evaluate(() => (window.__voiceLog || []).filter((e) => e.k === 'predict').length);
     report(predicted > 0, 'nat-direct h tried ports ahead of those x showed: ' + predicted);
-    report((await status(x)).links.length === 0, 'nat-direct nothing is carried');
+    report((await pathTo(x, h)).path === 'direct', 'nat-direct nothing is passed on: ' + JSON.stringify(await pathTo(x, h)));
   },
   async random() {
     const { h, x, sid } = await room('cone', 'random');
@@ -113,13 +120,32 @@ const run = {
     report((await connectionTo(x, h)) !== 'connected', 'nat-alone x and h have no direct connection');
     const c = await arrive('c', 'open', sid);
     await talk(c);
-    const carried = await until(150000, async () => (await status(x)).received > 50 && (await status(h)).received > 50);
-    report(!!carried, 'nat-carried the third person carries both ways with nothing switched on: ' + JSON.stringify(await status(x)));
-    if (!carried) return;
-    await hears('nat-carried', x, h);
-    await hears('nat-carried', h, x);
+    const forwarded = await until(150000, async () => { const there = await pathTo(x, h); return there.path === 'forwarded' && there.via === c.key && (await pathTo(h, x)).path === 'forwarded'; });
+    report(!!forwarded, 'nat-forwarded the third person passes both ways on with nothing switched on: ' + JSON.stringify(await pathTo(x, h)));
+    if (!forwarded) return;
+    await hears('nat-forwarded', x, h);
+    await hears('nat-forwarded', h, x);
+    const note = await until(10000, () => forwardedNote(x));
+    report(/passed on through/.test(note || ''), 'nat-forwarded the page notes it quietly: ' + JSON.stringify(note));
+    report((await turnWarning(x)) === null, 'nat-forwarded no TURN warning');
     const cleared = await until(30000, async () => !(await shownNotice(x)));
-    report(!!cleared, 'nat-carried the notice is gone: ' + JSON.stringify(await shownNotice(x)));
+    report(!!cleared, 'nat-forwarded the notice is gone: ' + JSON.stringify(await shownNotice(x)));
+  },
+  async turn() {
+    const relay = await startTurnResponder({ username: 'witness', password: 'passphrase-one', relayIp: hostAddress() });
+    try {
+      const h = await arrive('h', 'random');
+      const sid = await makeServerWithVoice(h);
+      const x = await arrive('x', 'random', sid);
+      for (const peer of [h, x]) await setRelayServer(peer, relay.url + ' witness passphrase-one');
+      await talk(h);
+      await talk(x);
+      const onRelay = await until(150000, async () => (await pathTo(x, h)).path === 'turn');
+      report(!!onRelay, 'nat-turn with nobody to pass it on, the pair falls back to the relay server: ' + JSON.stringify(await pathTo(x, h)) + ' ' + JSON.stringify(relay.seen));
+      const warning = await until(10000, () => turnWarning(x));
+      report(!!warning && /WARNING: NOT A DIRECT CONNECTION/.test(warning.text) && warning.fontPx >= 18 && warning.width >= 500, 'nat-turn the page warns in large print and says why: ' + JSON.stringify(warning));
+      await hears('nat-turn', x, h);
+    } finally { relay.close(); }
   },
   async cone() {
     const { h, x, sid } = await room('cone', 'cone');
@@ -129,8 +155,9 @@ const run = {
     report(!!direct, 'nat-cone ordinary routers connect directly');
     await hears('nat-cone', x, h);
     await wait(25000);
-    const counts = await Promise.all([h, x, c].map(status));
-    report(counts.every((s) => s.sent === 0 && s.forwarded === 0 && !s.asked && s.links.length === 0), 'nat-cone nothing is carried or asked for: ' + JSON.stringify(counts.map((s) => [s.sent, s.forwarded, s.links.length])));
+    const paths = await Promise.all([h, x, c].map(allPaths));
+    report(paths.every((list) => list.length === 2 && list.every((p) => p === 'direct')), 'nat-cone every pair is direct: ' + JSON.stringify(paths));
+    report((await forwardedNote(x)) === '' && (await forwardedNote(h)) === '', 'nat-cone nothing is shown as passed on');
     report((await shownNotice(x)) === '' && (await shownNotice(h)) === '', 'nat-cone no notice');
   },
 };

@@ -2,9 +2,6 @@ import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-// File stores as pure functions with real keys: pairing, grants, who may issue one, who may deposit and fetch, the
-// record that names a store, and the audit entries read back. With a sharesies checkout (SHARESIES_DIR) their own
-// pairing answer and grant reader are run against ours.
 const dir = path.resolve(process.env.WIREWEAVE_DIR || new URL('../../../wireweave', import.meta.url).pathname);
 const peer = path.resolve(process.env.SHARESIES_DIR || new URL('../../../sharesies', import.meta.url).pathname);
 if (process.argv.includes('--red')) {
@@ -12,7 +9,7 @@ if (process.argv.includes('--red')) {
   const { rmSync } = await import('node:fs');
   const S = 'src/policy/stores.js';
   const cases = [
-    ['with extra fields read from a pairing answer', ['src/store-pairing.js', "if (Object.keys(c).some((k) => !FIELDS.includes(k)) || ", 'if ('], 'store-pair'],
+    ['with extra fields read from a pairing answer', ['src/store-pairing.js', "if (Object.keys(c).some((k) => !PAIRING_FIELDS.includes(k)) || ", 'if ('], 'store-pair'],
     ['with anyone allowed to issue', [S, "if (author === key || !decide({ state, subject: author, permission: 'cap-host:store', now }).allow) continue;", 'if (author === key) continue;'], 'store-issue', [S, "['cap-host:store', 'view', 'upload'].every((permission) => decide({ state, subject: issuer, permission, channel, now }).allow);", 'true;']],
     ['without the issuer being able to upload there', [S, "['cap-host:store', 'view', 'upload'].every", "['cap-host:store'].every"], 'store-issuer'],
     ['without revocation above', [S, '|| positionOf(state, grant.by) < positionOf(state, s.by)', ''], 'store-revoked-above'],

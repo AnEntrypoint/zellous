@@ -110,7 +110,7 @@ Dated audit narratives, fixed-bug notes and the learning-audit log are in `docs/
 
 The user crontab (`/config/crontab`, block `zellous-opt-in-witnesses`) starts `node scripts/ship/scheduled.mjs` daily at 02:00 UTC and appends to `/config/logs/zellous-scheduled.log`. It witnesses the shared checkouts as they are at that moment; the first line of `.ship/scheduled/result.txt` names the heads.
 - A red run writes `../hyperagent/specs/zellous-RED-opt-in-witnesses.md` (`ALERT_FILE`), which shows as a spec line in the hyperagent cycle output; a later full green run removes it. A filtered run never removes it.
-- Rerun some jobs by name prefix: `node scripts/ship/scheduled.mjs voice-rejoin account-`.
+- Rerun some jobs by name prefix: `node scripts/ship/scheduled.mjs voice-restart account-`.
 - A second run while one is going prints `SCHEDULED_SKIPPED`. Scratch goes under `/config/tmp/zl-scheduled` and each job's directory is removed when it ends.
 - The account jobs need Node 22 (`NODE22_BIN`) and the relay packages built for it (`RELAY_IMPL_DIR`, default `/config/.cache/zellous-relay-impl-node22`); see the next section.
 - Not scheduled: `parity.mjs` (no game-3 copy), `thread-catchup.mjs` (needs a speech corpus), everything that talks to public relays or a live room, and the measurement labs.

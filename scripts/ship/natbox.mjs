@@ -1,10 +1,5 @@
 import dgram from 'node:dgram';
 
-// Home routers for browsers on one host, in userspace. Each public port is a UDP socket here; a browser sends to
-// it, and the datagram leaves by the sender's own public port for the other side to see, if the receiving router
-// lets it in. Kinds: 'cone' (one public port; lets in what it has sent to), 'open' (one port; lets anyone in),
-// 'steps' (a new port for every destination, counting up), 'random' (a new random port for every destination).
-// Each router has its own two STUN addresses, which is how a sender is known.
 const COOKIE = 0x2112a442;
 const POOL = 700;
 
@@ -80,8 +75,6 @@ export const startNat = async (ip) => {
   };
 };
 
-// Run in the page before it joins: its connections use the given router's STUN addresses, and no host address of
-// the other side reaches them, as when both sit behind routers.
 export const behindRouter = (stun) => {
   const Native = window.RTCPeerConnection;
   const host = / typ host/;
@@ -92,6 +85,6 @@ export const behindRouter = (stun) => {
     const sdp = description && description.sdp;
     return remote.call(this, sdp ? { type: description.type, sdp: sdp.split('\n').filter((l) => !(l.startsWith('a=candidate:') && host.test(l))).join('\n') } : description, ...rest);
   };
-  window.RTCPeerConnection = function (config) { return new Native({ ...config, iceServers: stun.map((urls) => ({ urls })) }); };
+  window.RTCPeerConnection = function (config) { return new Native({ ...config, iceServers: [...stun.map((urls) => ({ urls })), ...(config?.iceServers || []).filter((s) => /^turns?:/.test([].concat(s.urls)[0]))] }); };
   window.RTCPeerConnection.prototype = Native.prototype;
 };

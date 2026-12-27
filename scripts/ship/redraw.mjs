@@ -214,7 +214,7 @@ const report = (scenario, stats, budget) => {
 async function main() {
   const wav = micWav();
   const rig = await startRig();
-  const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--use-file-for-fake-audio-capture=' + wav, '--autoplay-policy=no-user-gesture-required'], ...(process.env.CHROME_EXE ? { executablePath: process.env.CHROME_EXE } : {}) });
+  const browser = await chromium.launch({ headless: false, args: ['--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--use-file-for-fake-audio-capture=' + wav, '--autoplay-policy=no-user-gesture-required'], ...(process.env.CHROME_EXE ? { executablePath: process.env.CHROME_EXE } : {}) });
   try {
     const A = await bootPage(browser, rig, 'A');
     const B = await bootPage(browser, rig, 'B');

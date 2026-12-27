@@ -3,6 +3,7 @@ import { TYPE_HOW, uncontained } from '../../features/terminal-share.js';
 import { showTerminalAccess } from '../../features/terminal-access.js';
 import { currentTerminalEntry, openTerminalShare } from '../../features/terminal-entry.js';
 import { reportFailure } from '../../failure.js';
+import { watchGuestPaths } from '../../features/path-notice.js';
 import { cachedVerify, createShareWatch, standingGrants } from './shares.js';
 import { attachTerminal } from './terminal.js';
 
@@ -12,7 +13,6 @@ const RENEW_MS = 5 * 60 * 1000;
 const BUFFER_LIMIT = 200000;
 const clean = (text) => String(text || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').slice(0, 80);
 
-// Shown from the moment of joining, so it is read before typing is ever given.
 const typingWarning = (sandbox, mine) => {
   const caps = window.__zellous.capabilities;
   if (caps.isContained(sandbox)) return '';
@@ -156,7 +156,6 @@ registerModule({
       if (!share) throw new Error('That share has ended');
       leave();
       const { delegation } = share;
-      // A forwarded app has no screen to watch here, so whoever may give access joins only to read who is connected.
       if (delegation.owner === ww.auth.pubkey || (delegation.cap === 'forward' && canGrant(delegation))) await give(delegation, { user: ww.auth.pubkey }, kindOf(delegation).weak);
       const guest = window.__zellous.terminalGuest({ delegation, nostrTools: window.NostrTools, xstate: ctx.xstate, fsm: ww.fsm, sign: (template) => ww.auth.sign(template) });
       const entry = { guest, delegation, buffer: [], held: 0, size: null, screen: null, node: null };
@@ -174,6 +173,7 @@ registerModule({
       guest.addEventListener('fault', (e) => reportFailure('Terminal session', new Error(e.detail.message)));
       paint();
       await guest.join();
+      watchGuestPaths(guest, 'terminal', () => 'the machine sharing the terminal');
     };
 
     const attach = () => {

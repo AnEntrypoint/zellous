@@ -38,12 +38,11 @@ Kind **30078**, signed by `988af764450d7128e20e8d31004efb717fd10abfd79e572244658
 and `created_at` older than 7 days. Kind 5 with `["k","30078"]` and per record `["a","30078:<signer>:<d>"]` and `["e",<id>]`, 100 records a batch, paced, read back per relay. Run again against the relays on 2026-12-05 (read only): 2,755 records, 2,752 addresses, **all** matching, all with the signer as `<from>`, none with an expiration, 5 rooms, 2026-11-25 to 12-03; primal 2,636, sathoarder 605, nostr.net 319, purplerelay 30, damus 17. NIP-09 deletion is a request; a relay may keep them. The pattern does not match sealed records, which expire on their own. The bot identities per occupied channel sign the bridge's newer ones: those written before it moves have no expiration, and the same pattern with their keys finds them.
 
 ## Who learns what afterwards
-A relay: who signals whom, when, how often and how large; the room. The other peer: the addresses, as before, unless the person uses relay-only calls. Presence still says who is in which room.
+A relay: who signals whom, when, how often and how large; the room. The other peer: the addresses, as before. Presence still says who is in which room.
 
 ## Cost, measured on this host (two clients by clicks, local relays, 3 runs each way)
 - Until both hear each other: 8.2, 8.5, 8.3 s sealed; 8.2, 8.2, 8.3 s with sealing removed (the figure includes the two clicks and their pauses).
 - Signal content: 785 to 786 bytes a signal plain, 1,137 to 1,248 sealed. Presence gains `vk` (72 bytes) and loses `reflexive`.
-- A relay restart in a room of three: the listeners hear the restarted relay after 1.7 to 3.1 s sealed (18 readings, mean 2.2) and 1.4 to 2.4 s with the library before (12 readings, mean 2.1), host load 9 to 20. `hub-handover` (limit 2.5 s) failed in 3 of 4 runs of the new library and 0 of 2 of the old, and `latejoin` (3 s) 2 of 3 against 0 of 2 (old once 4.6 s after the join, within its other bound). In the traced handover run no sealed signal of the new stay waited for its key (only the dead stay's goodbye did), and the trace of the failed late join shows none at all: the joiner waits on the dead hub until the others give it up. To be read again on a quiet host.
 
 ## Threat model and abuse cases
 | Case | Answer |

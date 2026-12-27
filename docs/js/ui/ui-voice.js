@@ -2,7 +2,7 @@ const OWNER_OFFLINE_COLOR = '#f0b232';
 const STAFF = { admin: { name: 'Admin', color: '#f23f43' }, moderator: { name: 'Moderator', color: '#23a55a' } };
 const uiMembers = {
   categories() {
-    const voiceKeys = state.voiceConnected && window.__zellous.voice ? [...(window.__zellous.voice.session().sfu?.seen?.keys() || [])] : [];
+    const voiceKeys = state.voiceConnected && window.__zellous.voice ? [...(window.__zellous.voice.session().seen?.keys() || [])] : [];
     const inVoice = (state.voiceParticipants || []).filter((p) => !p.isLocal && /^nostr-/.test(p.key || '')).map((p) => ({ id: voiceKeys.find((k) => k.startsWith(p.key.slice(6))), username: p.identity })).filter((p) => p.id);
     const chatMembers = state.roomMembers || [];
     const voiceIds = new Set(inVoice.map((p) => p.id));

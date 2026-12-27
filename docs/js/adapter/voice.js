@@ -4,15 +4,12 @@ import { reportFailure } from '../failure.js';
 import { startMicTest, stopMicTest, setMicLoopback, setMicTestGain } from '../features/mic-test.js';
 import { playTestSound } from '../features/test-sound.js';
 import { turnText, saveTurn, checkTurn } from '../features/turn-settings.js';
-import { CARRY_SETTING, carryWanted } from '../features/carry-setting.js';
 
 const LEVEL_WORDS = { good: 'Good connection', fair: 'Fair connection', poor: 'Poor connection', unknown: 'Measuring connection' };
-const linkView = (l) => (l ? { level: l.level, text: l.rttMs == null ? LEVEL_WORDS.unknown : LEVEL_WORDS[l.level] + ' · ' + l.rttMs + ' ms · ' + l.lossPct + '% loss' + (l.viaHub ? ' (through the hub)' : '') } : null);
+const linkText = (l, nameOf) => (l.forwarded ? 'Forwarded through ' + nameOf(l.via) : l.rttMs == null ? LEVEL_WORDS.unknown : LEVEL_WORDS[l.level] + ' · ' + l.rttMs + ' ms · ' + l.lossPct + '% loss');
+const linkView = (l, nameOf = () => 'another person') => (l ? { level: l.level, text: linkText(l, nameOf) } : null);
 
-const PATCH_SIGNALS = { inputId: 'inputDeviceId', outputId: 'outputDeviceId', forceTurn: 'forceTurnEnabled' };
-const persistSetting = (name, value) => {
-  try { localStorage.setItem(name, typeof value === 'boolean' ? (value ? '1' : '0') : String(value)); } catch (e) { reportFailure('Could not save voice setting ' + name, e); }
-};
+const PATCH_SIGNALS = { inputId: 'inputDeviceId', outputId: 'outputDeviceId' };
 
 export function buildVoice({ v, S, call }) {
   let relayReport = '';
@@ -21,11 +18,8 @@ export function buildVoice({ v, S, call }) {
   const applyVoicePatch = (patch) => {
     if ('mode' in patch && S.vadEnabled) S.vadEnabled.value = patch.mode === 'vad';
     for (const [key, signalName] of Object.entries(PATCH_SIGNALS)) if (key in patch && S[signalName]) S[signalName].value = patch[key];
-    if ('forceTurn' in patch) persistSetting(PATCH_SIGNALS.forceTurn, patch.forceTurn);
     const lk = window.nostrVoice;
     if (!lk) return;
-    if ('forceTurn' in patch && lk.setForceRelay) lk.setForceRelay(!!patch.forceTurn);
-    if ('carry' in patch) { persistSetting(CARRY_SETTING, !!patch.carry); lk.setCarry(!!patch.carry); if (S.voiceSettingsVersion) S.voiceSettingsVersion.value += 1; }
     if ('outputId' in patch && lk.applyOutputSettings) lk.applyOutputSettings();
     if ('inputId' in patch) { lk.switchInput(v('inputDeviceId', null)); lk.settings.loadProfileFor(lk.settings.deviceKey()); if (v('micTest', null)) beginMicTest(v('micTest', null).loopback); }
   };
@@ -66,7 +60,7 @@ export function buildVoice({ v, S, call }) {
     const lk = window.nostrVoice;
     const links = v('voiceLinks', null);
     if (p.isLocal || !p.pubkey || !lk || !lk.settings) return {};
-    return { volume: lk.settings.peerVolume(p.pubkey), localMuted: lk.settings.peerMuted(p.pubkey), link: linkView(links && links.links[p.pubkey]) };
+    return { volume: lk.settings.peerVolume(p.pubkey), localMuted: lk.settings.peerMuted(p.pubkey), link: linkView(links && links.links[p.pubkey], (via) => (v('voiceParticipants', []).find((q) => q.pubkey === via) || {}).identity || 'another person') };
   };
   const advancedSnapshot = () => {
     const lk = window.nostrVoice;
@@ -95,7 +89,6 @@ export function buildVoice({ v, S, call }) {
       screenShareSupported: canShare(),
       voiceParticipants: (v('voiceSettingsVersion', 0), v('voiceParticipants', [])).map(p => ({ ...p, ...peerView(p), videoKey: p.hasVideo && (v('voiceVideos', {}) || {})[p.key] ? p.key : null, speaking: speakingKeys.includes(p.key), muted: !!p.isMuted, color: (window.__zellous.helpers.getAvatarColor && window.__zellous.helpers.getAvatarColor(p.isLocal ? (window.state.userId || window.state.nostrPubkey) : p.identity)) || 'var(--accent)' })),
       voiceListenOnly: v('voiceListenOnly', false),
-      voiceHubLine: v('voiceHubLine', ''),
       voiceNotice: v('voiceNotice', ''),
       voiceLink: linkView(v('voiceLinks', null) && v('voiceLinks', null).own),
       micTest: v('micTest', null),
@@ -106,7 +99,7 @@ export function buildVoice({ v, S, call }) {
       pttUiMode: v('vadEnabled', false) ? 'vad' : 'ptt',
       isSpeaking: v('pttState', 'idle') === 'live',
       voicePttHold: v('voiceConnected', false) && !v('pttDisabled', false) && v('pttLabel', '') === 'Hold to talk',
-      voicePage: settingsShown() ? { advanced: advancedSnapshot(), mode: v('vadEnabled', false) ? 'vad' : 'ptt', forceTurn: v('forceTurnEnabled', false), carry: (v('voiceSettingsVersion', 0), carryWanted()), hubLine: v('voiceHubLine', ''), relay: (v('voiceSettingsVersion', 0), { text: turnText(), report: relayReport }), micTest: v('micTest', null), canShare: canShare() } : null,
+      voicePage: settingsShown() ? { advanced: advancedSnapshot(), mode: v('vadEnabled', false) ? 'vad' : 'ptt', relay: (v('voiceSettingsVersion', 0), { text: turnText(), report: relayReport }), micTest: v('micTest', null), canShare: canShare() } : null,
     }); },
     actions: {
       toggleCamera: () => call(() => { const api = window.nostrVoice; if (!api) return; api.setCamera(!(v('voiceParticipants', []) || []).some(p => p.isLocal && p.hasVideo && !p.screen)); }),
@@ -151,7 +144,7 @@ export function buildVoice({ v, S, call }) {
         if (!r.ok) throw new Error('Could not import: ' + r.error);
         window.ui.showToast('Voice settings imported', 3000, 'info');
       }),
-      voiceAdvancedRoom: (policy) => call(() => window.nostrVoice.publishRoomQuality(policy).then(() => window.ui.showToast(policy ? 'Room quality updated' : 'Room quality back to the hub default', 3000, 'info'))),
+      voiceAdvancedRoom: (policy) => call(() => window.nostrVoice.publishRoomQuality(policy).then(() => window.ui.showToast(policy ? 'Room quality updated' : 'Room bitrate limit cleared', 3000, 'info'))),
       voiceAdvancedRejoin: () => call(async () => {
         const name = v('voiceChannelName', '');
         const ch = (window.state.channels || []).find((c) => c.name === name && trait(c.type, 'voice'));

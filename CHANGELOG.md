@@ -1,5 +1,11 @@
 The entries from `2026-08-25` down were written by hand per fix. Everything above them is generated from the git log (`git log --since=2026-08-26`, through the newest entry below (regenerated on 2026-11-29), newest first, one line per commit, subjects verbatim). Bookkeeping commits named `docs: ledger N ship result` (2 of them) are left out; the witnesses and results for each change are in `docs/PENDING_VALIDATION.md` by ledger number.
 
+## December 2026: calls are a direct mesh
+
+- **Relay-only calls has been removed.** It hid your IP address from the other people in a call. Now everyone you call can see your IP address, because calls connect directly. A relay (TURN) server you set is only the last fallback, and the page shows a large warning while traffic goes through it.
+- The room hub is gone. Every pair connects directly; a pair with no direct link is passed on, sealed, by another participant (camera and screen too), and the page notes it quietly.
+- The "Pass audio through another person" and "Current hub" rows are gone.
+
 ## November 2026
 
 - `9575322` ledger 298: parity-zel flush change reverted, text-channel regression measured

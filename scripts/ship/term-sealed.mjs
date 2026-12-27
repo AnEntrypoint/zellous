@@ -1,7 +1,5 @@
 import { check, createRig, eventually, failed, redRun } from './term-rig.mjs';
 
-// A whole terminal share against the sharesies checkout, read back from the relays it used: what a host that seals and
-// the page leave in clear. The delegation keeps the program name (held for a decision) and is not judged here.
 if (process.argv.includes('--red')) {
   const cases = [
     ['without the page saying it opens a sealed answer', ['/features/terminal-share.js', 'if (open) await publish(caps.pairOpensFor(', 'if (0) await publish(caps.pairOpensFor('], 'term-sealed-answer'],
@@ -39,7 +37,7 @@ try {
   const d = (event) => String((event.tags.find((t) => t[0] === 'd') || [])[1]);
   const parsed = (event) => { try { return JSON.parse(event.content); } catch { return {}; } };
   const signals = [...all.values()].filter((e) => d(e).startsWith('wireweave-data-rtc:'));
-  const clear = signals.filter((e) => parsed(e).enc !== 'nip44' || /candidate|ice-pwd|fingerprint|offer|answer|:ice/i.test(e.content + d(e)));
+  const clear = signals.filter((e) => !['nip44', 'nip44-stay'].includes(parsed(e).enc) || /candidate|ice-pwd|fingerprint|offer|answer|:ice/i.test(e.content + d(e)));
   check('term-sealed-signals every signal of the share is sealed: no address, password, fingerprint or kind on a relay', signals.length >= 3 && !clear.length, signals.length + ' signals, ' + clear.length + ' in clear');
   const answers = [...all.values()].filter((e) => d(e).startsWith('zellous-pair:')).map(parsed);
   check('term-sealed-answer the pairing answer holds no program name and no containment report in clear', answers.length >= 1 && answers.every((a) => a.sealed && !a.label && !a.sandbox), JSON.stringify(answers.map((a) => Object.keys(a))));

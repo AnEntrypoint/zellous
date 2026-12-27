@@ -9,13 +9,13 @@ import { setElementGain, outputInfo, configureOutput } from '../features/output-
 import { createVoiceSettings } from '../features/voice-settings.js';
 import { createCamera } from '../features/camera.js';
 import { rnnoiseFactory } from '../features/rnnoise-factory.js';
-import { carryWanted } from '../features/carry-setting.js';
 import { noPathText } from '../features/no-path-text.js';
+import { showPaths } from '../features/path-notice.js';
 
 const LISTEN_ONLY_PREFIX = 'joined listen-only';
 
 const LINK_POLL_MS = 3000;
-const rounded = (l) => (l ? { level: l.level, rttMs: l.rttMs == null ? null : Math.round(l.rttMs / 5) * 5, lossPct: Math.round(l.lossPct || 0), viaHub: !!l.viaHub } : null);
+const rounded = (l) => (l ? { level: l.level, rttMs: l.rttMs == null ? null : Math.round(l.rttMs / 5) * 5, lossPct: Math.round(l.lossPct || 0), forwarded: !!l.forwarded, via: l.via || null } : null);
 
 export function installVoice(ww) {
   applyStoredTurn(ww);
@@ -52,9 +52,8 @@ export function installVoice(ww) {
     if (!blockedAudio.size) AUDIO_GESTURE_EVENTS.forEach((type) => document.addEventListener(type, releaseBlockedAudio));
     blockedAudio.add(el);
   });
-  const followCarry = () => { if (voice.carry && voice.carry.on !== carryWanted()) voice.setCarry(carryWanted()); };
   const ensureVoice = () => {
-    if (voice) { voice.serverId = state.currentServerId || ''; followCarry(); return voice; }
+    if (voice) { voice.serverId = state.currentServerId || ''; return voice; }
     voice = ww.ensureVoice({
       serverId: state.currentServerId || '',
       displayName: (a.pubkey ? chat.resolveProfile(a.pubkey) : 'Guest'),
@@ -139,24 +138,12 @@ export function installVoice(ww) {
       for (const key of Object.keys(state.voiceVideos || {})) if (key !== 'local' && key !== 'preview' && !sharing.has(key)) setVoiceVideo(key, null);
     });
     voice.addEventListener('connected', (e) => { state.voiceChannelName = e.detail.channelName; const list = voice.getParticipants(); applyParticipants(list); publishSpeaking(list); window.ui?.showToast?.('Voice connected', 2000); });
-    const hubName = (pk) => pk === voice.auth.pubkey ? 'You' : (voice.participants.get('nostr-' + pk.slice(0, 12)) || {}).identity || pk.slice(0, 8);
-    const publishHub = () => {
-      const sfu = voice.sfu;
-      const hub = sfu && sfu.hub;
-      if (!hub) { state.voiceHubLine = state.voiceConnected ? 'No hub yet: you are alone or the room is still agreeing.' : ''; return; }
-      const seen = sfu.seen.get(hub);
-      const stable = hub === voice.auth.pubkey ? voice.stableRelay : !!(seen && seen.stable);
-      const lost = [...sfu.seen].find(([pk, s]) => s.stable && pk !== hub);
-      const line = hubName(hub) + (hub === voice.auth.pubkey ? ' are' : ' is') + ' the hub'
-        + (stable ? ' (stable relay).' : ' (agreed by the room).')
-        + (!stable && lost ? ' Fallback: the stable relay ' + hubName(lost[0]) + ' is unavailable and is retried after a cool-down.' : '');
-      if (state.voiceHubLine !== line) state.voiceHubLine = line;
-    };
-    for (const ev of ['hub-changed', 'hub-lost', 'connected', 'participants']) voice.addEventListener(ev, publishHub);
-    voice.addEventListener('paths', (e) => { state.voiceNotice = noPathText(e.detail.list, hubName); });
-    voice.addEventListener('hub-changed', () => pruneVoiceMedia(new Set([...voice.remoteKeys(), ...voice.getParticipants().flatMap((p) => [p.identity, p.key])])));
+    const nameOf = (pk) => pk === voice.auth.pubkey ? 'You' : (voice.participants.get('nostr-' + pk.slice(0, 12)) || {}).identity || pk.slice(0, 8);
+    const paintPaths = () => showPaths('voice', voice.peerPaths(), nameOf);
+    for (const ev of ['peer-path', 'participants']) voice.addEventListener(ev, paintPaths);
+    voice.addEventListener('paths', (e) => { state.voiceNotice = noPathText(e.detail.list, nameOf); });
     voice.addEventListener('media-warning', (e) => { const message = e.detail.message; if (message.startsWith(LISTEN_ONLY_PREFIX)) state.voiceListenOnly = true; window.ui?.showToast?.(message, 4500, 'error'); });
-    voice.addEventListener('disconnected', () => { incomingVideo.clear(); state.voiceHubLine = ''; state.voiceNotice = ''; lastStructure = ''; speakingPending = ''; if (speakingTimer) { clearTimeout(speakingTimer); speakingTimer = null; } state.voiceListenOnly = false; state.voiceChannelName = ''; state.voiceParticipants = []; state.voiceSpeaking = ''; state.voiceDeafened = false; state.micMuted = false; pruneVoiceMedia(null); });
+    voice.addEventListener('disconnected', () => { showPaths('voice', [], nameOf); incomingVideo.clear(); state.voiceNotice = ''; lastStructure = ''; speakingPending = ''; if (speakingTimer) { clearTimeout(speakingTimer); speakingTimer = null; } state.voiceListenOnly = false; state.voiceChannelName = ''; state.voiceParticipants = []; state.voiceSpeaking = ''; state.voiceDeafened = false; state.micMuted = false; pruneVoiceMedia(null); });
     voice.addEventListener('mic', (e) => { state.micMuted = !!e.detail.muted; });
     voice.addEventListener('playback', applyOutputSettings);
     const said = (text) => window.ui?.showToast?.(text, 5000, 'error');
@@ -175,7 +162,6 @@ export function installVoice(ww) {
     }).catch((e) => reportFailure('Could not read the voice connection quality', e));
     voice.addEventListener('connected', () => { stopLinks(); linkTimer = setInterval(readLinks, LINK_POLL_MS); devices.refresh(); });
     voice.addEventListener('disconnected', stopLinks);
-    followCarry();
     return voice;
   };
 
@@ -208,14 +194,11 @@ export function installVoice(ww) {
       v.setAudioSettings(voiceAPI.settings.get());
       v.videoDeviceId = voiceAPI.camera.deviceId();
       v.setAudioConstraints({ deviceId: state.inputDeviceId || null });
-      v.setForceRelay(!!state.forceTurnEnabled);
       if (typeof state.vadThreshold === 'number' && state.vadThreshold > 0) v.setMicSensitivity(Math.min(1, state.vadThreshold) * LEVEL_METER_CEILING);
       await v.connect(ch, { displayName: (a.pubkey && chat.resolveProfile(a.pubkey)) || 'Guest' });
       state.micMuted = !!v.muted;
     },
     setAudioConstraints(patch) { ensureVoice().setAudioConstraints(patch); },
-    setForceRelay(on) { ensureVoice().setForceRelay(on); },
-    setCarry(on) { ensureVoice().setCarry(on); },
     setMicSensitivity(rms) { ensureVoice().setMicSensitivity(rms); },
     setAudioBitrate(kbps) { voiceAPI.settings.set({ bitrateKbps: kbps }); },
     outputInfo,

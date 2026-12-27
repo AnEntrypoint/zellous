@@ -31,6 +31,5 @@ export const prefSignals = {
 
   rnnoiseEnabled: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('rnnoiseEnabled') !== '0' : true),
   autoGainEnabled: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('autoGainEnabled') !== '0' : true),
-  forceTurnEnabled: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('forceTurnEnabled') === '1' : false),
   dataChannelEnabled: signal(typeof localStorage !== 'undefined' ? localStorage.getItem('dataChannel') === '1' : false),
 };

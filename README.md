@@ -10,7 +10,7 @@ Serverless voice and chat over public Nostr relays. No backend required.
 
 ## Features
 
-- Voice channels — click to join, click again to leave (WebRTC mesh, one relay hub elected by agreement among peers at 3+ peers)
+- Voice channels — click to join, click again to leave (direct WebRTC mesh; a pair with no direct link is forwarded by another participant)
 - Text chat via Nostr events, with reply/delete, markdown, mentions, and link/code-block rendering
 - Server/community management with invite links (`?room=<serverId>`)
 - Right-click server icons for context menu (Copy Invite Link, Edit, Leave, Delete)
@@ -47,7 +47,7 @@ you're posting as after a later page reload.
 
 You can protect that key with a passphrase (Settings, Key & Security, Passphrase): it is then stored only as an NIP-49 `ncryptsec1…` string (scrypt plus XChaCha20-Poly1305), any other identity stored in this browser is encrypted with it, and the page asks for the passphrase each time it opens (you can read without unlocking; posting, voice and sync need the key). It is opt-in: the first-run key is minted without asking anything so you can look around, and a passphrase chosen later cannot be recovered if forgotten, so the choice stays yours. `Remove passphrase` stores the key plainly again.
 
-Current pins (written by `scripts/ship/pin.mjs` from the app page): wireweave `a275d2d806f433fcfc69501cba4b977b89e4ea8e`, design `35b9cc778a352fa69a14d6dc0fffe51bedc1e153`.
+Current pins (written by `scripts/ship/pin.mjs` from the app page): wireweave `89bc69d37f0638ca595018edfc59ff29d0d64746`, design `72ddc1665d0b7ac00517715e270bc4833edd86c3`.
 
 ## Trust model
 
@@ -102,7 +102,7 @@ There is nothing extra to run — voice and signaling both work against `npx ser
 To actually exercise a voice/signaling session locally:
 1. Serve `docs/` (as above) and open two browser tabs/windows to the same `nostr-chat/` URL (an incognito/private window for the second one keeps it a separate identity, since keys persist in `localStorage`).
 2. Join the same voice channel from both. They negotiate a real WebRTC connection through the same relays the deployed app uses — no additional local infrastructure, environment variable, or flag is required.
-3. To test the 3+-peer SFU hub election path, open a third tab the same way.
+3. To test forwarding between peers that cannot reach each other, three participants on separate networks are needed; one machine connects every pair directly.
 
 ## Architecture
 
@@ -114,9 +114,9 @@ Static site — `docs/` directory served via GitHub Pages. Full details (includi
 - The real Nostr/voice protocol implementation (events, relay pool, auth, channels, roles, voice signaling) lives in the `wireweave` package, loaded live from `https://cdn.jsdelivr.net/gh/AnEntrypoint/wireweave@<sha>/src/index.js` (a pinned commit; see `AGENTS.md`) — no local vendored copy
 - The entire chat/community UI (`mountCommunityApp`) is owned by the `anentrypoint-design` SDK and loaded live from jsdelivr's GitHub CDN at a pinned commit with integrity hashes (`https://cdn.jsdelivr.net/gh/AnEntrypoint/design@<sha>/dist/247420.{js,css}`) — there is no local vendored copy or bespoke UI code in this repo
 
-Voice uses native WebRTC with Nostr kind 30078 events as the signaling channel. No server, no STUN/TURN required for LAN; uses default browser STUN for WAN. Hub election by agreement, failover and relay forwarding live in `wireweave`'s `voice.js`.
+Voice uses native WebRTC with Nostr kind 30078 events as the signaling channel. No server, no STUN/TURN required for LAN; uses default browser STUN for WAN. Routing (direct, forwarding through a participant, TURN) lives in `wireweave`, see its `docs-routing.md`.
 
-**Voice topology tradeoffs, disclosed plainly:** above 2 peers, one participant's own browser is elected "hub" (the peers agree on it from the hub each of them already claims, then the highest measured uplink, then the highest pubkey) and relays everyone else's audio — that peer absorbs disproportionate bandwidth/CPU, and closing its tab or a poor connection degrades the whole room. WebRTC's DTLS-SRTP transport encryption means the hub peer necessarily has access to decrypted audio for everyone it relays (there is no end-to-end encryption layered on top of transport encryption) — this is an inherent property of client-side SFU relay, not a bug. No relay (TURN) server is bundled, so users behind symmetric NAT or restrictive corporate or campus firewalls may be unable to connect until they set one in Settings, Voice & Audio, and check it there.
+**Voice topology tradeoffs, disclosed plainly:** every pair connects directly, so people in a call with you can see your IP address. The former Relay-only calls setting, which hid it, has been removed. Each person uploads their voice, camera and screen once per listener. A pair with no direct link is forwarded by another participant, sealed so that the forwarder cannot hear or alter it. No relay (TURN) server is bundled; one you set in Settings, Voice & Audio is only the last fallback, used when there is no direct link and nobody can forward, and the page shows a warning while it is in use. Without one, two people behind strict NATs with nobody else in the room may be unable to connect.
 
 ## Browser Support
 

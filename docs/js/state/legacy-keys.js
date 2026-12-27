@@ -1,4 +1,4 @@
-const LEGACY_VOICE_KEYS = { rnnoise: 'rnnoiseEnabled', autoGain: 'autoGainEnabled', forceRelay: 'forceTurnEnabled' };
+const LEGACY_VOICE_KEYS = { rnnoise: 'rnnoiseEnabled', autoGain: 'autoGainEnabled' };
 
 const migrateLegacyVoiceKeys = () => {
   try {

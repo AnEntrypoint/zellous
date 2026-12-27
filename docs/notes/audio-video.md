@@ -25,12 +25,12 @@ Input limiter, input gain, a clipping warning under the microphone test, a test 
 
 ## Camera and screen
 
-Camera: device, resolution to 1080p, frame rate, bitrate cap, codec (only those the browser can send), a preview that sends nothing, a mirrored own picture, background blur where the browser reports it. Screen: resolution, frame rate, detail or motion, bitrate cap. Viewers choose Automatic, Full or Low data for what they receive, and can pin a video tile or open it full screen. The room hub can cap each video stream it relays.
+Camera: device, resolution to 1080p, frame rate, bitrate cap, codec (only those the browser can send), a preview that sends nothing, a mirrored own picture, background blur where the browser reports it. Screen: resolution, frame rate, detail or motion, bitrate cap. Viewers choose Automatic, Full or Low data for what they receive, and can pin a video tile or open it full screen.
 
 ## What cannot be honoured
 
 - The Discord bridge carries audio only: no camera, no screen picture. It re-encodes audio at no more than the Discord server voice bitrate (96 kbps unless the server is boosted) in 20 ms packets.
-- Through a room hub your video size, cap and codec shape only your upload to the hub. The hub re-encodes the picture with its own browser's codec and the hub video cap. Your audio is re-encoded at the hub or room policy bitrate.
+- Your video size, cap and codec shape your own upload, which you send once per listener. Where a pair is forwarded the picture is carried as VP8 (wireweave `docs-routing.md`).
 - Browsers give no control of Opus complexity. RNNoise has no strength setting: mixing the raw microphone back in would comb-filter it.
 - The browser cannot read the bridge's local health page, so the Discord limits on the page are fixed text. Live figures would need the bridge to publish them to the room.
 - A viewer's quality request is ignored by a browser running an older version.

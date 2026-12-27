@@ -60,7 +60,7 @@ Voice signals carry the same addresses, in clear. They are signed by the person'
 - A relay that withholds or reorders: can delay or deny a connection, as today; cannot force plain once sealing was seen. In the first moments of a session with a peer it has never seen, withholding presence only withholds the connection.
 - A stranger writing to the room: costs at most nothing to a guest (only the host's key is opened) and 5 ms per admitted-looking new sender to a host, bounded by its admission rule.
 - A stolen session key opens that session's signals: it already is that end.
-- Not covered: the peer itself learns addresses (that is the direct connection; a relay-only mode is a different step).
+- Not covered: the peer itself learns addresses (that is the direct connection).
 
 ## Red checks
 | Id | Check | State |

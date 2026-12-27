@@ -25,7 +25,7 @@ const stubBlur = (p) => p.page.evaluate(() => {
 const lastBlur = (p, kind) => p.page.evaluate((k) => window.__blur.filter((x) => x[0] === k).at(-1)?.[1], kind);
 
 await startRig();
-const { peers } = await bootRoom(2, { mesh: true });
+const { peers } = await bootRoom(2);
 const [A, B] = peers;
 try {
   for (const p of peers) await evalPoll(p.page, () => window.nostrVoice.setMuted(true));

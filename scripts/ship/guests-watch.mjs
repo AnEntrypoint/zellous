@@ -84,7 +84,7 @@ fs.mkdirSync(PROFILE, { recursive: true });
 const samplesFile = path.join(dir, 'samples.jsonl'); const eventsFile = path.join(dir, 'events.jsonl'); const metaFile = path.join(dir, 'meta.json');
 const log = (s) => console.log('GUESTS_WATCH ' + hhmmss(Date.now()) + ' ' + s);
 
-const ctx = await chromium.launchPersistentContext(PROFILE, { headless: true, args: ['--no-sandbox', '--deny-permission-prompts'], ...(process.env.CHROME_EXE ? { executablePath: process.env.CHROME_EXE } : {}), viewport: { width: 1440, height: 900 }, permissions: [] });
+const ctx = await chromium.launchPersistentContext(PROFILE, { headless: false, args: ['--no-sandbox', '--deny-permission-prompts'], ...(process.env.CHROME_EXE ? { executablePath: process.env.CHROME_EXE } : {}), viewport: { width: 1440, height: 900 }, permissions: [] });
 await ctx.addInitScript(() => {
   window.__blocked = { events: [], media: 0, rtc: 0 };
   const send = WebSocket.prototype.send;

@@ -1,8 +1,6 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-// Three things a restart or a late relay used to break: presence dated ahead of the clock, a fresh
-// connection closed by the presence that announced its own session, and events a later relay never got.
 const dir = path.resolve(process.env.WIREWEAVE_DIR || new URL('../../../wireweave', import.meta.url).pathname);
 if (process.argv.includes('--red')) {
   const { mutated, redRun } = await import('./term-rig.mjs');
@@ -10,7 +8,7 @@ if (process.argv.includes('--red')) {
   const cases = [
     ['with one stamp counter for every address', ['src/dtag.js', "export const replaceableTs = (address = '') => {", "export const replaceableTs = () => { const address = '';"], 'restart-stamp'],
     ['without holding back a presence that would run ahead', ['src/voice.js', 'lead > PRESENCE_LEAD_S', 'false'], 'restart-burst'],
-    ['with every announced restart closing the connection', ['src/voice.js', 'if (!stale || (since && stale.since >= since)) return;', 'if (!stale) return;'], 'restart-rebirth'],
+    ['with every announced restart closing the connection', ['src/voice.js', 'if (stale && since && stale.since >= since) return;', ''], 'restart-rebirth'],
     ['with an event dropped once the open relays have it', ['src/relay-pool.js', '[...this.relays.keys()].every(', '[...this.relays].filter(([, r]) => r.ws?.readyState === 1).map(([u]) => u).every('], 'restart-later-relay'],
     ['with every waiting version sent', ['src/relay-pool.js', '    this._dropSuperseded(event);\n', ''], 'restart-newest'],
   ];
@@ -39,13 +37,18 @@ const sent = [];
 const session = (extra = {}) => Object.assign(Object.create(VoiceSession.prototype), {
   auth: { pubkey: me, isLoggedIn: () => true, sign: async (t) => t }, pool: { publish: (e) => sent.push({ ...e, lead: e.created_at - seconds() }) },
   _early: heldFor(), _orphans: heldFor(), _offers: offerOrder(), outcomes: { attempt: () => ({ local() {}, state() {}, closing() {} }), snapshot: () => ({}) }, roomId: 'room', channelName: 'one', serverId: 's', displayName: 'me', _joinTs: Date.now(), userMuted: false,
-  _capScores: () => ({}), _reflexiveAddrs: () => [], _estimateUplinkKbps: () => 0, _sfuUplinkClass: () => 0, _sfuOwnClaim: () => null, _isHub: () => false, _dbg() {}, _emit() {}, _noteRoomQuality() {},
+  links: {
+    stay: { seal: (to, message, name) => ({ content: { v: 1, enc: 'nip44-stay', box: JSON.stringify(message) }, slot: name }), open: (from, content) => JSON.parse(content.box), hold() {}, take: () => [] },
+    presence: () => ({}), offerFlags: () => ({}), learn() {}, admit() {}, takeOffer() {}, forget() {},
+  },
+  forward: { capable: false, forget() {} }, videoForward: { forget() {} }, seen: new Map(), participants: new Map(), pubkeyByShortId: new Map(), retrySchedule: {},
+  _reflexiveAddrs: () => [], _dbg() {}, _emit() {}, _admits: () => true, _maybeConnect() {}, _cancelReconnect() {}, getParticipants: () => [],
   ...extra,
 });
 
 const voice = session();
 for (let i = 0; i < 40; i++) await voice._publishSignal(other, 'ice', [{ n: i }]);
-for (let i = 0; i < 10; i++) await voice._publishSignal(other, 'relay', { streamId: 's' + i });
+for (let i = 0; i < 10; i++) await voice._publishSignal(other, 'restart', null);
 await voice._publishPresence('join');
 const joined = sent.at(-1);
 check('restart-stamp after a burst of signals presence is dated by the clock, so a reload is not refused', joined.lead <= 1, 'presence ' + joined.lead + ' s ahead after 50 signals');
@@ -62,8 +65,8 @@ const rebirth = async (signalSince) => {
   const before = Date.now() - 60000;
   const after = Date.now();
   const held = { pc: { signalingState: 'stable', addIceCandidate: async () => {} }, fsm: {}, bufferedCandidates: [], remoteDescSet: false };
-  const s = session({ _presenceOrder: new Map(), peers: new Map([[other, held]]), participants: new Map([['nostr-' + other.slice(0, 12), {}]]), sfu: { seen: new Map([[other, { ts: before, since: before }]]), suspect: new Map(), pubkeyByShortId: new Map(), hub: null }, _closePeer: (pk) => closed.push(pk), _dropRelayed() {}, _sfuElect() {}, _sfuMaybeElect() {} });
-  s._handleSignal({ pubkey: other, created_at: seconds(), content: JSON.stringify({ type: 'ice', data: [], ...(signalSince ? { since: signalSince === 'new' ? after : before } : {}) }) });
+  const s = session({ _presenceOrder: new Map(), peers: new Map([[other, held]]), participants: new Map([['nostr-' + other.slice(0, 12), {}]]), seen: new Map([[other, { ts: before, since: before }]]), _closePeer: (pk) => closed.push(pk) });
+  s._handleSignal({ pubkey: other, created_at: seconds(), content: JSON.stringify({ enc: 'nip44-stay', box: JSON.stringify({ type: 'ice', data: [], ...(signalSince ? { since: signalSince === 'new' ? after : before } : {}) }) }) });
   s._onPresence({ pubkey: other, content: JSON.stringify({ action: 'join', ts: after, since: after }) });
   return closed.length;
 };

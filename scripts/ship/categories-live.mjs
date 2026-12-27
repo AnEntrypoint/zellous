@@ -9,7 +9,7 @@ const OUT = process.env.WATCH_OUT || '/config/workspace/tmp/categories-live';
 const PROFILE = path.join(OUT, 'profile-' + Date.now());
 fs.mkdirSync(PROFILE, { recursive: true });
 const { chromium } = require('playwright');
-const ctx = await chromium.launchPersistentContext(PROFILE, { headless: true, args: ['--no-sandbox', '--deny-permission-prompts'], ...(process.env.CHROME_EXE ? { executablePath: process.env.CHROME_EXE } : {}), viewport: { width: 1440, height: 900 }, permissions: [] });
+const ctx = await chromium.launchPersistentContext(PROFILE, { headless: false, args: ['--no-sandbox', '--deny-permission-prompts'], ...(process.env.CHROME_EXE ? { executablePath: process.env.CHROME_EXE } : {}), viewport: { width: 1440, height: 900 }, permissions: [] });
 await ctx.addInitScript(() => {
   window.__blocked = 0;
   const send = WebSocket.prototype.send;

@@ -1,8 +1,7 @@
 import { reportFailure } from '../failure.js';
 
-// Kept on this device only: the text holds a password, so it is outside the synced preference keys.
-const KEY = 'zellous-turn';
-export const turnText = () => localStorage.getItem(KEY) || '';
+const DEVICE_ONLY_KEY_HOLDING_A_PASSWORD = 'zellous-turn';
+export const turnText = () => localStorage.getItem(DEVICE_ONLY_KEY_HOLDING_A_PASSWORD) || '';
 
 export const applyStoredTurn = (ww) => {
   if (!turnText()) return;
@@ -11,14 +10,14 @@ export const applyStoredTurn = (ww) => {
 
 export const saveTurn = (ww, text) => {
   const turns = ww.ice.parseTurnList(text);
-  if (turns.length) localStorage.setItem(KEY, String(text).trim()); else localStorage.removeItem(KEY);
+  if (turns.length) localStorage.setItem(DEVICE_ONLY_KEY_HOLDING_A_PASSWORD, String(text).trim()); else localStorage.removeItem(DEVICE_ONLY_KEY_HOLDING_A_PASSWORD);
   ww.ice.useTurnServers(turns);
-  return turns.length ? 'Saved. Used by calls and transfers that connect from now on.' : 'No relay server is set now.';
+  return turns.length ? 'Saved. A relay server is only the last fallback: calls and transfers use it when there is no direct link and nobody can pass them on.' : 'No relay server is set now.';
 };
 
 export const checkTurn = async (ww, text) => {
   const turns = ww.ice.parseTurnList(text);
-  if (!turns.length) return 'No relay server is set, so there is nothing to check. Without one, people behind strict networks may fail to connect.';
+  if (!turns.length) return 'No relay server is set, so there is nothing to check. It would only be the last fallback; without one, people behind strict networks may fail to connect.';
   const results = await Promise.all(turns.map((server) => ww.ice.probeRelay(server)));
   return results.map((r) => r.url + ': ' + (r.granted ? 'a relay was granted (' + r.ms + ' ms)' : 'no relay was granted, ' + r.reason)).join('. ');
 };

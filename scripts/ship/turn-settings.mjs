@@ -4,7 +4,7 @@ import { startTurnResponder } from './turn-responder.mjs';
 if (process.argv.includes('--red')) {
   const cases = [
     ['turn-check', 'with a relay candidate never recognised, a working server is called refused', [['/src/ice.js', 'if (e.candidate && / typ relay /', 'if (false && / typ relay /']]],
-    ['turn-saved', 'with the list never kept, it is gone after a reload', [['/features/turn-settings.js', 'if (turns.length) localStorage.setItem(KEY, String(text).trim()); else', 'if (turns.length) void 0; else']]],
+    ['turn-saved', 'with the list never kept, it is gone after a reload', [['/features/turn-settings.js', 'if (turns.length) localStorage.setItem(DEVICE_ONLY_KEY_HOLDING_A_PASSWORD, String(text).trim()); else', 'if (turns.length) void 0; else']]],
     ['turn-applied', 'with the stored list never applied, connections are made without it', [['/features/turn-settings.js', 'try { ww.ice.useTurnServers(ww.ice.parseTurnList(turnText())); }', 'try { void 0; }']]],
   ];
   let all = true;

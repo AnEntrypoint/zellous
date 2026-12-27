@@ -19,7 +19,6 @@ export const PORT = Number(process.env.PORT || 5340);
 export const RELAY_PORT = Number(process.env.RELAY_PORT || 7640);
 export const RATE = 48000;
 export const TONES = [523, 659, 784, 988, 1175, 1397];
-export const REELECT_LIMIT_MS = Number(process.env.REELECT_LIMIT_MS || 15000);
 export const HEAR_LIMIT_MS = Number(process.env.HEAR_LIMIT_MS || 30000);
 export const SPEECH_DIR = process.env.SPEECH_DIR;
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -124,17 +123,17 @@ export const probeInit = () => {
       return { key: el.dataset.voicePeer, muted: !!el.muted, volume: el.volume, trackLive: el.srcObject.getAudioTracks().some((t) => t.readyState === 'live'), hz: Math.round(best * 48000 / 16384), rms: +(acc.rms / acc.n).toFixed(5) };
     });
   };
-  window.__hubLog = [];
+  window.__voiceLog = [];
   const hookTimer = setInterval(() => {
     let session = null;
     try { session = window.nostrVoice.session(); } catch {}
-    if (!session || session.__hubHooked) return;
-    session.__hubHooked = true;
+    if (!session || session.__logHooked) return;
+    session.__logHooked = true;
     if (!session.remoteKeys) session.remoteKeys = () => [...session.peers.keys()];
     clearInterval(hookTimer);
-    session.addEventListener('dbg', (e) => window.__hubLog.push({ at: Date.now(), type: 'dbg', ...e.detail }));
-    session.addEventListener('dc-open', (e) => window.__hubLog.push({ at: Date.now(), type: 'dc-open', peer: e.detail.peerPubkey.slice(0, 6) }));
-    for (const type of ['hub-changed', 'hub-lost', 'route-retry', 'signal-drop', 'link-state', 'tombstone', 'peer-replaced']) session.addEventListener(type, (e) => window.__hubLog.push({ t: Math.round(performance.now()), at: Date.now(), type, hub: e.detail.hub && e.detail.hub.slice(0, 6), previous: e.detail.previous && e.detail.previous.slice(0, 6), silent: e.detail.silent, hb: e.detail.hbAgeMs, net: e.detail.netAgeMs, peer: (e.detail.peer || e.detail.from || '').slice(0, 6) || undefined, why: e.detail.why, state: e.detail.state, kind: e.detail.type }));
+    session.addEventListener('dbg', (e) => window.__voiceLog.push({ at: Date.now(), type: 'dbg', ...e.detail }));
+    session.addEventListener('dc-open', (e) => window.__voiceLog.push({ at: Date.now(), type: 'dc-open', peer: e.detail.peerPubkey.slice(0, 6) }));
+    for (const type of ['peer-path', 'route-retry', 'signal-drop', 'link-state', 'tombstone', 'peer-replaced']) session.addEventListener(type, (e) => window.__voiceLog.push({ t: Math.round(performance.now()), at: Date.now(), type, path: e.detail.path, silent: e.detail.silent, hb: e.detail.hbAgeMs, net: e.detail.netAgeMs, peer: (e.detail.peer || e.detail.peerPubkey || e.detail.from || '').slice(0, 6) || undefined, why: e.detail.why, state: e.detail.state, kind: e.detail.type }));
   }, 100);
   window.__upload = async (ms) => {
     const session = window.nostrVoice.session();
@@ -186,7 +185,7 @@ export const reapBrowsers = () => {
 process.on('exit', () => { reapBrowsers(); stopRig(); });
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(130));
 
-export const chromeArgs = (mic, dir, port) => ['--headless=new', '--no-sandbox', '--remote-debugging-port=' + port, '--user-data-dir=' + dir, '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream' + (process.env.FAKE_CAMERAS ? '=device-count=' + process.env.FAKE_CAMERAS : ''), '--auto-select-desktop-capture-source=Entire screen', '--enable-usermedia-screen-capturing', '--use-file-for-fake-audio-capture=' + mic, '--window-size=1440,900', '--blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2', 'about:blank'];
+export const chromeArgs = (mic, dir, port) => ['--no-sandbox', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--remote-debugging-port=' + port, '--user-data-dir=' + dir, '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream' + (process.env.FAKE_CAMERAS ? '=device-count=' + process.env.FAKE_CAMERAS : ''), '--auto-select-desktop-capture-source=Entire screen', '--enable-usermedia-screen-capturing', '--use-file-for-fake-audio-capture=' + mic, '--window-size=1440,900', '--blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2', 'about:blank'];
 export let cdpPort = Number(process.env.CDP_BASE || 9440);
 export const launchChrome = async (mic, tag) => {
   let port = cdpPort++;
@@ -203,7 +202,7 @@ export const launchChrome = async (mic, tag) => {
 };
 
 export let seq = 0;
-export const spawnPeer = async (tag, { silent = false, mesh = false, speechOffset = null, key: forcedKey = null, pubkey: forcedPubkey = null, noKey = false } = {}) => {
+export const spawnPeer = async (tag, { silent = false, speechOffset = null, key: forcedKey = null, pubkey: forcedPubkey = null, noKey = false } = {}) => {
   const index = seq++;
   const hz = TONES[index % TONES.length];
   let mic = path.join(WORK, 'tone-' + hz + '.wav');
@@ -231,7 +230,6 @@ export const spawnPeer = async (tag, { silent = false, mesh = false, speechOffse
     } catch { await wait(1500); }
   }
   const pubkey = await page.evaluate(() => window.state.nostrPubkey);
-  if (mesh) await page.evaluate(() => { const s = window.nostrVoice.session(); s._sfuShouldHaveConnectionTo = () => true; s._sfuElect = () => {}; s._sfuRelayAll = () => {}; });
   const storedKey = await page.evaluate(() => { try { return localStorage.getItem('zn_sk'); } catch { return null; } });
   if (forcedKey && storedKey !== forcedKey) console.log('      key not applied for ' + tag + ' stored=' + (storedKey ? storedKey.slice(0, 6) : null) + ' wanted=' + forcedKey.slice(0, 6));
   return { tag, hz, browser, context, page, pubkey, key: noKey ? null : (storedKey || key), child, pid: child.pid, alive: true };
@@ -270,7 +268,7 @@ export const joinVoice = async (peer) => {
 
 export const stateOf = (peer) => peer.page.evaluate(() => {
   const s = window.nostrVoice.session();
-  return { hub: s.sfu.hub, peers: [...s.peers.entries()].map(([k, p]) => [k, p.pc && p.pc.connectionState]), relayed: s.relayed ? [...s.relayed.keys()] : [], participants: s.getParticipants().filter((p) => !p.isLocal).length, muted: s.muted, deafened: s.deafened };
+  return { peers: [...s.peers.entries()].map(([k, p]) => [k, p.pc && p.pc.connectionState]), relayed: s.relayed ? [...s.relayed.keys()] : [], participants: s.getParticipants().filter((p) => !p.isLocal).length, muted: s.muted, deafened: s.deafened };
 });
 
 export const diag = (peer) => evalPoll(peer.page, async () => {
@@ -305,7 +303,6 @@ export const failPeer = async (peer, kind) => {
 
 export const busyMainThread = (peer, ms) => peer.page.evaluate((n) => { setTimeout(() => { const end = performance.now() + n; while (performance.now() < end); }, 0); }, ms);
 
-export const hubEvents = (peer) => peer.page.evaluate(() => window.__hubLog.map((e) => e.type + ':' + (e.hub || '')));
 export const name = (peers, pubkey) => (peers.find((p) => p.pubkey === pubkey) || { tag: pubkey ? pubkey.slice(0, 8) : 'none' }).tag;
 
 export const hearMatrix = async (peers, { ms = 1500, silent = new Set(), deaf = new Set() } = {}) => {
@@ -339,14 +336,14 @@ export const settle = async (peers, label, opts = {}) => {
     if (matrixOk(rows)) { const ms = Date.now() - t0; return { ok: true, ms, rows }; }
   }
   printMatrix(rows);
-  for (const [p, st] of await hubOf(peers)) console.log('      state ' + p.tag + ' ' + JSON.stringify({ hub: name(peers, st.hub), peers: st.peers.map(([k, c]) => name(peers, k) + ':' + c), relayed: st.relayed.map((k) => name(peers, k)), participants: st.participants }));
+  for (const [p, st] of await statesOf(peers)) console.log('      state ' + p.tag + ' ' + JSON.stringify({ peers: st.peers.map(([k, c]) => name(peers, k) + ':' + c), relayed: st.relayed.map((k) => name(peers, k)), participants: st.participants }));
   if (process.env.DIAG) for (const p of live(peers)) console.log('      diag ' + p.tag + ' ' + JSON.stringify(await diag(p)));
   return { ok: false, ms: Date.now() - t0, rows };
 };
 
-export const bootRoom = async (count, { mesh = false } = {}) => {
+export const bootRoom = async (count) => {
   const peers = [];
-  for (let i = 0; i < count; i++) peers.push(await spawnPeer('P' + (i + 1), { mesh }));
+  for (let i = 0; i < count; i++) peers.push(await spawnPeer('P' + (i + 1)));
   const sid = await makeServerWithVoice(peers[0]);
   for (const p of peers.slice(1)) await joinServer(p, sid);
   for (const p of peers) { await evalPoll(p.page, () => window.channelManager && 0); await joinVoice(p); await wait(1500); }
@@ -355,19 +352,5 @@ export const bootRoom = async (count, { mesh = false } = {}) => {
 
 export const closeAll = async (peers) => { for (const p of peers) { signalTree(p.pid, 'SIGCONT'); await p.browser.close().catch(() => {}); signalTree(p.pid, 'SIGKILL'); spawnedBrowsers.delete(p.child); } };
 
-export const hubOf = async (peers) => {
-  const states = await Promise.all(live(peers).map(async (p) => [p, await stateOf(p)]));
-  return states;
-};
-
-export const waitHubAgreement = async (peers, { not = null, limit = 30000, pollMs = 300 } = {}) => {
-  const t0 = Date.now();
-  while (Date.now() - t0 < limit) {
-    const states = await hubOf(peers);
-    const hubs = new Set(states.map(([p, s]) => (s.hub === null ? '__null' : s.hub)));
-    if (hubs.size === 1) { const h = [...hubs][0]; if (h !== '__null' && h !== not) return { hub: h, ms: Date.now() - t0 }; }
-    await wait(pollMs);
-  }
-  return null;
-};
+export const statesOf = async (peers) => Promise.all(live(peers).map(async (p) => [p, await stateOf(p)]));
 export { evalPoll };

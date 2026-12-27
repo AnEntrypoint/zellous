@@ -47,3 +47,8 @@ html.ds-247420 .modal-input[readonly] { opacity: .65; cursor: default; }
 }
 
 html.zellous-motion-reduced *, html.zellous-motion-reduced *::before, html.zellous-motion-reduced *::after { animation: none !important; transition: none !important; }
+
+#zl-turn-warning, #zl-forwarded-note { position: fixed; left: 50%; transform: translateX(-50%); white-space: pre-line; text-align: center; pointer-events: none; }
+#zl-turn-warning[hidden], #zl-forwarded-note[hidden] { display: none; }
+#zl-turn-warning { top: 0; z-index: 100000; width: min(100%, 720px); box-sizing: border-box; padding: var(--space-4); background: var(--warn); color: var(--bg); font-size: var(--fs-h3); font-weight: 700; border-radius: 0 0 12px 12px; }
+#zl-forwarded-note { bottom: env(safe-area-inset-bottom); z-index: 90000; max-width: 100%; padding: 2px var(--space-2); background: var(--bg); color: var(--fg); opacity: .65; font-size: var(--fs-sm); }

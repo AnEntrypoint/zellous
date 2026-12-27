@@ -7,7 +7,7 @@ Moved out of AGENTS.md unchanged. Read the part that matches the code you are ab
 **Failures are reported, not swallowed.** `docs/js/failure.js` `reportFailure(what, error)` logs through `console.warn` with the reason; `adapter/call.js` uses it before the toast, and the bridge uses it for `setSinkId`, autoplay and bloop failures. wireweave logs voice signalling failures through `_dbg` (`offer-fail`, `rollback-fail`, `answer-apply-fail`, `renegotiate-fail`) and the relay pool emits `relay-message-error` for a message it could not handle (`bridge/network.js` reports it).
 - The remaining `catch {}` in wireweave `voice.js` guard teardown calls (`close`, `stop`, `disconnect`) on objects that may already be closed, where the failure has no consequence to report.
 
-**Voice settings have one name each.** The snapshot and signal names are `rnnoiseEnabled`, `autoGainEnabled`, `forceTurnEnabled`, `voiceBitrate`, `masterVolume`, `vadThreshold`, and they are also the `localStorage` keys. The SDK's patch keys (`rnnoise`, `autoGain`, `forceTurn`, `bitrate`, `volume`) map through `PATCH_SIGNALS` in `docs/js/adapter/voice.js`. `docs/js/state.js` copies the old keys `rnnoise`, `autoGain` and `forceRelay` to the new ones once and removes them. A patch calls `setAudioConstraints` only when it carries `inputId`, `rnnoise` or `autoGain`.
+**Voice settings have one name each.** The snapshot and signal names are `rnnoiseEnabled`, `autoGainEnabled`, `voiceBitrate`, `masterVolume`, `vadThreshold`, and they are also the `localStorage` keys. The SDK's patch keys (`rnnoise`, `autoGain`, `bitrate`, `volume`) map through `PATCH_SIGNALS` in `docs/js/adapter/voice.js`. `docs/js/state.js` copies the old keys `rnnoise` and `autoGain` to the new ones once and removes them. A patch calls `setAudioConstraints` only when it carries `inputId`, `rnnoise` or `autoGain`.
 
 **App readiness is an event.** `docs/nostr-chat/index.html` dispatches `zellous:app-ready` on `document` right after `window.appReady = true`; `bridge/network.js` re-arms the relay grace from it instead of polling. The online flag of room members expires on one timer set to the next member's expiry (`bridge/chat.js`), not on a periodic render.
 
@@ -25,7 +25,7 @@ Moved out of AGENTS.md unchanged. Read the part that matches the code you are ab
 
 **Voice joins listen-only when there is no microphone.** `connect()` in wireweave `src/voice.js` catches the `getUserMedia()` failure and joins with a `recvonly` transceiver; the `media-warning` event becomes a toast in `docs/js/bridge/voice.js`.
 
-**Voice settings apply on the next join.** Mode, device, RNNoise, AutoGain, ForceTURN and bitrate live in `state.js`; `docs/js/adapter/voice.js` passes them to `docs/js/bridge/voice.js` (`setAudioConstraints`, `setForceRelay`). No live renegotiation happens.
+**Voice settings apply on the next join.** Mode, device, RNNoise, AutoGain and bitrate live in `state.js`; `docs/js/adapter/voice.js` passes them to `docs/js/bridge/voice.js` (`setAudioConstraints`). No live renegotiation happens.
 
 When wiring any adapter boolean the SDK's own render logic branches on (e.g. `mobileMenuOpen`, `memberListOpen`), verify the exact field name against the live `247420.js` bundle (`curl` + grep) rather than assuming a same-named zellous action drives the right signal — it's easy to have an action that only touches dead legacy DOM while the real signal stays unwired.
 

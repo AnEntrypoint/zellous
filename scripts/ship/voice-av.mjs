@@ -19,10 +19,7 @@ await startRig();
 const { peers } = await bootRoom(3);
 try {
   for (const p of peers) await evalPoll(p.page, () => window.nostrVoice.setMuted(true));
-  const hubKey = await until(async () => { const hubs = new Set(await Promise.all(peers.map((p) => p.page.evaluate(() => window.nostrVoice.session().sfu.hub)))); return hubs.size === 1 && [...hubs][0] ? { ok: true, hub: [...hubs][0] } : null; }, 40000);
-  if (!hubKey) throw new Error('no agreed hub');
-  const hub = peers.find((p) => p.pubkey === hubKey.hub);
-  const [A, C] = peers.filter((p) => p !== hub);
+  const [A, B, C] = peers;
 
   await openAdvanced(A);
   await pick(A, 'Camera resolution', '720');
@@ -32,7 +29,7 @@ try {
   report(offered.includes('VP9') && offered.includes('VP8'), 'av: the codec list holds what this browser can send (' + offered.join(', ') + ')');
   await pick(A, 'Video codec', 'VP9');
   const text = await A.page.locator('.vx-adv').innerText();
-  report(/Discord receives no camera or screen video/.test(text) && /Discord gets audio only/.test(text) && /hub re-encodes the picture/.test(text), 'av: the page says what the hub and the Discord bridge do not forward');
+  report(/Discord receives no camera or screen video/.test(text) && /Discord gets audio only/.test(text) && /passes your picture on, sealed/.test(text), 'av: the page says how a picture reaches the others and what the Discord bridge does not forward');
   await A.page.locator('.vx-adv button', { hasText: 'Preview camera' }).click();
   await check('the preview shows the camera at the chosen size before going live', () => A.page.evaluate(() => { const v = document.querySelector('video.vx-adv-preview'); const t = v && v.srcObject && v.srcObject.getVideoTracks()[0]; if (!t) return null; const s = t.getSettings(); window.__preview = t; return { ok: s.width === 1280 && s.height === 720 && Math.round(s.frameRate) === 15 && v.classList.contains('mirror') && !window.nostrVoice.session().cameraStream, got: s.width + 'x' + s.height + '@' + Math.round(s.frameRate) + ' mirrored=' + v.classList.contains('mirror') }; }));
   await pick(A, 'Camera resolution', '360');
@@ -46,18 +43,17 @@ try {
   await check('the live camera track has the chosen size and rate', async () => { const t = await live(A); return t && { ok: t.width === 1280 && t.height === 720 && t.fps === 15, got: t.width + 'x' + t.height + '@' + t.fps }; });
   await check('the sender carries the cap and sends VP9', async () => { const own = (await senders(A)).find((s) => s.own); return own && { ok: own.max === 600000 && /vp9/i.test(own.codec), got: 'maxBitrate=' + own.max + ' codec=' + own.codec }; }, 30000);
   await check('my own tile is mirrored', () => A.page.evaluate(() => ({ ok: !!document.querySelector('.ds-g3-vtile.mirror .ds-g3-vvideo') })));
-  await check('the third person receives video through the hub', async () => { const w = await received(C); return w ? { ok: true, got: w + ' px wide' } : null; }, 40000);
+  await check('the third person receives video', async () => { const w = await received(C); return w ? { ok: true, got: w + ' px wide' } : null; }, 40000);
 
-  await inDialog(hub, () => slide(hub, 'Hub video cap', '900'));
-  await check('the hub cap applies to relayed video', async () => { const relayed = (await senders(hub)).filter((s) => !s.own); return relayed.length ? { ok: relayed.every((s) => s.max === 900000), got: relayed.map((s) => s.max).join(',') } : null; });
   const before = await received(C);
   await inDialog(C, () => pick(C, 'Quality of video you receive', 'low'));
-  await check('asking for low data makes the hub send that viewer a smaller picture', async () => { const toC = (await senders(hub)).find((s) => !s.own && s.to === C.pubkey); return toC && { ok: toC.scale === 3 && toC.max === 150000, got: 'scale=' + toC.scale + ' maxBitrate=' + toC.max }; });
+  const toViewer = async () => (await senders(A)).find((s) => s.own && s.to === C.pubkey);
+  await check('asking for low data makes the sender give that viewer a smaller picture', async () => { const toC = await toViewer(); return toC && { ok: toC.scale === 3 && toC.max === 150000, got: 'scale=' + toC.scale + ' maxBitrate=' + toC.max }; });
   await check('and the viewer receives it smaller', async () => { const w = await received(C); return w && w < before ? { ok: true, got: before + ' to ' + w + ' px wide' } : null; }, 30000);
   await inDialog(C, () => pick(C, 'Quality of video you receive', 'high'));
-  await check('asking for full quality keeps the resolution, within the hub cap', async () => { const toC = (await senders(hub)).find((s) => !s.own && s.to === C.pubkey); return toC && { ok: toC.scale === 1 && toC.max === 900000 && toC.degrade === 'maintain-resolution', got: 'scale=' + toC.scale + ' maxBitrate=' + toC.max + ' ' + toC.degrade }; });
+  await check('asking for full quality keeps the resolution, within the sender cap', async () => { const toC = await toViewer(); return toC && { ok: toC.scale === 1 && toC.max === 600000 && toC.degrade === 'maintain-resolution', got: 'scale=' + toC.scale + ' maxBitrate=' + toC.max + ' ' + toC.degrade }; });
   await inDialog(C, () => pick(C, 'Quality of video you receive', 'auto'));
-  await check('going back to automatic lifts it', async () => { const toC = (await senders(hub)).find((s) => !s.own && s.to === C.pubkey); return toC && { ok: toC.scale === 1 && toC.max === 900000, got: 'scale=' + toC.scale + ' maxBitrate=' + toC.max }; });
+  await check('going back to automatic lifts it', async () => { const toC = await toViewer(); return toC && { ok: toC.scale === 1 && toC.max === 600000, got: 'scale=' + toC.scale + ' maxBitrate=' + toC.max }; });
 
   await inDialog(A, () => pick(A, 'Camera resolution', '180'));
   await check('a resolution change applies to the live camera', async () => { const t = await live(A); return t && { ok: t.width === 320 && t.height === 180, got: t.width + 'x' + t.height }; });
@@ -98,7 +94,7 @@ try {
   report(!quiet && loud, 'av: the microphone test warns of clipping only when the gain clips (gain 1: ' + quiet + ', gain 4: ' + loud + ')');
   await evalPoll(A.page, () => window.nostrVoice.settings.set({ inputGain: 1 }));
 
-  const heard = () => evalPoll(hub.page, async (from) => { const peer = window.nostrVoice.session().peers.get(from); const r = peer.pc.getReceivers().find((x) => x.track.kind === 'audio'); const read = async () => { const s = [...(await r.getStats()).values()].find((x) => x.type === 'inbound-rtp'); return { e: s.totalAudioEnergy, d: s.totalSamplesDuration }; }; const a = await read(); await new Promise((done) => setTimeout(done, 2000)); const b = await read(); return Math.sqrt((b.e - a.e) / Math.max(0.001, b.d - a.d)); }, A.pubkey);
+  const heard = () => evalPoll(B.page, async (from) => { const peer = window.nostrVoice.session().peers.get(from); const r = peer.pc.getReceivers().find((x) => x.track.kind === 'audio'); const read = async () => { const s = [...(await r.getStats()).values()].find((x) => x.type === 'inbound-rtp'); return { e: s.totalAudioEnergy, d: s.totalSamplesDuration }; }; const a = await read(); await new Promise((done) => setTimeout(done, 2000)); const b = await read(); return Math.sqrt((b.e - a.e) / Math.max(0.001, b.d - a.d)); }, A.pubkey);
   await evalPoll(A.page, () => window.nostrVoice.settings.set({ inputGain: 0 }));
   await evalPoll(A.page, () => window.nostrVoice.setMuted(true));
   await wait(1500);
