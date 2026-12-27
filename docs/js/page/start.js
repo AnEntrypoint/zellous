@@ -7,6 +7,7 @@ async function initNostr() {
 
   nostrNet.connect();
 
+  const embed = window.__zellous.helpers?.embed;
   const signedIn = auth.init();
   const chosen = signedIn ? '' : auth.chosenSigner();
   if (chosen) await auth.resumeSigner(chosen);
@@ -18,13 +19,14 @@ async function initNostr() {
     if ((state.servers || []).some((s) => s.id === roomParam)) serverManager.switchTo(roomParam);
     else serverManager.showJoinPreview(roomParam, () => serverManager.join(roomParam), window.__zellous.firstVisit.made ? () => window.ui?.showFirstRun?.(true) : null, window.__zellous.helpers.invites.param(location.href));
   };
-  if (newKey) window.__zellous.firstVisit.open(roomParam ? openInvite : null);
+  if (newKey && !embed) window.__zellous.firstVisit.open(roomParam ? openInvite : null);
 
   auth.bindUI();
 
   serverManager.init();
-  if (!newKey) openInvite();
-  if (new URLSearchParams(location.search).get('create') === 'server' && window.serverManager?.showCreateModal) {
+  if (embed) embed.open();
+  else if (!newKey) openInvite();
+  if (!embed && new URLSearchParams(location.search).get('create') === 'server' && window.serverManager?.showCreateModal) {
     serverManager.showCreateModal();
   }
 
@@ -71,6 +73,8 @@ window.__zellous.embed = {
     joinRoom(roomId) { if (!window.__zellous.channels) return { error: 'Not ready' }; return { ok: true }; },
     leaveRoom() { if (!window.__zellous.channels) return { error: 'Not ready' }; return { ok: true }; },
     sendMessage(text, channelId) { if (!window.__zellous.chat) return { error: 'Not ready' }; return { ok: true }; },
+    setTheme(data) { return window.__zellous.helpers?.embed?.setTheme(data?.theme) || { error: 'Not embedded' }; },
+    openChannel(data) { return window.__zellous.helpers?.embed?.openChannel(data?.channelId) || { error: 'Not embedded' }; },
     getState() { return { isReady: window.appReady, user: window.__zellous.state?.currentUser, channel: window.__zellous.state?.currentChannel, voiceConnected: window.__zellous.state?.voiceConnected }; }
   }
 };
@@ -98,6 +102,6 @@ window.addEventListener('message', (e) => {
 _runWhenReady(() => {
   if (window.__zellous.embed) {
     window.__zellous.embed.isReady = true;
-    window.__zellous.embed.send('ready', { version: 1 });
+    window.__zellous.embed.send('ready', { version: 1, features: window.__zellous.helpers?.embed ? ['theme', 'open-channel'] : [] });
   }
 });

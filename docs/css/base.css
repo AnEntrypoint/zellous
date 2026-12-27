@@ -93,3 +93,6 @@ html.ds-247420 .rail-empty {
   color: var(--fg-3);
   font-family: var(--ff-mono);
 }
+html.ds-247420[data-embed] .ds-g3-srvstrip,
+html.ds-247420[data-embed] .ca-rail-servers,
+html.ds-247420[data-embed] .ds-g3-termentry { display: none; }

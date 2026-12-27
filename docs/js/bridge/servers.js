@@ -1,4 +1,5 @@
 import { trait } from '../modules/registry.js';
+import { embedTarget } from '../features/embed-target.js';
 const ZELLOUS_PUBLIC_SERVER_ID = '0000000000000000000000000000000000000000000000000000000000000000:public';
 
 export function installServers(ww) {
@@ -50,6 +51,7 @@ export function installServers(ww) {
     },
     init: async () => {
       srv.init();
+      if (embedTarget) { await window.serverManager.switchTo(embedTarget.serverId); return; }
       if (!srv.auth?.pubkey && !srv.currentServerId) await window.serverManager.switchTo(ZELLOUS_PUBLIC_SERVER_ID);
       if (srv.auth?.pubkey && !srv.servers.find(s => s.id === ZELLOUS_PUBLIC_SERVER_ID)) {
         try {

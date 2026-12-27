@@ -58,7 +58,9 @@
       return Object.assign({}, ...builders.map((b) => b.snapshot(f)));
     };
     const actions = Object.assign({}, ...builders.map((b) => b.actions));
-    const adapter = { get, subscribe: signals.makeSubscribe(S, effect, modules.moduleSignalList), actions, helpers: frame.helpers, brandName: 'zellous' };
+    const embed = window.__zellous.helpers?.embed;
+    const surface = embed ? embed.wrapAdapter({ get, actions }, applyTheme) : { get, actions };
+    const adapter = { ...surface, subscribe: signals.makeSubscribe(S, effect, modules.moduleSignalList), helpers: frame.helpers, brandName: 'zellous' };
 
     const app = mount(root, adapter);
 

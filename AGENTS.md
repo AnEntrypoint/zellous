@@ -19,6 +19,7 @@ Static GH-Pages app under `docs/`. Protocol logic is **`wireweave`**, loaded fro
 | Add a vendored dep (not wireweave) | copy the package's built file into `docs/vendor` by hand (from its npm tarball, noting the version in `docs/vendor/README.txt` or the file name), then an entry in the import map of `docs/nostr-chat/index.html` (then `pin.mjs`, which rewrites the policy hash), then `node scripts/ship/vendor-manifest.mjs write` |
 | Touch state | `docs/js/state.js` (single source of truth for signals) |
 | Improve an SDK component | the `AnEntrypoint/design` repo: `src/components/*.js` and the cssPart (`community.css`, `editor-primitives.css`, `app-shell.css`, `community-app.css`); re-export from `src/components.js`; run `node scripts/build.mjs`; commit the rebuilt `dist/247420.{js,css}` and push to `main`. zellous loads the bundle at a pinned SHA, so the change reaches it only when `sh scripts/ship/ship.sh` bumps the pin (see Kit consumption). |
+| Embedding a server in another site | `docs/notes/embed.md` (`?embed=1`) |
 | Marketing landing | `docs/index.html` (live) and/or `site/` + `flatspace.config.mjs` (CI-built `dist/`) |
 
 ## wireweave is pinned to a commit on jsdelivr's `/gh/` CDN

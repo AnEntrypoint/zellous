@@ -1,3 +1,5 @@
+import { embedTarget } from './embed-target.js';
+
 const PARAMS = ['server', 'channel', 'msg'];
 const OPEN_WAIT_MS = 12000;
 const POLL_MS = 150;
@@ -43,6 +45,14 @@ const until = async (test) => {
   return false;
 };
 
+export async function showChannel(serverId, channelId, stale = () => false) {
+  const st = window.state;
+  const channel = () => st.currentServerId === serverId && (st.channels || []).find((c) => c.id === channelId);
+  if (!await until(() => stale() || channel()) || stale()) return false;
+  if (!st.currentChannel || st.currentChannel.id !== channelId || window.chat.activeChannelId !== channelId) window.ui.actions.switchChannel(channel(), { join: false });
+  return true;
+}
+
 let latest = 0;
 
 export async function openMessage({ serverId, channelId, id }) {
@@ -50,15 +60,12 @@ export async function openMessage({ serverId, channelId, id }) {
   const stale = () => run !== latest;
   const st = window.state;
   const toast = (text) => window.ui.showToast(text, 3500, 'info');
-  if (!(st.servers || []).some((s) => s.id === serverId)) {
+  if (serverId !== embedTarget?.serverId && !(st.servers || []).some((s) => s.id === serverId)) {
     window.serverManager.showJoinPreview(serverId, async () => { await window.serverManager.join(serverId); await openMessage({ serverId, channelId, id }); });
     return;
   }
   if (st.homeMode || st.currentServerId !== serverId) { st.homeMode = false; window.serverManager.switchTo(serverId); }
-  const channel = () => st.currentServerId === serverId && (st.channels || []).find((c) => c.id === channelId);
-  if (!await until(() => stale() || channel())) { toast('That channel is no longer there'); return; }
-  if (stale()) return;
-  if (!st.currentChannel || st.currentChannel.id !== channelId || window.chat.activeChannelId !== channelId) window.ui.actions.switchChannel(channel(), { join: false });
+  if (!await showChannel(serverId, channelId, stale)) { if (!stale()) toast('That channel is no longer there'); return; }
   if (!id) return;
   const settled = () => window.chat.activeChannelId === channelId && window.chat.history() && !window.chat.history().loading && !window.chat.history().olderLoading;
   const present = () => (window.chat.messages || []).some((m) => m.id === id);
@@ -88,6 +95,7 @@ export function installMessageLinks() {
 }
 
 function openLinkedMessage() {
+  if (embedTarget) return;
   const target = parseMessageLink(location.href);
   if (!target) return;
   const url = new URL(location.href);
