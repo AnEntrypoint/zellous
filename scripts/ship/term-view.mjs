@@ -186,7 +186,7 @@ try {
       const asked = Date.now();
       const dropped = await eventually(async () => (await panel.getAttribute('data-state')) === 'ended', 12000);
       check('term-revoke-guest and the screen closes within five seconds even while the host does nothing', dropped && Date.now() - asked < 5000 && /your access was removed/.test(await panelText()), (Date.now() - asked) + ' ms ' + (await panelText()).replace(/\n/g, ' | ').slice(0, 200));
-    } finally { process.kill(program[0], 'SIGCONT'); }
+    } finally { for (const pid of tree) process.kill(pid, 'SIGCONT'); }
     await owner.locator('#terminalAccessModal button', { hasText: 'Close' }).click();
     check('the bar says there is no access any more', await eventually(async () => /no access yet/.test(await barText(guest))), await barText(guest));
 

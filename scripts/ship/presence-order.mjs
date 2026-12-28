@@ -104,12 +104,18 @@ try {
   const got = await until(() => heard.includes('after'), 5000);
   check('order-data a guest stays connected to a restarted host when a slow relay hands over the old goodbye afterwards', up && arrived && sent && got && guest.getPeers().includes(again.auth.pubkey), 'connected ' + up + ', goodbye delivered late ' + arrived + ', still sends ' + sent + ', heard ' + heard.join());
 
+  const earlierSession = host.sessionStart;
   await host.disconnect();
   await host.connect(room, { displayName: 'host' });
   const back = await until(() => guest.send(again.auth.pubkey, 'back'), 15000);
   await pause(1500);
   const still = guest.send(again.auth.pubkey, 'still') && await until(() => heard.includes('still'), 5000);
   check('order-again a guest reconnects to a host that leaves and comes straight back, and stays', back && still, 'reconnected ' + back + ', still there ' + still);
+
+  const absent = () => nostrTools.getPublicKey(nostrTools.generateSecretKey());
+  const meantFor = (peerSince) => { const from = absent(); host._applySignal(from, { type: 'restart', since: 1, peerSince }); return host.peers.has(from); };
+  const acted = { earlier: meantFor(earlierSession), current: meantFor(host.sessionStart) };
+  check('order-again a restarted host acts on a signal meant for this session and not on one meant for the session before', acted.current && !acted.earlier, 'for this session ' + acted.current + ', for the one before ' + acted.earlier);
 
   const hostSays = async (action, at) => again.auth.sign({ kind: 30078, created_at: at, tags: [['d', 'wireweave-data:' + guest.roomId], ['action', action]], content: JSON.stringify({ action, name: 'host', ts: Date.now(), since: host.sessionStart }) });
   const stamp = guest.presenceSeen.get(again.auth.pubkey).at;
