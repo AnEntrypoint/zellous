@@ -214,3 +214,19 @@ const kb = (n) => (n / 1024).toFixed(0) + 'KB';
 const late = held.late.join('\n');
 console.log('BUNDLED ' + out + ' total=' + kb(Buffer.byteLength(page)) + ' gzip=' + kb(gzipSync(page, { level: 9 }).length) + ' br=' + kb(brotliCompressSync(page).length)
   + ' held_for_later_gzip=' + kb(gzipSync(late, { level: 9 }).length) + apart.map(({ file, bytes }) => ' ' + file + '_gzip=' + kb(gzipSync(bytes, { level: 9 }).length)).join('') + ' core=' + kb(Buffer.byteLength(core)) + ' css=' + kb(Buffer.byteLength(css)) + ' hashes=' + hashes.size);
+
+const landingFile = join(dirname(dirname(out)), 'index.html');
+if (existsSync(landingFile)) {
+  const landing = read(landingFile);
+  const client = /<script type="module">([\s\S]*?)<\/script>/.exec(landing)?.[1];
+  if (!client) throw new Error('the landing page no longer has its module script');
+  const inlined = await esbuild.build({
+    stdin: { contents: client, loader: 'js', resolveDir: design.dir }, bundle: true, format: 'esm', target: 'es2022', minify: true, keepNames: true, legalComments: 'none', charset: 'utf8', write: false,
+    plugins: [{ name: 'landing', setup: (build) => build.onResolve({ filter: /^anentrypoint-design$/ }, () => ({ path: join(design.dir, 'dist/247420.js') })) }],
+  });
+  const code = inlined.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
+  let single = replaceOnce(landing, /<script type="importmap">[\s\S]*?<\/script>\s*/, '');
+  single = replaceOnce(single, /<script type="module">[\s\S]*?<\/script>/, '<script type="module">' + code + '</script>');
+  writeFileSync(landingFile, single);
+  console.log('BUNDLED ' + landingFile + ' total=' + (Buffer.byteLength(single) / 1024).toFixed(0) + 'KB gzip=' + (gzipSync(single, { level: 9 }).length / 1024).toFixed(0) + 'KB');
+}

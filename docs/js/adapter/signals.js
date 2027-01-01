@@ -17,7 +17,7 @@ const MIN_RENDER_GAP_MS = 16;
 
 export function makeSubscribe(S, effect, extra = () => []) {
   return (cb) => {
-    let lastRenderAt = -Infinity;
+    let quietUntil = -Infinity;
     let frameQueued = false;
     const queueFrame = () => {
       if (frameQueued) return;
@@ -29,10 +29,11 @@ export function makeSubscribe(S, effect, extra = () => []) {
       for (const n of SIGNALS) { if (S[n]) void S[n].value; }
       for (const sig of extra()) void sig.value;
       void S.renderTick.value;
-      const now = performance.now();
-      if (now - lastRenderAt < MIN_RENDER_GAP_MS) { queueFrame(); return; }
-      lastRenderAt = now;
+      const started = performance.now();
+      if (started < quietUntil) { queueFrame(); return; }
       cb();
+      const ended = performance.now();
+      quietUntil = ended + Math.max(MIN_RENDER_GAP_MS, ended - started);
     });
   };
 }
