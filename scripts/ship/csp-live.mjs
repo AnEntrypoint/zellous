@@ -103,33 +103,58 @@ try {
   await wait(5000);
 
   const worklets = await page.evaluate(async () => {
-    const map = JSON.parse(document.querySelector('script[type=importmap]').textContent);
-    const base = new URL(map.imports.wireweave, location.href);
+    const map = document.querySelector('script[type=importmap]');
+    const where = (name) => map ? new URL(name, new URL(JSON.parse(map.textContent).imports.wireweave, location.href)).href : window.__zbAsset(name.split('/').pop().replace('.js', ''));
     const ctx = new AudioContext();
     const out = [];
-    for (const name of ['vad/tap-worklet.js', 'vad/lane-tap-worklet.js']) out.push(await ctx.audioWorklet.addModule(new URL(name, base).href).then(() => 'ok', (e) => name + ' ' + e.message));
+    for (const name of ['vad/tap-worklet.js', 'vad/lane-tap-worklet.js']) out.push(await ctx.audioWorklet.addModule(where(name)).then(() => 'ok', (e) => name + ' ' + e.message));
     await ctx.close();
     return out;
   });
-  check('the voice worklets load as pinned files', worklets.every((r) => r === 'ok'), worklets.join(' | '));
+  check('the voice worklets load under the policy', worklets.every((r) => r === 'ok'), worklets.join(' | '));
 
   const frames = await page.evaluate(async () => {
-    const { rnnoiseFactory } = await import('../js/features/rnnoise-factory.js');
     const ctx = new AudioContext({ sampleRate: 48000 });
     await ctx.resume();
     try {
-      const node = await rnnoiseFactory(ctx, 1);
+      let node;
+      if (window.__zbAsset) {
+        await ctx.audioWorklet.addModule(window.__zbAsset('rnnoise-worklet'));
+        node = new AudioWorkletNode(ctx, 'zellous-rnnoise', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: 'explicit', outputChannelCount: [1], processorOptions: { channels: 1 } });
+        node.frames = 0;
+        node.port.onmessage = (e) => { node.frames = e.data.frames; };
+      } else node = await (await import('../js/features/rnnoise-factory.js')).rnnoiseFactory(ctx, 1);
       const tone = ctx.createOscillator();
       const sink = ctx.createGain();
       sink.gain.value = 0;
       tone.connect(node).connect(sink).connect(ctx.destination);
       tone.start();
       await new Promise((r) => setTimeout(r, 2500));
-      node.dispose();
+      node.port.postMessage('stop');
       return node.frames;
     } catch (e) { return e.message; } finally { await ctx.close(); }
   });
   check('noise suppression processes sound under the policy', frames > 0, 'frames=' + frames);
+
+  const held = await page.evaluate(async () => {
+    if (!window.__zbAsset) return null;
+    const out = {};
+    const attempt = async (name, run) => { try { out[name] = await run(); } catch (e) { out[name] = 'error ' + e.message; } };
+    for (const name of ['marked', 'dompurify', 'bip39', 'xterm', 'xterm-fit']) await attempt(name, async () => Object.keys(await import(window.__zbAsset(name))).length > 0);
+    await attempt('xterm-css', async () => (await (await fetch(window.__zbAsset('xterm-css'))).text()).includes('.xterm'));
+    await attempt('lane-worker', () => new Promise((resolve) => {
+      const source = 'import ' + JSON.stringify(window.__zbAsset('lane-worker')) + ';';
+      const worker = new Worker(URL.createObjectURL(new Blob([source], { type: 'text/javascript' })), { type: 'module' });
+      const channel = new MessageChannel();
+      const done = (value) => { worker.terminate(); resolve(value); };
+      worker.onmessage = (e) => done(e.data.type === 'lane-ready' ? true : e.data.message);
+      worker.onerror = (e) => done(e.message || 'worker failed');
+      setTimeout(() => done('no answer'), 10000);
+      worker.postMessage({ type: 'lane', id: 1, moduleUrl: window.__zbAsset('rnnoise'), sampleRate: 48000, port: channel.port2 }, [channel.port2]);
+    }));
+    return out;
+  });
+  if (held) check('every file held in the page loads from it', Object.values(held).every((r) => r === true), JSON.stringify(held));
 
   at = 'injection';
   const quiet = await page.evaluate(() => ({ violations: window.__violations.slice(), owned: !!window.__owned }));
@@ -148,8 +173,8 @@ try {
   at = 'script origins';
   const all = [...scripts];
   const outside = all.filter((url) => !url.startsWith(ORIGIN + '/') && !url.startsWith('blob:' + ORIGIN) && !PINNED.test(url));
-  check('cap-thirdparty every script comes from the app origin or a pinned commit', all.length > 20 && outside.length === 0 && !(await page.evaluate(() => !!window.__foreign)), all.length + ' scripts; outside: ' + outside.join(' '));
-  if (FROM_CDN) {
+  check('cap-thirdparty every script comes from the app origin or a pinned commit', all.length > 5 && outside.length === 0 && !(await page.evaluate(() => !!window.__foreign)), all.length + ' scripts; outside: ' + outside.join(' '));
+  if (FROM_CDN && await page.evaluate(() => !!document.querySelector('script[type=importmap]'))) {
     const listed = await page.evaluate(() => Object.keys(JSON.parse(document.querySelector('script[type=importmap]').textContent).integrity));
     const remote = all.filter((url) => PINNED.test(url) && !/-worklet\.js$|lane-worker\.js$/.test(url));
     const bare = remote.filter((url) => !listed.includes(url));

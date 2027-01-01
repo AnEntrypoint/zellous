@@ -38,7 +38,7 @@ Operator procedures for the ship gate and the Pages deploy. The gate itself is d
 
 ## Relays or jsdelivr are down
 
-- jsdelivr down: the app cannot boot (wireweave and the design kit load from it at the pinned SHAs); nothing in this repo fixes that. The ship waits up to 4 minutes per file and then stops with `COLD`.
+- jsdelivr down: the deployed app still boots (it carries wireweave and the design kit); development and the ship gate cannot. The ship waits up to 4 minutes per file and then stops with `COLD`.
 - A public relay down: the app keeps working on the others; `scripts/ship/relay-probe.mjs` reads (never publishes) what each relay accepts.
 - Never run a witness against the public room: use a throwaway server or the local `EphemeralRelay`. The live bridged server (id starting `988af764`, or containing `discord-<digits>`; more via `LIVE_SERVER_IDS=prefix,prefix`) carries fake-mic tones into Discord. `guardLive` in `scripts/ship/rig.mjs` refuses (exit 2) every join of such an id in `voice-room-rig.mjs joinServer`, and every caller-supplied server id in `bridge-sender.mjs`, `clip-e2e.mjs` and `radio-e2e.mjs` (they cannot prove it is throwaway), unless `LIVE_VOICE_OK=1` is set, which is only for after the owner has been told in the conversation. `bridge-sender.mjs` with no `BRIDGE_SERVER_ID` now makes a throwaway server on the local relay. Scratch scripts outside the repo are not guarded: copy the guard or do not name the live id.
 
@@ -70,7 +70,7 @@ The wireweave pin is chosen in one place, the `wireweave:` entry of the import m
 3. Re-verify boot against the production CDN path (not `--local`) in a fresh browser session with an empty HTTP cache: `window.appReady===true`, zero console errors (Google Fonts failures excepted), `window.__boot` not in the failed state.
 4. Commit the bump in zellous.
 
-**Tradeoffs.** Boot depends on `cdn.jsdelivr.net` being reachable. If the protocol layer fails to load, `boot-status.js` calls `window.__boot?.fail(...)` and the bridge rethrows; wireweave is the whole protocol layer, so there is no degraded mode. To test an unpinned or local wireweave, run `npm run dev:local`, which repoints the importmap at the sibling `wireweave` checkout (`../wireweave`, or `WIREWEAVE_DIR`).
+**Tradeoffs.** Development boot depends on `cdn.jsdelivr.net` being reachable; the deployed page does not. If the protocol layer fails to load, `boot-status.js` calls `window.__boot?.fail(...)` and the bridge rethrows; wireweave is the whole protocol layer, so there is no degraded mode. To test an unpinned or local wireweave, run `npm run dev:local`, which repoints the importmap at the sibling `wireweave` checkout (`../wireweave`, or `WIREWEAVE_DIR`).
 
 wireweave takes its dependencies by injection (`createWireweave({ nostrTools, xstate, storage, ... })`; `NostrAuth` throws `nostrTools required`), and every module under its `src/` imports only relative siblings. The CDN entry therefore emits no bare specifier; `nostr-tools` and `xstate` keep their local `../vendor/` entries.
 

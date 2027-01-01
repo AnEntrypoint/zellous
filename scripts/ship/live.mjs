@@ -19,18 +19,17 @@ try { await page.waitForFunction(() => window.appReady === true, null, { timeout
 if (ready) await page.waitForSelector('.ds-g3-comp textarea', { timeout: 20000 }).catch(() => {});
 if (ready) await page.waitForTimeout(SETTLE_MS);
 const info = ready ? await page.evaluate(() => {
-  const map = JSON.parse(document.querySelector('script[type=importmap]').textContent);
-  const link = document.querySelector('link[rel=stylesheet][href*="design@"]');
+  const named = (name) => document.querySelector('meta[name="' + name + '"]')?.content || '';
   return {
     modules: window.zModules.moduleList().length,
     composer: !!document.querySelector('.ds-g3-comp textarea'),
     messages: document.querySelectorAll('.ds-g3-msg').length,
-    build: (document.querySelector('script[type=module][src*="/b/"]')?.getAttribute('src').match(/b\/([0-9a-f]{12})\//) || [])[1] || '',
-    integrityEntries: Object.keys(map.integrity || {}).length,
-    cssIntegrity: link ? link.integrity.startsWith('sha384-') : false,
-    cssRules: link && link.sheet ? link.sheet.cssRules.length : 0,
+    build: named('zellous-build'),
+    pins: named('zellous-pins'),
+    cssRules: document.querySelector('head style')?.sheet?.cssRules.length || 0,
+    fetched: performance.getEntriesByType('resource').filter((e) => e.initiatorType === 'script' || e.initiatorType === 'link').map((e) => e.name),
   };
 }) : null;
 await browser.close();
 console.log('LIVE', JSON.stringify({ ready, info, errs: errs.slice(0, 6), relaysDown: [...new Set(relays)] }));
-process.exit(ready && info && info.modules > 0 && info.composer && info.integrityEntries > 0 && info.cssIntegrity && info.cssRules > 0 && (!build || info.build === build) && !errs.length ? 0 : 1);
+process.exit(ready && info && info.modules > 0 && info.composer && /^design@[0-9a-f]{40} wireweave@[0-9a-f]{40}$/.test(info.pins) && info.cssRules > 0 && (!build || info.build === build) && !errs.length ? 0 : 1);

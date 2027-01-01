@@ -19,10 +19,6 @@ try {
   const sdk = await import('anentrypoint-design');
   sdk.configureMarkdownCdn({ markedUrl: new URL('../../vendor/marked-15.0.12.esm.js', import.meta.url).href, purifyUrl: new URL('../../vendor/dompurify-3.2.6.es.mjs', import.meta.url).href });
   window.__sdk = { h: sdk.h, applyDiff: sdk.applyDiff, C: sdk.components, applyTheme: sdk.applyTheme };
-  try {
-    const resolved = import.meta.resolve ? import.meta.resolve('anentrypoint-design') : null;
-    console.info('[anentrypoint-design] resolved module URL:', resolved || '(import.meta.resolve unsupported in this browser)');
-  } catch (e) { console.info('[anentrypoint-design] could not resolve module URL:', e.message); }
 } catch (e) {
   console.error('SDK load failed', e);
   window.__sdk = null;

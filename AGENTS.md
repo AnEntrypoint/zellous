@@ -6,7 +6,7 @@
 
 Static GH-Pages app under `docs/`. Protocol logic is **`wireweave`**, loaded from the `AnEntrypoint/wireweave` GitHub repo through jsdelivr's `/gh/` CDN and the injected importmap, **pinned to a commit SHA** (`docs/nostr-chat/index.html`).
 - No vendored copy of wireweave or of the design kit, no submodule, no runtime npm or unpkg dependency; `package.json` lists exact-pinned `dependencies` (preact, `@preact/signals`, `@preact/signals-core`, htm, xstate, the versions vendored under `docs/vendor`; `npm ci` does not feed the app, `scripts/ship/vendor-manifest.mjs` guards the vendored copies) and exact-pinned devDependencies for the ship tooling (playwright, eslint, ws and the three `@nostr-relay` packages). Window globals are published by `docs/js/bridge/*.js`, run in order by `docs/js/wireweave-bridge.js`.
-- No backend and no build for the app; `flatspace.config.mjs` and `site/` only build the marketing landing into `dist/`.
+- No backend, and no build to develop: `docs/` runs as it is. The deploy bundles the app into one file (How `docs/` reaches production).
 
 ## What to edit
 
@@ -58,7 +58,7 @@ A module is one named unit with up to three halves sharing an id (wireweave `src
 
 ## Things that look broken but aren't
 
-- **The app page has no inline script but the import map.** Its content security policy allows scripts from the app origin, from `cdn.jsdelivr.net/gh/AnEntrypoint/` and the one inline import map by sha256; every other block lives in `docs/js/page/`, and an inline handler (`onclick=`, `onsubmit=`) does not run. Never edit the map by hand without `pin.mjs`: `scripts/ship/csp.mjs` writes the map and the hash together and `pin-check.mjs` fails when they differ.
+- **The app page in `docs/` has no inline script but the import map** (the deployed page is generated from it by `bundle.mjs`, with a policy of hashes). Its content security policy allows scripts from the app origin, from `cdn.jsdelivr.net/gh/AnEntrypoint/` and the one inline import map by sha256; every other block lives in `docs/js/page/`, and an inline handler (`onclick=`, `onsubmit=`) does not run. Never edit the map by hand without `pin.mjs`: `scripts/ship/csp.mjs` writes the map and the hash together and `pin-check.mjs` fails when they differ.
 - **`docs/js/state.js` imports `@preact/signals`.** This works because `state.js` is loaded with `await import('../js/state.js')` from `docs/js/page/main.js`, a module script that comes after the import map.
 - **`site/theme.mjs` imports `anentrypoint-design` at build time** (its `installStyles()` call runs during the landing build) and embeds a browser importmap for it pinned to the same design SHA with `SDK_INTEGRITY` (both rewritten by `scripts/ship/pin.mjs`). Don't vendor it locally.
 - **`dist/index.html` differs from `docs/index.html`.** `docs/` is the live GH-Pages source; `dist/` is the flatspace build artifact.
@@ -112,11 +112,11 @@ dist/                                CI build artifact
 scripts/dev-server.mjs               static dev server; dev:local repoints deps at sibling checkouts
 ```
 
-**How `docs/` reaches production.** `.github/workflows/gh-pages.yml` runs `npx --yes flatspace@1.0.23 build` and uploads `./dist` as the Pages artifact; Pages serves `dist/`, not `docs/`. `site/theme.mjs`'s `assets` map copies `docs/nostr-chat`, `docs/vendor`, `docs/css` and `docs/js` into `dist/` verbatim; flatspace renders only the landing page from `site/content/`. Edit `docs/`; `dist/nostr-chat/` is a copy made on every deploy. `scripts/ship/stamp.mjs dist` then points the deployed page at `dist/b/<build>/{js,css,vendor}` and rebuilds the folders of recent builds from git history (CI checks out 200 commits for it), because Pages lets every file be cached for ten minutes on its own: a cached page must only ever meet the scripts it was built with. Anything the app loads from those three folders has to be addressed relative to the page's HTML or to `import.meta.url`.
+**How `docs/` reaches production.** `.github/workflows/gh-pages.yml` runs `npx flatspace build` and uploads `./dist` as the Pages artifact; Pages serves `dist/`, not `docs/`. `site/theme.mjs`'s `assets` map copies the `docs/` folders into `dist/`, then `scripts/ship/bundle.mjs dist` replaces `dist/nostr-chat/index.html` with the whole app in one file: scripts bundled and minified by esbuild from the commits the import map pins, styles inline, and everything loaded later (workers, worklets, noise suppression, terminal, word list, markdown) held in the page as text and opened as blob URLs. The build fails on any `new URL(..., import.meta.url)` it does not hold, so a new file of that kind needs an entry in its `ASSETS`. The policy in the built page lists a hash for every inline script. `sw.js` stays a separate file. To run a witness against the built page: `node scripts/ship/bundle.mjs <dir>` over a copy of `docs/`, then `ZELLOUS_SERVE=<dir>`.
 
-## Kit consumption (SDK JS + CSS, live from jsdelivr)
+## Kit consumption (SDK JS + CSS at a pinned commit)
 
-Both pages load `design@<sha>/dist/247420.{js,css}` at a pinned SHA with sha384 integrity; `scripts/ship/pin.mjs` rewrites every design and wireweave SHA. There is no local SDK copy: change the design repo, rebuild `dist`, push, and `ship.sh` bumps the pin. The two design CI gates, the barrel rule for new components and the token-only CSS rules are in `docs/notes/kit-and-modules.md`.
+The landing and the development page load `design@<sha>/dist/247420.{js,css}` at a pinned SHA with sha384 integrity; the deployed app builds the parts it uses from that commit's source into itself; `scripts/ship/pin.mjs` rewrites every design and wireweave SHA. There is no local SDK copy: change the design repo, rebuild `dist`, push, and `ship.sh` bumps the pin. The two design CI gates, the barrel rule for new components and the token-only CSS rules are in `docs/notes/kit-and-modules.md`.
 
 ## Working discipline
 

@@ -8,7 +8,7 @@ SHA=$(git -C "$ZELLOUS" rev-parse "${1:?usage: watch.sh [--detach] <pushed sha> 
 pinned() { git -C "$ZELLOUS" show "$SHA:docs/nostr-chat/index.html" | grep -o "$1@[0-9a-f]\{40\}" | sed -n 1p | cut -d@ -f2; }
 DESIGN=${2:-$(pinned design)}
 WW=${3:-$(pinned wireweave)}
-BUILD=$(node "$HERE/stamp.mjs" id "$SHA")
+BUILD=$(node "$HERE/build-id.mjs" "$SHA")
 BRANCH=${SHIP_BRANCH:-main}
 OUT_DIR=${SHIP_RESULTS:-$ZELLOUS/.ship}
 mkdir -p "$OUT_DIR"
@@ -61,9 +61,9 @@ if [ "$BRANCH" != main ]; then log "branch $BRANCH: nothing is deployed from it,
 OK_PINS=0
 for i in $(seq 1 40); do
   P=$($CURL "https://anentrypoint.github.io/zellous/nostr-chat/?cb=$(date +%s%N)")
-  D=$(echo "$P" | grep -o 'design@[0-9a-f]\{40\}' | sed -n 1p | cut -d@ -f2)
-  W=$(echo "$P" | grep -o 'wireweave@[0-9a-f]\{40\}' | sed -n 1p | cut -d@ -f2)
-  if [ "$D" = "$DESIGN" ] && [ "$W" = "$WW" ] && echo "$P" | grep -q "b/$BUILD/js/page/main.js"; then OK_PINS=1; break; fi
+  D=$(echo "$P" | grep -o 'content="design@[0-9a-f]\{40\}' | sed -n 1p | cut -d@ -f2)
+  W=$(echo "$P" | grep -o ' wireweave@[0-9a-f]\{40\}' | sed -n 1p | cut -d@ -f2)
+  if [ "$D" = "$DESIGN" ] && [ "$W" = "$WW" ] && echo "$P" | grep -q "name=\"zellous-build\" content=\"$BUILD\""; then OK_PINS=1; break; fi
   sleep 8
 done
 [ "$OK_PINS" = 1 ] || { log "deployed page is not this commit's (design ${D:-none} wireweave ${W:-none}, wanted build $BUILD)"; finish FAIL; }

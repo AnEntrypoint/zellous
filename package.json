@@ -32,6 +32,7 @@
     "@nostr-relay/core": "0.0.41",
     "@nostr-relay/event-repository-sqlite": "0.0.41",
     "@nostr-relay/validator": "0.0.41",
+    "esbuild": "0.25.12",
     "eslint": "10.16.0",
     "flatspace": "1.0.23",
     "playwright": "1.65.1",
