@@ -41,7 +41,7 @@ const ASSETS = {
   'xterm': { file: docs('vendor/xterm/xterm-6.0.0.mjs') },
   'xterm-fit': { file: docs('vendor/xterm/addon-fit-0.11.0.mjs') },
   'xterm-css': { file: docs('vendor/xterm/xterm-6.0.0.css'), type: 'text/css' },
-  rnnoise: { file: docs('vendor/rnnoise/dist/generated/rnnoise-sync.js') },
+  rnnoise: { file: docs('vendor/rnnoise/dist/generated/rnnoise-sync.js'), apart: 'noise-filter' },
   'rnnoise-env': { file: docs('js/features/rnnoise-worklet-env.js') },
   'rnnoise-worklet': { file: docs('js/features/rnnoise-worklet.js'), needs: { './rnnoise-worklet-env.js': 'rnnoise-env', '../../vendor/rnnoise/dist/generated/rnnoise-sync.js': 'rnnoise' } },
   'tap-worklet': { file: join(wireweave.dir, 'src/vad/tap-worklet.js'), bundle: true },
@@ -82,8 +82,16 @@ const script = (text, attributes = '') => {
 };
 const classicText = async (code) => (await esbuild.transform(code, { minify: true, target: 'es2022', legalComments: 'none', charset: 'utf8' })).code.replace(/<\/script/gi, '<\\/script');
 
-const loader = `(function(){var urls={};var slot=function(id){var el=document.getElementById(id);if(!el)throw new Error('the page is still loading '+id);return el;};
-window.__zbAsset=function(name){if(urls[name])return urls[name];var el=slot('zbAsset-'+name);var text=el.textContent.replace(/__zb_dep_([a-z0-9-]+)__/g,function(all,dep){return window.__zbAsset(dep);});urls[name]=URL.createObjectURL(new Blob([text],{type:el.getAttribute('data-type')||'text/javascript'}));return urls[name];};
+const apart = Object.entries(ASSETS).filter(([, asset]) => asset.apart).map(([name, asset]) => {
+  const bytes = readFileSync(asset.file);
+  return { name, bytes, file: asset.apart + '-' + createHash('sha256').update(bytes).digest('hex').slice(0, 12) + '.js' };
+});
+const served = JSON.stringify(Object.fromEntries(apart.map(({ name, file }) => [name, file])));
+
+const loader = `(function(){var served=${served};var where=function(file){return new URL(file,location.href.split(/[?#]/)[0]).href;};
+addEventListener('load',function(){Object.keys(served).forEach(function(name){var link=document.createElement('link');link.rel='modulepreload';link.href=where(served[name]);link.setAttribute('fetchpriority','low');document.head.appendChild(link);});},{once:true});
+var urls={};var slot=function(id){var el=document.getElementById(id);if(!el)throw new Error('the page is still loading '+id);return el;};
+window.__zbAsset=function(name){if(served[name])return where(served[name]);if(urls[name])return urls[name];var el=slot('zbAsset-'+name);var text=el.textContent.replace(/__zb_dep_([a-z0-9-]+)__/g,function(all,dep){return window.__zbAsset(dep);});urls[name]=URL.createObjectURL(new Blob([text],{type:el.getAttribute('data-type')||'text/javascript'}));return urls[name];};
 window.__zbClassic=function(src){var code=slot('zbClassic-'+src).textContent;var s=document.createElement('script');s.textContent=code;document.head.appendChild(s);};})();`;
 
 const mainFile = docs('js/page/main.js');
@@ -180,7 +188,7 @@ const tag = (src) => new RegExp('<script[^>]*src="\\.\\./js/page/' + src + '\\.j
 const inlinePage = async (name) => script(await classicText(read(docs('js/page/' + name + '.js'))));
 
 const held = { early: [], late: [] };
-for (const [name, asset] of Object.entries(ASSETS)) held[asset.early ? 'early' : 'late'].push(inert('zbAsset-' + name, await assetText(asset), asset.type ? ' data-type="' + asset.type + '"' : ''));
+for (const [name, asset] of Object.entries(ASSETS)) if (!asset.apart) held[asset.early ? 'early' : 'late'].push(inert('zbAsset-' + name, await assetText(asset), asset.type ? ' data-type="' + asset.type + '"' : ''));
 
 let page = source;
 page = replaceOnce(page, /<script type="importmap">[\s\S]*?<\/script>\s*/, '');
@@ -201,7 +209,8 @@ page = replaceOnce(page, /(<meta http-equiv="Content-Security-Policy" content=")
 const out = join(process.argv[2] || join(ROOT, 'dist'), 'nostr-chat', 'index.html');
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, page);
+for (const { file, bytes } of apart) writeFileSync(join(dirname(out), file), bytes);
 const kb = (n) => (n / 1024).toFixed(0) + 'KB';
 const late = held.late.join('\n');
 console.log('BUNDLED ' + out + ' total=' + kb(Buffer.byteLength(page)) + ' gzip=' + kb(gzipSync(page, { level: 9 }).length) + ' br=' + kb(brotliCompressSync(page).length)
-  + ' app_gzip=' + kb(gzipSync(page.replace(late, ''), { level: 9 }).length) + ' held_for_later_gzip=' + kb(gzipSync(late, { level: 9 }).length) + ' core=' + kb(Buffer.byteLength(core)) + ' css=' + kb(Buffer.byteLength(css)) + ' hashes=' + hashes.size);
+  + ' held_for_later_gzip=' + kb(gzipSync(late, { level: 9 }).length) + apart.map(({ file, bytes }) => ' ' + file + '_gzip=' + kb(gzipSync(bytes, { level: 9 }).length)).join('') + ' core=' + kb(Buffer.byteLength(core)) + ' css=' + kb(Buffer.byteLength(css)) + ' hashes=' + hashes.size);

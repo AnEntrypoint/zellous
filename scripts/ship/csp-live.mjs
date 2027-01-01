@@ -71,6 +71,7 @@ try {
   await page.waitForFunction(() => window.appReady === true, null, { timeout: 45000 });
   await freshKey(page);
   check('the app boots from the first screen under the policy', true);
+  if (await page.evaluate(() => !!window.__zbAsset)) check('the noise filter arrives on its own once the page has loaded, before voice is used', await page.waitForFunction(() => performance.getEntriesByType('resource').some((e) => /\/noise-filter-[0-9a-f]{12}\.js$/.test(e.name)), null, { timeout: 20000 }).then(() => true, () => false));
 
   at = 'use the app';
   await page.locator('.ca-rail-server-add:visible').first().click();

@@ -32,4 +32,4 @@ const info = ready ? await page.evaluate(() => {
 }) : null;
 await browser.close();
 console.log('LIVE', JSON.stringify({ ready, info, errs: errs.slice(0, 6), relaysDown: [...new Set(relays)] }));
-process.exit(ready && info && info.modules > 0 && info.composer && /^design@[0-9a-f]{40} wireweave@[0-9a-f]{40}$/.test(info.pins) && info.cssRules > 0 && (!build || info.build === build) && !errs.length ? 0 : 1);
+process.exit(ready && info && info.modules > 0 && info.composer && /^design@[0-9a-f]{40} wireweave@[0-9a-f]{40}$/.test(info.pins) && info.cssRules > 0 && info.fetched.some((url) => /\/noise-filter-[0-9a-f]{12}\.js$/.test(url)) && (!build || info.build === build) && !errs.length ? 0 : 1);
